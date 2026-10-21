@@ -8,7 +8,7 @@ import 'history_tab.dart';
 import 'settings_tab.dart';
 import 'qr_scanner_screen.dart';
 
-/// Screen Utama SIGAS Mobile dengan BottomNavigationBar & Top AppBar
+/// Screen Utama SIGAS Mobile — Light Mode + Blue Accents
 class MainNavigationScreen extends StatefulWidget {
   final SigasService service;
   final AuthService? authService;
@@ -39,7 +39,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           appBar: _buildTopAppBar(service),
           body: Stack(
             children: [
-              // 4 Tab Views
               IndexedStack(
                 index: _activeTabIndex,
                 children: [
@@ -49,8 +48,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   SettingsTab(service: service, authService: widget.authService),
                 ],
               ),
-
-              // In-App Toast Notification
               if (toast != null)
                 Positioned(
                   top: 12,
@@ -67,38 +64,33 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   PreferredSizeWidget _buildTopAppBar(SigasService service) {
-    final unit = service.currentUnit;
-
     return AppBar(
-      backgroundColor: AppColors.surface,
+      backgroundColor: Colors.white,
       elevation: 0,
-      scrolledUnderElevation: 1,
+      scrolledUnderElevation: 0.5,
       centerTitle: false,
       title: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              width: 34,
-              height: 34,
-              padding: const EdgeInsets.all(5),
-              decoration: BoxDecoration(
-                color: AppColors.primarySubtle,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFA7F3D0)),
-              ),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(9),
               child: Image.asset(
                 'assets/images/sigas_logo.png',
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) => const Icon(
-                  Icons.shield_rounded,
-                  color: AppColors.primary,
-                  size: 20,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  color: AppColors.primarySubtle,
+                  child: const Icon(Icons.shield_rounded, color: AppColors.primary, size: 20),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -106,7 +98,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               Text(
                 'SIGAS Mobile',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 17,
                   fontWeight: FontWeight.w900,
                   letterSpacing: -0.3,
                   color: AppColors.textPrimary,
@@ -121,97 +113,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         ],
       ),
       actions: [
-        // Tombol Pindai QR Alat
-        IconButton(
-          tooltip: 'Pindai QR Alat',
-          icon: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppColors.primarySubtle,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.primaryLight),
-            ),
-            child: const Icon(
-              Icons.qr_code_scanner_rounded,
-              size: 18,
-              color: AppColors.primaryDark,
-            ),
-          ),
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (ctx) => QrScannerScreen(sigasService: service),
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: IconButton(
+            tooltip: 'Pindai QR Alat',
+            icon: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.accentSubtle,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.accentLight),
               ),
-            );
-          },
-        ),
-
-        // Connection status badge
-        Builder(
-          builder: (context) {
-            if (!service.hasDevices) {
-              return Container(
-                margin: const EdgeInsets.only(right: 16),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.devices_other_rounded,
-                      size: 13,
-                      color: AppColors.textMuted,
-                    ),
-                    SizedBox(width: 5),
-                    Text(
-                      '0 Perangkat',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ],
+              child: const Icon(
+                Icons.qr_code_scanner_rounded,
+                size: 18,
+                color: AppColors.accent,
+              ),
+            ),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (ctx) => QrScannerScreen(sigasService: service),
                 ),
               );
-            }
-
-            return Container(
-              margin: const EdgeInsets.only(right: 16),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: unit.isConnected ? AppColors.primaryLight : AppColors.dangerLight,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: unit.isConnected ? const Color(0xFFA7F3D0) : AppColors.dangerBorder,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    unit.isConnected ? Icons.wifi : Icons.wifi_off,
-                    size: 13,
-                    color: unit.isConnected ? AppColors.primaryDark : AppColors.danger,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    unit.isConnected ? 'Terhubung' : 'Offline',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: unit.isConnected ? AppColors.primaryDark : AppColors.danger,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
+            },
+          ),
         ),
       ],
     );
@@ -219,33 +146,33 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   Widget _buildToastNotification(ToastMessage toast, SigasService service) {
     Color bg;
-    Color border;
+    Color borderColor;
     Color textColor;
     IconData icon;
 
     switch (toast.type) {
       case 'danger':
         bg = AppColors.dangerLight;
-        border = AppColors.dangerBorder;
+        borderColor = AppColors.dangerBorder;
         textColor = AppColors.dangerDark;
         icon = Icons.warning_rounded;
         break;
       case 'warning':
         bg = AppColors.warningLight;
-        border = AppColors.warningBorder;
+        borderColor = AppColors.warningBorder;
         textColor = AppColors.warningDark;
         icon = Icons.error_outline_rounded;
         break;
       case 'success':
         bg = AppColors.primaryLight;
-        border = const Color(0xFFA7F3D0);
+        borderColor = const Color(0xFFA7F3D0);
         textColor = AppColors.primaryDark;
         icon = Icons.check_circle_rounded;
         break;
       default:
-        bg = AppColors.infoLight;
-        border = const Color(0xFFBAE6FD);
-        textColor = AppColors.infoDark;
+        bg = AppColors.accentLight;
+        borderColor = AppColors.accentMuted;
+        textColor = AppColors.accent;
         icon = Icons.info_outline_rounded;
     }
 
@@ -254,10 +181,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border, width: 1.2),
+        border: Border.all(color: borderColor, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -278,7 +205,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 ),
                 Text(
                   toast.message,
-                  style: TextStyle(fontSize: 11, color: textColor.withOpacity(0.9)),
+                  style: TextStyle(fontSize: 11, color: textColor.withValues(alpha: 0.85)),
                 ),
               ],
             ),
@@ -295,34 +222,41 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   Widget _buildBottomNav() {
-    return NavigationBar(
-      selectedIndex: _activeTabIndex,
-      backgroundColor: AppColors.surface,
-      elevation: 3,
-      indicatorColor: AppColors.primaryLight,
-      onDestinationSelected: (idx) => setState(() => _activeTabIndex = idx),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined, color: AppColors.textSecondary),
-          selectedIcon: Icon(Icons.home_rounded, color: AppColors.primaryDark),
-          label: 'Beranda',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.calendar_month_outlined, color: AppColors.textSecondary),
-          selectedIcon: Icon(Icons.calendar_month_rounded, color: AppColors.primaryDark),
-          label: 'Jadwal',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.history_rounded, color: AppColors.textSecondary),
-          selectedIcon: Icon(Icons.history_rounded, color: AppColors.primaryDark),
-          label: 'Riwayat',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.settings_outlined, color: AppColors.textSecondary),
-          selectedIcon: Icon(Icons.settings_rounded, color: AppColors.primaryDark),
-          label: 'Pengaturan',
-        ),
-      ],
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppColors.border, width: 0.5)),
+      ),
+      child: NavigationBar(
+        selectedIndex: _activeTabIndex,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: AppColors.accentLight,
+        onDestinationSelected: (idx) => setState(() => _activeTabIndex = idx),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined, color: AppColors.textMuted),
+            selectedIcon: Icon(Icons.home_rounded, color: AppColors.accent),
+            label: 'Beranda',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_month_outlined, color: AppColors.textMuted),
+            selectedIcon: Icon(Icons.calendar_month_rounded, color: AppColors.accent),
+            label: 'Jadwal',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.history_rounded, color: AppColors.textMuted),
+            selectedIcon: Icon(Icons.history_rounded, color: AppColors.accent),
+            label: 'Riwayat',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined, color: AppColors.textMuted),
+            selectedIcon: Icon(Icons.settings_rounded, color: AppColors.accent),
+            label: 'Pengaturan',
+          ),
+        ],
+      ),
     );
   }
 }

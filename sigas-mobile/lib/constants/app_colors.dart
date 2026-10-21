@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Palet warna tema SIGAS (Sistem Integrasi Gas Aman)
-/// Disesuaikan dengan Material 3 bernuansa Emerald Modern, Alert Rose, dan Safety Amber.
+/// Light Mode dengan aksen Emerald + Biru, dan opsi Dark Mode.
 class AppColors {
   // Brand Primary (Emerald / Hijau Keselamatan)
   static const Color primary = Color(0xFF059669); // Emerald 600
@@ -10,6 +10,13 @@ class AppColors {
   static const Color primaryLight = Color(0xFFD1FAE5); // Emerald 100
   static const Color primarySubtle = Color(0xFFECFDF5); // Emerald 50
   static const Color primaryAccent = Color(0xFF10B981); // Emerald 500
+
+  // Aksen Biru (Smart IoT / Tech Feel)
+  static const Color accent = Color(0xFF2563EB); // Blue 600
+  static const Color accentDark = Color(0xFF1D4ED8); // Blue 700
+  static const Color accentLight = Color(0xFFDBEAFE); // Blue 100
+  static const Color accentSubtle = Color(0xFFEFF6FF); // Blue 50
+  static const Color accentMuted = Color(0xFF93C5FD); // Blue 300
 
   // Alert & Emergency (Bahaya / Kebocoran Gas)
   static const Color danger = Color(0xFFDC2626); // Red 600
@@ -34,6 +41,7 @@ class AppColors {
   static const Color background = Color(0xFFF8FAFC); // Slate 50
   static const Color surface = Colors.white;
   static const Color surfaceSubtle = Color(0xFFF1F5F9); // Slate 100
+  static const Color surfaceElevated = Color(0xFFFFFFFF);
   static const Color border = Color(0xFFE2E8F0); // Slate 200
   static const Color borderDark = Color(0xFFCBD5E1); // Slate 300
 
@@ -48,4 +56,10 @@ class AppColors {
   static const Color chartLineGreen = Color(0xFF10B981);
   static const Color chartLineAmber = Color(0xFFF59E0B);
   static const Color chartLineRed = Color(0xFFEF4444);
+
+  // Glass effects (for cards with depth)
+  static const Color glass = Color(0x08000000);       // subtle shadow
+  static const Color glassMedium = Color(0x0F000000);
+  static const Color glassBorder = Color(0xFFE2E8F0);  // same as border for light
+  static const Color glassHighlight = Color(0x18000000);
 }

@@ -92,56 +92,29 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Badge Sertifikasi / Standar Keamanan Gas
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySubtle,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.primaryLight),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.verified_user_rounded, size: 16, color: AppColors.primary),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Sistem Proteksi LPG & Kontrol Katup Otomatis',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primaryDark,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
 
                   // Logo & Brand Header
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.primary, AppColors.primaryDark],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.35),
-                          blurRadius: 18,
-                          offset: const Offset(0, 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Image.asset(
+                      'assets/images/sigas_logo.png',
+                      width: 80,
+                      height: 80,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [AppColors.primary, AppColors.primaryDark],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                      ],
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.shield_outlined,
-                        size: 38,
-                        color: Colors.white,
+                        child: const Center(
+                          child: Icon(Icons.shield_outlined, size: 38, color: Colors.white),
+                        ),
                       ),
                     ),
                   ),
@@ -170,16 +143,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   Container(
                     padding: const EdgeInsets.all(22),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.border),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      border: Border.all(color: AppColors.glassBorder),
                     ),
                     child: Form(
                       key: _formKey,
@@ -204,12 +170,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(vertical: 9),
                                       decoration: BoxDecoration(
-                                        color: !_isRegisterMode ? Colors.white : Colors.transparent,
+                                        color: !_isRegisterMode ? AppColors.surfaceElevated : Colors.transparent,
                                         borderRadius: BorderRadius.circular(9),
                                         boxShadow: !_isRegisterMode
                                             ? [
                                                 BoxShadow(
-                                                  color: Colors.black.withValues(alpha: 0.05),
+                                                  color: Colors.black.withValues(alpha: 0.15),
                                                   blurRadius: 4,
                                                 )
                                               ]
@@ -224,8 +190,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                                 ? FontWeight.w700
                                                 : FontWeight.w500,
                                             color: !_isRegisterMode
-                                                ? AppColors.primaryDark
-                                                : AppColors.textSecondary,
+                                                ? AppColors.primaryAccent
+                                                : AppColors.textMuted,
                                           ),
                                         ),
                                       ),
@@ -241,12 +207,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(vertical: 9),
                                       decoration: BoxDecoration(
-                                        color: _isRegisterMode ? Colors.white : Colors.transparent,
+                                        color: _isRegisterMode ? AppColors.surfaceElevated : Colors.transparent,
                                         borderRadius: BorderRadius.circular(9),
                                         boxShadow: _isRegisterMode
                                             ? [
                                                 BoxShadow(
-                                                  color: Colors.black.withValues(alpha: 0.05),
+                                                  color: Colors.black.withValues(alpha: 0.15),
                                                   blurRadius: 4,
                                                 )
                                               ]
@@ -261,8 +227,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                                 ? FontWeight.w700
                                                 : FontWeight.w500,
                                             color: _isRegisterMode
-                                                ? AppColors.primaryDark
-                                                : AppColors.textSecondary,
+                                                ? AppColors.primaryAccent
+                                                : AppColors.textMuted,
                                           ),
                                         ),
                                       ),
@@ -483,22 +449,27 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: OutlinedButton(
                               onPressed: widget.authService.isLoading ? null : _handleGoogleAuth,
                               style: OutlinedButton.styleFrom(
-                                side: const BorderSide(color: AppColors.border),
+                                side: const BorderSide(color: AppColors.glassBorder),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                backgroundColor: Colors.white,
+                                backgroundColor: AppColors.surfaceSubtle,
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(
-                                    Icons.g_mobiledata_rounded,
-                                    size: 28,
-                                    color: Color(0xFFEA4335),
+                                  Image.asset(
+                                    'assets/images/google_logo.png',
+                                    width: 22,
+                                    height: 22,
+                                    errorBuilder: (context, error, stackTrace) => const Icon(
+                                      Icons.g_mobiledata_rounded,
+                                      size: 28,
+                                      color: Color(0xFFEA4335),
+                                    ),
                                   ),
-                                  SizedBox(width: 8),
-                                  Text(
+                                  const SizedBox(width: 10),
+                                  const Text(
                                     'Lanjutkan dengan Akun Google',
                                     style: TextStyle(
                                       fontSize: 13,

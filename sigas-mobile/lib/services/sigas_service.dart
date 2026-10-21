@@ -243,6 +243,46 @@ class SigasService extends ChangeNotifier {
       return 'Unit ID "$cleanId" tidak terdaftar di daftar demo.';
     }
 
+    // 2.5 Dummy Test Device: kode "SIGAS-TEST" + PIN "111111"
+    if (cleanId == 'SIGAS-TEST' && cleanPin == '111111') {
+      final existing = _units.indexWhere((u) => u.id == 'SIGAS-TEST');
+      if (existing >= 0) {
+        _selectedUnitIndex = existing;
+        showToast('Sudah Terhubung', 'Unit test sudah ada di daftar perangkat.', type: 'info');
+        notifyListeners();
+        return null;
+      }
+
+      final testUnit = KitchenUnit(
+        id: 'SIGAS-TEST',
+        name: customName?.isNotEmpty == true ? customName! : 'Kompor Test (Dummy)',
+        category: 'Tabung LPG 3 kg • Unit Pengujian',
+        gasPpm: 95.0,
+        temperature: 30.5,
+        humidity: 58.0,
+        valveStatus: ValveStatus.open,
+        safetyState: SystemSafetyState.normal,
+        isConnected: true,
+        openTime: '06:00',
+        closeTime: '22:00',
+        activeDays: const ['S', 'S', 'R', 'K', 'J', 'S', 'M'],
+        lastUpdated: DateTime.now(),
+        lastLatency: '0.25s',
+        pairingPin: '111111',
+        iconKey: iconKey ?? 'stove',
+      );
+      _units.add(testUnit);
+      _selectedUnitIndex = _units.length - 1;
+      showToast(
+        'Perangkat Test Terhubung! ✅',
+        'Unit dummy SIGAS-TEST berhasil ditambahkan untuk pengujian.',
+        type: 'success',
+      );
+      notifyListeners();
+      _listenToCurrentUnitTelemetry();
+      return null;
+    }
+
     // 2. Akun Manusia Asli: Validasi PIN dari Cloud / Default Firmware
     String expectedPin = '123456';
     if (_firebaseDb != null) {
@@ -305,6 +345,70 @@ class SigasService extends ChangeNotifier {
     notifyListeners();
     return null;
   }
+
+  /// Update info perangkat (nama, kategori, ikon)
+  Future<void> updateUnitInfo(
+    int index, {
+    required String name,
+    String? category,
+    String? iconKey,
+  }) async {
+    if (index < 0 || index >= _units.length) return;
+    final unit = _units[index];
+    final updatedUnit = unit.copyWith(
+      name: name.trim().isNotEmpty ? name.trim() : unit.name,
+      category: category ?? unit.category,
+      iconKey: iconKey ?? unit.iconKey,
+    );
+    _units[index] = updatedUnit;
+
+    if (_firebaseDb != null && _activeUserId != null) {
+      try {
+        await _firebaseDb!.ref('users/$_activeUserId/devices/${unit.id}').update({
+          'name': updatedUnit.name,
+          'category': updatedUnit.category,
+          'icon_key': updatedUnit.iconKey,
+        });
+      } catch (e) {
+        debugPrint('Error updating unit info in Firebase: $e');
+      }
+    }
+
+    showToast(
+      'Perangkat Diperbarui',
+      'Nama perangkat berhasil diubah menjadi "${updatedUnit.name}".',
+      type: 'success',
+    );
+    notifyListeners();
+  }
+
+  /// Hapus / Putuskan perangkat dari akun
+  Future<void> unpairUnit(int index) async {
+    if (index < 0 || index >= _units.length) return;
+    final unit = _units[index];
+    final unitName = unit.name;
+
+    if (_firebaseDb != null && _activeUserId != null) {
+      try {
+        await _firebaseDb!.ref('users/$_activeUserId/devices/${unit.id}').remove();
+      } catch (e) {
+        debugPrint('Error removing device in Firebase: $e');
+      }
+    }
+
+    _units.removeAt(index);
+    if (_selectedUnitIndex >= _units.length) {
+      _selectedUnitIndex = max(0, _units.length - 1);
+    }
+
+    showToast(
+      'Perangkat Dihapus',
+      'Unit "$unitName" telah diputuskan dari akun Anda.',
+      type: 'info',
+    );
+    notifyListeners();
+  }
+
 
   // Telemetri Riwayat Gas 60 Detik (Chart Stream)
   final List<double> _gasHistory = [85, 86, 85, 87, 86, 85, 88, 86, 85, 86];

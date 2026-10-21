@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_config.dart';
 
-/// Widget Custom Radial Gauge 270 Derajat untuk Kadar Gas LPG (MQ-6)
-class CircularGasGauge extends StatelessWidget {
+/// Widget Hero Radial Gauge 270° untuk Kadar Gas LPG (MQ-6)
+/// Light mode dengan glow effect, animated counter, dan aksen biru.
+class CircularGasGauge extends StatefulWidget {
   final double gasPpm;
   final bool isEmergency;
 
@@ -15,139 +16,184 @@ class CircularGasGauge extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final ppm = gasPpm.round();
+  State<CircularGasGauge> createState() => _CircularGasGaugeState();
+}
 
-    // Tentukan warna dan teks status berdasarkan PPM
+class _CircularGasGaugeState extends State<CircularGasGauge>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..forward();
+  }
+
+  @override
+  void didUpdateWidget(covariant CircularGasGauge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.gasPpm != widget.gasPpm) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ppm = widget.gasPpm.round();
+
     Color arcColor;
+    Color glowColor;
     Color badgeBg;
     Color badgeBorder;
-    Color badgeTextColor;
     String statusText;
+    IconData statusIcon;
 
-    if (ppm >= AppConfig.gasEmergencyPpm || isEmergency) {
+    if (ppm >= AppConfig.gasEmergencyPpm || widget.isEmergency) {
       arcColor = AppColors.danger;
+      glowColor = AppColors.danger;
       badgeBg = AppColors.dangerLight;
       badgeBorder = AppColors.dangerBorder;
-      badgeTextColor = AppColors.dangerDark;
       statusText = 'Bahaya Kebocoran Gas!';
+      statusIcon = Icons.warning_rounded;
     } else if (ppm >= AppConfig.gasWarningPpm) {
       arcColor = AppColors.warning;
+      glowColor = AppColors.warning;
       badgeBg = AppColors.warningLight;
       badgeBorder = AppColors.warningBorder;
-      badgeTextColor = AppColors.warningDark;
-      statusText = 'Waspada Rembesan Ringan';
+      statusText = 'Waspada Rembesan';
+      statusIcon = Icons.error_outline_rounded;
     } else {
       arcColor = AppColors.primary;
+      glowColor = AppColors.primary;
       badgeBg = AppColors.primaryLight;
       badgeBorder = const Color(0xFFA7F3D0);
-      badgeTextColor = AppColors.primaryDark;
-      statusText = 'Kondisi Normal (Aman)';
+      statusText = 'Kondisi Aman';
+      statusIcon = Icons.check_circle_outline_rounded;
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: (ppm >= AppConfig.gasEmergencyPpm) ? AppColors.dangerBorder : AppColors.border,
-          width: (ppm >= AppConfig.gasEmergencyPpm) ? 1.5 : 1.0,
+          color: ppm >= AppConfig.gasEmergencyPpm ? AppColors.dangerBorder : AppColors.border,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: glowColor.withValues(alpha: 0.06),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Header Card
+          // Header
           Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
+                  color: AppColors.accentSubtle,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
-                  Icons.local_fire_department_rounded,
-                  color: AppColors.primaryDark,
-                  size: 18,
-                ),
+                child: const Icon(Icons.local_fire_department_rounded, color: AppColors.accent, size: 18),
               ),
               const SizedBox(width: 8),
-              const Text(
-                'KONSENTRASI GAS LPG',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
-                  color: AppColors.textSecondary,
+              const Expanded(
+                child: Text(
+                  'KONSENTRASI GAS LPG',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
-              const Spacer(),
               Text(
                 'Ambang: ${AppConfig.gasEmergencyPpm.toInt()} PPM',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textMuted,
-                ),
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w500, color: AppColors.textMuted),
               ),
             ],
           ),
 
           const SizedBox(height: 14),
 
-          // Radial Gauge Canvas
-          SizedBox(
-            width: 200,
-            height: 180,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                CustomPaint(
-                  size: const Size(200, 180),
-                  painter: _GaugePainter(
-                    ppm: ppm,
-                    maxPpm: AppConfig.gasGaugeMax.toInt(),
-                    activeColor: arcColor,
-                  ),
-                ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
+          // Gauge
+          AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              final animProgress = Curves.easeOutCubic.transform(_controller.value);
+              final animatedPpm = (ppm * animProgress).round();
+
+              return SizedBox(
+                width: 220,
+                height: 195,
+                child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    Text(
-                      ppm >= 1000 ? _formatNumber(ppm) : '$ppm',
-                      style: TextStyle(
-                        fontSize: 38,
-                        fontWeight: FontWeight.w900,
-                        color: arcColor,
-                        letterSpacing: -1,
+                    // Glow
+                    CustomPaint(
+                      size: const Size(220, 195),
+                      painter: _GaugeGlowPainter(
+                        ppm: ppm,
+                        maxPpm: AppConfig.gasGaugeMax.toInt(),
+                        glowColor: glowColor,
+                        progress: animProgress,
                       ),
                     ),
-                    const Text(
-                      'PPM (Kadar Gas)',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textMuted,
+                    // Main
+                    CustomPaint(
+                      size: const Size(220, 195),
+                      painter: _GaugePainter(
+                        ppm: ppm,
+                        maxPpm: AppConfig.gasGaugeMax.toInt(),
+                        activeColor: arcColor,
+                        progress: animProgress,
                       ),
+                    ),
+                    // Center text
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          animatedPpm >= 1000 ? _formatNumber(animatedPpm) : '$animatedPpm',
+                          style: TextStyle(
+                            fontSize: 42,
+                            fontWeight: FontWeight.w900,
+                            color: arcColor,
+                            letterSpacing: -2,
+                            height: 1,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'PPM (Kadar Gas)',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
+              );
+            },
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
 
-          // Status Badge Pill
+          // Status Badge
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: BoxDecoration(
@@ -158,22 +204,11 @@ class CircularGasGauge extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: arcColor,
-                  ),
-                ),
-                const SizedBox(width: 8),
+                Icon(statusIcon, size: 14, color: arcColor),
+                const SizedBox(width: 6),
                 Text(
                   statusText,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: badgeTextColor,
-                  ),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: arcColor),
                 ),
               ],
             ),
@@ -191,65 +226,76 @@ class CircularGasGauge extends StatelessWidget {
   }
 }
 
-/// CustomPainter untuk menggambar busur radial 270 derajat
-class _GaugePainter extends CustomPainter {
-  final int ppm;
-  final int maxPpm;
-  final Color activeColor;
-
-  _GaugePainter({
-    required this.ppm,
-    required this.maxPpm,
-    required this.activeColor,
-  });
+class _GaugeGlowPainter extends CustomPainter {
+  final int ppm, maxPpm;
+  final Color glowColor;
+  final double progress;
+  _GaugeGlowPainter({required this.ppm, required this.maxPpm, required this.glowColor, required this.progress});
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2 + 10);
-    final radius = math.min(size.width, size.height) / 2 - 16;
-
-    // Busur 270 derajat (mulai dari 135 derajat = 3*pi/4, melengkung 270 derajat = 1.5*pi)
+    final radius = math.min(size.width, size.height) / 2 - 18;
     const startAngle = 3 * math.pi / 4;
     const sweepAngle = 3 * math.pi / 2;
-
-    // Background track busur
-    final bgPaint = Paint()
-      ..color = AppColors.chartTrack
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 14
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      startAngle,
-      sweepAngle,
-      false,
-      bgPaint,
-    );
-
-    // Active progress busur
-    final progress = (ppm / maxPpm).clamp(0.0, 1.0);
-    final activeSweep = sweepAngle * progress;
-
+    final arcProgress = (ppm / maxPpm).clamp(0.0, 1.0) * progress;
+    final activeSweep = sweepAngle * arcProgress;
     if (activeSweep > 0.01) {
-      final activePaint = Paint()
-        ..color = activeColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 14
-        ..strokeCap = StrokeCap.round;
-
       canvas.drawArc(
         Rect.fromCircle(center: center, radius: radius),
-        startAngle,
-        activeSweep,
-        false,
-        activePaint,
+        startAngle, activeSweep, false,
+        Paint()
+          ..color = glowColor.withValues(alpha: 0.15)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 26
+          ..strokeCap = StrokeCap.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
       );
     }
   }
 
   @override
-  bool shouldRepaint(covariant _GaugePainter oldDelegate) {
-    return oldDelegate.ppm != ppm || oldDelegate.activeColor != activeColor;
+  bool shouldRepaint(covariant _GaugeGlowPainter old) => old.ppm != ppm || old.progress != progress;
+}
+
+class _GaugePainter extends CustomPainter {
+  final int ppm, maxPpm;
+  final Color activeColor;
+  final double progress;
+  _GaugePainter({required this.ppm, required this.maxPpm, required this.activeColor, required this.progress});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2 + 10);
+    final radius = math.min(size.width, size.height) / 2 - 18;
+    const startAngle = 3 * math.pi / 4;
+    const sweepAngle = 3 * math.pi / 2;
+
+    // Track
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle, sweepAngle, false,
+      Paint()..color = AppColors.chartTrack..style = PaintingStyle.stroke..strokeWidth = 14..strokeCap = StrokeCap.round,
+    );
+
+    // Active
+    final arcProgress = (ppm / maxPpm).clamp(0.0, 1.0) * progress;
+    final activeSweep = sweepAngle * arcProgress;
+    if (activeSweep > 0.01) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        startAngle, activeSweep, false,
+        Paint()..color = activeColor..style = PaintingStyle.stroke..strokeWidth = 14..strokeCap = StrokeCap.round,
+      );
+
+      // Dot at end
+      final dotAngle = startAngle + activeSweep;
+      final dotCenter = Offset(center.dx + radius * math.cos(dotAngle), center.dy + radius * math.sin(dotAngle));
+      canvas.drawCircle(dotCenter, 4, Paint()..color = Colors.white);
+      canvas.drawCircle(dotCenter, 2.5, Paint()..color = activeColor);
+    }
   }
+
+  @override
+  bool shouldRepaint(covariant _GaugePainter old) => old.ppm != ppm || old.activeColor != activeColor || old.progress != progress;
 }

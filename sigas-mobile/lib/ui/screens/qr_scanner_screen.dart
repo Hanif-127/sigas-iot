@@ -101,6 +101,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     if (upper.contains('U-01') || upper == 'U01' || upper == '1') return 'U-01';
     if (upper.contains('U-02') || upper == 'U02' || upper == '2') return 'U-02';
     if (upper.contains('U-03') || upper == 'U03' || upper == '3') return 'U-03';
+    if (upper.contains('SIGAS-TEST') || upper == 'TEST') return 'SIGAS-TEST';
     return upper;
   }
 
@@ -124,7 +125,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
           ),
           decoration: const BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surfaceElevated,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(

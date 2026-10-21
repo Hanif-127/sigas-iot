@@ -34,7 +34,7 @@ class TelemetryChartWidget extends StatelessWidget {
         border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -252,8 +252,8 @@ class _TelemetryChartPainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          lineColor.withOpacity(0.25),
-          lineColor.withOpacity(0.0),
+          lineColor.withValues(alpha: 0.25),
+          lineColor.withValues(alpha: 0.0),
         ],
       ).createShader(Rect.fromLTWH(0, 0, width, height));
 
@@ -272,7 +272,7 @@ class _TelemetryChartPainter extends CustomPainter {
     // 7. Pulsing Dot pada Titik Terakhir
     final lastPoint = points.last;
     final dotOuterPaint = Paint()
-      ..color = lineColor.withOpacity(0.3)
+      ..color = lineColor.withValues(alpha: 0.3)
       ..style = PaintingStyle.fill;
     canvas.drawCircle(lastPoint, 7, dotOuterPaint);
 

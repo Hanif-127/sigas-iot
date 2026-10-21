@@ -121,7 +121,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surfaceElevated,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480, maxHeight: 650),
         child: Padding(
@@ -216,7 +216,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                                 color: AppColors.textPrimary)),
                         const SizedBox(height: 6),
                         DropdownButtonFormField<String>(
-                          value: _selectedCategory,
+                          initialValue: _selectedCategory,
                           decoration: InputDecoration(
                             prefixIcon:
                                 const Icon(Icons.restaurant_menu_rounded, size: 18),
@@ -303,7 +303,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                                           color: AppColors.textPrimary)),
                                   const SizedBox(height: 6),
                                   DropdownButtonFormField<String>(
-                                    value: _selectedLpgType,
+                                    initialValue: _selectedLpgType,
                                     decoration: InputDecoration(
                                       prefixIcon: const Icon(Icons.propane_tank_outlined, size: 18),
                                       filled: true,

@@ -250,13 +250,13 @@ class _HistoryTabState extends State<HistoryTab> {
         icon = Icons.power_settings_new_rounded;
         iconColor = AppColors.info;
         iconBg = AppColors.infoLight;
-        borderColor = const Color(0xFFBAE6FD);
+        borderColor = AppColors.info.withValues(alpha: 0.3);
         break;
       case IncidentType.normal:
         icon = Icons.check_circle_outline_rounded;
         iconColor = AppColors.primary;
         iconBg = AppColors.primaryLight;
-        borderColor = const Color(0xFFA7F3D0);
+        borderColor = AppColors.primaryLight;
         break;
     }
 
@@ -269,7 +269,7 @@ class _HistoryTabState extends State<HistoryTab> {
         border: Border.all(color: borderColor),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),

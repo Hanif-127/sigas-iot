@@ -5,26 +5,20 @@ import 'constants/app_colors.dart';
 import 'constants/app_config.dart';
 import 'services/sigas_service.dart';
 import 'services/auth_service.dart';
-import 'ui/screens/login_screen.dart';
-import 'ui/screens/verify_email_screen.dart';
 import 'ui/screens/main_navigation_screen.dart';
+import 'ui/screens/login_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
 
-  // Inisialisasi Firebase
-  try {
-    await Firebase.initializeApp();
-  } catch (e) {
-    debugPrint('Firebase init error: $e');
-  }
-
-  // Set status bar transparan dan ikon gelap
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.dark,
       statusBarBrightness: Brightness.light,
+      systemNavigationBarColor: Colors.white,
+      systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
 
@@ -41,25 +35,29 @@ class SigasApp extends StatefulWidget {
 class _SigasAppState extends State<SigasApp> {
   late final SigasService _sigasService;
   late final AuthService _authService;
+  bool _isAuthenticated = false;
 
   @override
   void initState() {
     super.initState();
     _sigasService = SigasService();
     _authService = AuthService();
-    _sigasService.attachUser(_authService.currentUser?.uid, isGuest: _authService.isGuest);
-    _authService.addListener(_handleAuthChange);
+    _authService.addListener(_onAuthChanged);
+    _isAuthenticated = _authService.isAuthenticated;
   }
 
-  void _handleAuthChange() {
-    _sigasService.attachUser(_authService.currentUser?.uid, isGuest: _authService.isGuest);
+  void _onAuthChanged() {
+    final newAuth = _authService.isAuthenticated;
+    if (newAuth != _isAuthenticated) {
+      setState(() => _isAuthenticated = newAuth);
+    }
   }
 
   @override
   void dispose() {
-    _authService.removeListener(_handleAuthChange);
-    _sigasService.dispose();
+    _authService.removeListener(_onAuthChanged);
     _authService.dispose();
+    _sigasService.dispose();
     super.dispose();
   }
 
@@ -68,21 +66,23 @@ class _SigasAppState extends State<SigasApp> {
     return MaterialApp(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
+      themeMode: ThemeMode.light,
       theme: ThemeData(
         useMaterial3: true,
+        brightness: Brightness.light,
         fontFamily: 'Roboto',
         colorScheme: ColorScheme.fromSeed(
           seedColor: AppColors.primary,
           primary: AppColors.primary,
           onPrimary: Colors.white,
-          secondary: AppColors.primaryDark,
+          secondary: AppColors.accent,
           surface: AppColors.surface,
         ),
         scaffoldBackgroundColor: AppColors.background,
         appBarTheme: const AppBarTheme(
-          backgroundColor: AppColors.surface,
+          backgroundColor: Colors.white,
           elevation: 0,
-          scrolledUnderElevation: 1,
+          scrolledUnderElevation: 0.5,
           iconTheme: IconThemeData(color: AppColors.textPrimary),
           titleTextStyle: TextStyle(
             fontSize: 18,
@@ -91,61 +91,24 @@ class _SigasAppState extends State<SigasApp> {
           ),
         ),
         cardTheme: CardThemeData(
-          color: AppColors.surface,
+          color: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
             side: const BorderSide(color: AppColors.border),
           ),
         ),
-        navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: AppColors.surface,
-          elevation: 2,
-          indicatorColor: AppColors.primaryLight,
-          labelTextStyle: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.selected)) {
-              return const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: AppColors.primaryDark,
-              );
-            }
-            return const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textMuted,
-            );
-          }),
+        dialogTheme: DialogThemeData(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         ),
       ),
-      home: ListenableBuilder(
-        listenable: _authService,
-        builder: (context, _) {
-          if (!_authService.isAuthenticated) {
-            return LoginScreen(
+      home: _isAuthenticated
+          ? MainNavigationScreen(service: _sigasService, authService: _authService)
+          : LoginScreen(
               authService: _authService,
-              onLoginSuccess: () {
-                setState(() {});
-              },
-            );
-          }
-
-          // Cek apakah akun email sudah diverifikasi secara nyata
-          if (!_authService.isEmailVerified) {
-            return VerifyEmailScreen(
-              authService: _authService,
-              onVerified: () {
-                setState(() {});
-              },
-            );
-          }
-
-          return MainNavigationScreen(
-            service: _sigasService,
-            authService: _authService,
-          );
-        },
-      ),
+              onLoginSuccess: () => setState(() => _isAuthenticated = true),
+            ),
     );
   }
 }

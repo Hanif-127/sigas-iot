@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 
-/// Widget Baris Metrik Sensor: Suhu Dapur (°C) & Kelembapan Ruang (%)
+/// Widget Baris Metrik Sensor — Light mode, aksen biru.
 class SensorMetricsRow extends StatelessWidget {
   final double temperature;
   final double humidity;
@@ -16,28 +16,26 @@ class SensorMetricsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        // Kartu Suhu Dapur
         Expanded(
           child: _MetricCard(
             icon: Icons.thermostat_rounded,
             iconColor: AppColors.warning,
             iconBg: AppColors.warningLight,
             label: 'Suhu Dapur',
-            value: '${temperature.toStringAsFixed(1)}°C',
+            value: '${temperature.toStringAsFixed(1)}°',
+            unit: 'C',
             isWarning: temperature >= 45.0,
           ),
         ),
-
         const SizedBox(width: 12),
-
-        // Kartu Kelembapan Ruang
         Expanded(
           child: _MetricCard(
             icon: Icons.water_drop_rounded,
-            iconColor: AppColors.info,
-            iconBg: AppColors.infoLight,
+            iconColor: AppColors.accent,
+            iconBg: AppColors.accentLight,
             label: 'Kelembapan',
-            value: '${humidity.round()}%',
+            value: '${humidity.round()}',
+            unit: '%',
             isWarning: false,
           ),
         ),
@@ -52,6 +50,7 @@ class _MetricCard extends StatelessWidget {
   final Color iconBg;
   final String label;
   final String value;
+  final String unit;
   final bool isWarning;
 
   const _MetricCard({
@@ -60,62 +59,82 @@ class _MetricCard extends StatelessWidget {
     required this.iconBg,
     required this.label,
     required this.value,
+    required this.unit,
     this.isWarning = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isWarning ? AppColors.warningBorder : AppColors.border,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 8,
-            offset: const Offset(0, 3),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: iconColor, size: 22),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(10)),
+                child: Icon(icon, color: iconColor, size: 18),
+              ),
+              const Spacer(),
+              // Mini bar indicator
+              Row(
+                children: List.generate(5, (i) {
+                  return Container(
+                    width: 3,
+                    height: 6 + (i * 2.5),
+                    margin: const EdgeInsets.only(left: 2),
+                    decoration: BoxDecoration(
+                      color: iconColor.withValues(alpha: 0.15 + (i * 0.15)),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  );
+                }),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textMuted,
-                  ),
+          const SizedBox(height: 12),
+          Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
+          const SizedBox(height: 4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w900,
+                  color: isWarning ? AppColors.warningDark : AppColors.textPrimary,
+                  height: 1,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  value,
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2, left: 2),
+                child: Text(
+                  unit,
                   style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: isWarning ? AppColors.warningDark : AppColors.textPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: isWarning ? AppColors.warningDark : AppColors.textSecondary,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),
