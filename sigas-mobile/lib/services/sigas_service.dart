@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'package:firebase_database/firebase_database.dart';
 import '../constants/app_config.dart';
 import '../models/kitchen_unit.dart';
 import '../models/incident_log.dart';
@@ -23,62 +23,288 @@ class ToastMessage {
 
 /// Service Utama SIGAS: Logika Hirarki 3 Lapis, Sinkronisasi Telemetri, & Multi-Unit
 class SigasService extends ChangeNotifier {
-  // Multi-unit sentra kuliner
-  final List<KitchenUnit> _units = [
-    KitchenUnit(
-      id: 'U-01',
-      name: 'Warung Rames',
-      category: 'Tabung LPG 3 kg • Dapur Masak Utama',
-      gasPpm: 86.0,
-      temperature: 28.0,
-      humidity: 62.0,
-      valveStatus: ValveStatus.open,
-      safetyState: SystemSafetyState.normal,
-      isConnected: true,
-      openTime: '06:00',
-      closeTime: '21:00',
-      activeDays: const ['S', 'S', 'R', 'K', 'J'],
-      lastUpdated: DateTime.now(),
-      lastLatency: '0.32s',
-    ),
-    KitchenUnit(
-      id: 'U-02',
-      name: 'Warung Ayam Goreng',
-      category: 'Tabung LPG 3 kg • Rak Bawah Gerobak',
-      gasPpm: 110.0,
-      temperature: 29.5,
-      humidity: 58.0,
-      valveStatus: ValveStatus.open,
-      safetyState: SystemSafetyState.normal,
-      isConnected: true,
-      openTime: '16:30',
-      closeTime: '22:00',
-      activeDays: const ['S', 'S', 'R', 'K', 'J', 'S', 'M'],
-      lastUpdated: DateTime.now(),
-      lastLatency: '0.28s',
-    ),
-    KitchenUnit(
-      id: 'U-03',
-      name: 'Kios Mie & Bakso',
-      category: 'Tabung LPG 3 kg • Kolong Meja Kompor',
-      gasPpm: 92.0,
-      temperature: 31.0,
-      humidity: 65.0,
-      valveStatus: ValveStatus.open,
-      safetyState: SystemSafetyState.normal,
-      isConnected: true,
-      openTime: '07:00',
-      closeTime: '20:00',
-      activeDays: const ['S', 'S', 'R', 'K', 'J', 'S'],
-      lastUpdated: DateTime.now(),
-      lastLatency: '0.35s',
-    ),
-  ];
+  // Daftar unit perangkat milik pengguna (Kosong saat akun baru, terisi jika mode tamu atau sudah pairing)
+  List<KitchenUnit> _units = [];
+  bool _isGuestMode = false;
+  String? _activeUserId;
+  StreamSubscription<DatabaseEvent>? _userDevicesSubscription;
 
   int _selectedUnitIndex = 0;
-  KitchenUnit get currentUnit => _units[_selectedUnitIndex];
+  bool get hasDevices => _units.isNotEmpty;
+  bool get isGuestMode => _isGuestMode;
+
+  KitchenUnit get currentUnit {
+    if (_units.isEmpty) {
+      return KitchenUnit(
+        id: '-',
+        name: 'Belum Ada Perangkat',
+        category: 'Belum Terhubung',
+        gasPpm: 0.0,
+        temperature: 0.0,
+        humidity: 0.0,
+        valveStatus: ValveStatus.closed,
+        safetyState: SystemSafetyState.normal,
+        isConnected: false,
+        lastUpdated: DateTime.now(),
+      );
+    }
+    if (_selectedUnitIndex >= _units.length) {
+      _selectedUnitIndex = 0;
+    }
+    return _units[_selectedUnitIndex];
+  }
+
   List<KitchenUnit> get allUnits => List.unmodifiable(_units);
   int get selectedUnitIndex => _selectedUnitIndex;
+
+  /// Hubungkan status login akun (Manusia Asli vs Mode Tamu)
+  void attachUser(String? uid, {required bool isGuest}) {
+    if (_activeUserId == uid && _isGuestMode == isGuest) {
+      return;
+    }
+    _activeUserId = uid;
+    _isGuestMode = isGuest;
+
+    _userDevicesSubscription?.cancel();
+    _telemetrySubscription?.cancel();
+
+    if (_isGuestMode) {
+      // Mode Tamu / Demo: Siapkan 3 unit simulasi
+      _units = [
+        KitchenUnit(
+          id: 'U-01',
+          name: 'Warung Rames (Demo)',
+          category: 'Tabung LPG 3 kg • Dapur Masak Utama',
+          gasPpm: 86.0,
+          temperature: 28.0,
+          humidity: 62.0,
+          valveStatus: ValveStatus.open,
+          safetyState: SystemSafetyState.normal,
+          isConnected: true,
+          openTime: '06:00',
+          closeTime: '21:00',
+          activeDays: const ['S', 'S', 'R', 'K', 'J'],
+          lastUpdated: DateTime.now(),
+          lastLatency: '0.32s',
+          pairingPin: '123456',
+          iconKey: 'store',
+        ),
+        KitchenUnit(
+          id: 'U-02',
+          name: 'Warung Ayam Goreng (Demo)',
+          category: 'Tabung LPG 3 kg • Rak Bawah Gerobak',
+          gasPpm: 110.0,
+          temperature: 29.5,
+          humidity: 58.0,
+          valveStatus: ValveStatus.open,
+          safetyState: SystemSafetyState.normal,
+          isConnected: true,
+          openTime: '16:30',
+          closeTime: '22:00',
+          activeDays: const ['S', 'S', 'R', 'K', 'J', 'S', 'M'],
+          lastUpdated: DateTime.now(),
+          lastLatency: '0.28s',
+          pairingPin: '234567',
+          iconKey: 'wok',
+        ),
+        KitchenUnit(
+          id: 'U-03',
+          name: 'Kios Mie & Bakso (Demo)',
+          category: 'Tabung LPG 3 kg • Kolong Meja Kompor',
+          gasPpm: 92.0,
+          temperature: 31.0,
+          humidity: 65.0,
+          valveStatus: ValveStatus.open,
+          safetyState: SystemSafetyState.normal,
+          isConnected: true,
+          openTime: '07:00',
+          closeTime: '20:00',
+          activeDays: const ['S', 'S', 'R', 'K', 'J', 'S'],
+          lastUpdated: DateTime.now(),
+          lastLatency: '0.35s',
+          pairingPin: '345678',
+          iconKey: 'stove',
+        ),
+      ];
+      _selectedUnitIndex = 0;
+      notifyListeners();
+      _listenToCurrentUnitTelemetry();
+    } else if (uid != null) {
+      // Akun Manusia Asli: Mulai dari kosong dan dengarkan daftar perangkat yang dimiliki
+      _units = [];
+      _selectedUnitIndex = 0;
+      notifyListeners();
+      _listenToUserDevices(uid);
+    } else {
+      _units = [];
+      _selectedUnitIndex = 0;
+      notifyListeners();
+    }
+  }
+
+  /// Sinkronisasi daftar perangkat yang dimiliki oleh akun pengguna dari Firebase
+  void _listenToUserDevices(String uid) {
+    if (_firebaseDb == null) return;
+    _userDevicesSubscription?.cancel();
+    _userDevicesSubscription = _firebaseDb!.ref('users/$uid/devices').onValue.listen((event) {
+      final snap = event.snapshot;
+      if (snap.exists && snap.value != null && snap.value is Map) {
+        final devicesMap = snap.value as Map;
+        final List<KitchenUnit> loadedUnits = [];
+        devicesMap.forEach((key, val) {
+          if (val is Map) {
+            final id = val['id']?.toString() ?? key.toString();
+            final name = val['name']?.toString() ?? 'Unit $id';
+            final cat = val['category']?.toString() ?? 'Tabung LPG • Dapur Kios';
+            final pin = val['pin']?.toString() ?? '123456';
+            final iconKey = val['icon_key']?.toString() ?? 'stove';
+
+            // Pertahankan data telemetri jika unit sudah ada
+            final existingIndex = _units.indexWhere((u) => u.id == id);
+            if (existingIndex >= 0) {
+              loadedUnits.add(_units[existingIndex].copyWith(
+                name: name,
+                category: cat,
+                pairingPin: pin,
+                iconKey: iconKey,
+              ));
+            } else {
+              loadedUnits.add(KitchenUnit(
+                id: id,
+                name: name,
+                category: cat,
+                gasPpm: 80.0,
+                temperature: 28.0,
+                humidity: 60.0,
+                valveStatus: ValveStatus.open,
+                safetyState: SystemSafetyState.normal,
+                lastUpdated: DateTime.now(),
+                pairingPin: pin,
+                iconKey: iconKey,
+              ));
+            }
+          }
+        });
+
+        _units = loadedUnits;
+        if (_selectedUnitIndex >= _units.length) {
+          _selectedUnitIndex = _units.isNotEmpty ? 0 : 0;
+        }
+        notifyListeners();
+        if (_units.isNotEmpty) {
+          _listenToCurrentUnitTelemetry();
+        }
+      } else {
+        // Akun belum menghubungkan perangkat apapun
+        _units = [];
+        _selectedUnitIndex = 0;
+        notifyListeners();
+      }
+    });
+  }
+
+  /// Hubungkan unit baru menggunakan ID dan PIN Keamanan 6 Digit serta Nama & Ikon Kustom
+  Future<String?> pairDeviceWithPin(
+    String unitId,
+    String pin, {
+    String? customName,
+    String? iconKey,
+  }) async {
+    final cleanId = unitId.trim().toUpperCase();
+    final cleanPin = pin.trim();
+    final chosenIcon = (iconKey != null && iconKey.isNotEmpty) ? iconKey : 'stove';
+
+    // Validasi format PIN
+    if (cleanPin.length != 6) {
+      return 'PIN keamanan harus 6 digit angka.';
+    }
+
+    // 1. Cek Mode Tamu / Demo
+    if (_isGuestMode) {
+      final index = _units.indexWhere((u) => u.id.toUpperCase() == cleanId);
+      if (index >= 0) {
+        final unit = _units[index];
+        if (unit.pairingPin == cleanPin) {
+          _selectedUnitIndex = index;
+          if (customName != null && customName.isNotEmpty) {
+            _units[index] = unit.copyWith(name: customName, iconKey: chosenIcon);
+          }
+          showToast(
+            'Perangkat Terhubung! ✅',
+            'Unit ${_units[index].name} berhasil diverifikasi dengan PIN keamanan.',
+            type: 'success',
+          );
+          notifyListeners();
+          return null;
+        } else {
+          return 'PIN Keamanan salah! Periksa stiker di bawah unit fisik.';
+        }
+      }
+      return 'Unit ID "$cleanId" tidak terdaftar di daftar demo.';
+    }
+
+    // 2. Akun Manusia Asli: Validasi PIN dari Cloud / Default Firmware
+    String expectedPin = '123456';
+    if (_firebaseDb != null) {
+      try {
+        final pinSnap = await _firebaseDb!.ref('devices/$cleanId/auth/pin').get();
+        if (pinSnap.exists && pinSnap.value != null) {
+          expectedPin = pinSnap.value.toString().trim();
+        }
+      } catch (e) {
+        debugPrint('Error reading device pin: $e');
+      }
+    }
+
+    if (cleanPin != expectedPin) {
+      return 'PIN Keamanan salah! Periksa stiker di bawah unit fisik.';
+    }
+
+    // Tentukan Nama Perangkat yang ramah konsumen
+    final unitNumber = _units.length + 1;
+    final finalName = (customName != null && customName.trim().isNotEmpty)
+        ? customName.trim()
+        : 'Kompor #$unitNumber ($cleanId)';
+
+    // 3. Simpan perangkat yang dipairing ke akun pengguna di Firebase
+    if (_firebaseDb != null && _activeUserId != null) {
+      await _firebaseDb!.ref('users/$_activeUserId/devices/$cleanId').set({
+        'id': cleanId,
+        'name': finalName,
+        'category': 'Tabung LPG • Dapur Utama',
+        'pin': cleanPin,
+        'icon_key': chosenIcon,
+        'paired_at': ServerValue.timestamp,
+      });
+    } else {
+      // Fallback lokal jika offline
+      final newUnit = KitchenUnit(
+        id: cleanId,
+        name: finalName,
+        category: 'Tabung LPG • Dapur Utama',
+        gasPpm: 80.0,
+        temperature: 28.0,
+        humidity: 60.0,
+        valveStatus: ValveStatus.open,
+        safetyState: SystemSafetyState.normal,
+        lastUpdated: DateTime.now(),
+        pairingPin: cleanPin,
+        iconKey: chosenIcon,
+      );
+      _units.add(newUnit);
+      _selectedUnitIndex = _units.length - 1;
+      notifyListeners();
+      _listenToCurrentUnitTelemetry();
+    }
+
+    showToast(
+      'Perangkat Terhubung! ✅',
+      'Unit $finalName berhasil dipasangkan ke akun Anda.',
+      type: 'success',
+    );
+    notifyListeners();
+    return null;
+  }
 
   // Telemetri Riwayat Gas 60 Detik (Chart Stream)
   final List<double> _gasHistory = [85, 86, 85, 87, 86, 85, 88, 86, 85, 86];
@@ -170,6 +396,12 @@ class SigasService extends ChangeNotifier {
   bool _naturalDriftEnabled = true;
   bool get naturalDriftEnabled => _naturalDriftEnabled;
 
+  // Firebase Realtime Database
+  FirebaseDatabase? _firebaseDb;
+  StreamSubscription<DatabaseEvent>? _telemetrySubscription;
+  bool _isFirebaseLive = false;
+  bool get isFirebaseLive => _isFirebaseLive;
+
   // Active Toast
   ToastMessage? _activeToast;
   ToastMessage? get activeToast => _activeToast;
@@ -181,18 +413,102 @@ class SigasService extends ChangeNotifier {
   bool get isDiagnosticSuccess => _isDiagnosticSuccess;
 
   SigasService() {
+    _initFirebase();
     _startTelemetryTicker();
   }
 
   @override
   void dispose() {
+    _telemetrySubscription?.cancel();
     _tickerTimer?.cancel();
     super.dispose();
+  }
+
+  void _initFirebase() {
+    try {
+      if (AppConfig.firebaseRtdbBaseUrl.isNotEmpty) {
+        _firebaseDb = FirebaseDatabase.instanceFor(
+          app: FirebaseDatabase.instance.app,
+          databaseURL: AppConfig.firebaseRtdbBaseUrl,
+        );
+        _listenToCurrentUnitTelemetry();
+      }
+    } catch (e) {
+      debugPrint('Firebase RTDB initialization error: $e');
+    }
+  }
+
+  void _listenToCurrentUnitTelemetry() {
+    _telemetrySubscription?.cancel();
+    if (_firebaseDb == null) return;
+
+    final unitId = currentUnit.id;
+    final ref = _firebaseDb!.ref('devices/$unitId/telemetry');
+
+    _telemetrySubscription = ref.onValue.listen((event) {
+      if (!event.snapshot.exists || event.snapshot.value == null) return;
+      try {
+        final rawMap = event.snapshot.value;
+        if (rawMap is! Map) return;
+
+        final data = Map<String, dynamic>.from(rawMap);
+        final double gasPpm = (data['gas_ppm'] as num?)?.toDouble() ?? currentUnit.gasPpm;
+        final double temp = (data['temperature'] as num?)?.toDouble() ?? currentUnit.temperature;
+        final double hum = (data['humidity'] as num?)?.toDouble() ?? currentUnit.humidity;
+        final String valveStr = (data['valve_state'] as String?) ??
+            (data['valve_physical_state'] as String?) ??
+            'OPEN';
+        final String safetyStr = (data['safety_state'] as String?) ??
+            (data['safety_level'] as String?) ??
+            'NORMAL';
+        final bool isOnline = (data['is_online'] as bool?) ?? true;
+        final bool buzzer = (data['buzzer_active'] as bool?) ?? false;
+
+        final ValveStatus vStatus =
+            (valveStr.toUpperCase() == 'CLOSED') ? ValveStatus.closed : ValveStatus.open;
+
+        SystemSafetyState sState = SystemSafetyState.normal;
+        if (safetyStr.toUpperCase() == 'WARNING') {
+          sState = SystemSafetyState.warning;
+        } else if (safetyStr.toUpperCase() == 'DANGER' || safetyStr.toUpperCase() == 'EMERGENCY') {
+          sState = SystemSafetyState.emergency;
+        } else if (safetyStr.toUpperCase() == 'SCHEDULED' || safetyStr.toUpperCase() == 'SCHEDULE_LOCKED') {
+          sState = SystemSafetyState.scheduled;
+        }
+
+        _isFirebaseLive = true;
+        _units[_selectedUnitIndex] = currentUnit.copyWith(
+          gasPpm: gasPpm,
+          temperature: temp,
+          humidity: hum,
+          valveStatus: vStatus,
+          safetyState: sState,
+          isBuzzerActive: buzzer,
+          isConnected: isOnline,
+          lastUpdated: DateTime.now(),
+          lastLatency: '0.18s (Firebase Live)',
+        );
+
+        // Update riwayat chart gas
+        _gasHistory.add(gasPpm);
+        if (_gasHistory.length > 20) {
+          _gasHistory.removeAt(0);
+        }
+
+        notifyListeners();
+      } catch (e) {
+        debugPrint('Error parsing telemetry from Firebase: $e');
+      }
+    }, onError: (err) {
+      debugPrint('Telemetry stream error: $err');
+      _isFirebaseLive = false;
+    });
   }
 
   void selectUnit(int index) {
     if (index >= 0 && index < _units.length) {
       _selectedUnitIndex = index;
+      _listenToCurrentUnitTelemetry();
       notifyListeners();
     }
   }
@@ -202,11 +518,13 @@ class SigasService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Timer detak per 1 detik: simulasi fluktuasi sensor halus & pembaruan grafik
+  /// Timer detak per 1 detik: simulasi fluktuasi sensor halus jika belum ada data live Firebase
   void _startTelemetryTicker() {
     _tickerTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      final unit = currentUnit;
+      // Jika data sedang streaming live dari Firebase, biarkan Firebase yang mengontrol
+      if (_isFirebaseLive) return;
 
+      final unit = currentUnit;
       if (_naturalDriftEnabled && unit.safetyState == SystemSafetyState.normal) {
         final rand = Random();
         final gasNoise = (rand.nextDouble() - 0.5) * 3.0;
@@ -295,6 +613,17 @@ class SigasService extends ChangeNotifier {
       );
     }
 
+    // Sinkronisasi Perintah Nyata ke Firebase Realtime Database
+    if (_firebaseDb != null) {
+      final actionStr = (newStatus == ValveStatus.closed) ? 'CLOSE_EMERGENCY' : 'OPEN_RESTORE';
+      _firebaseDb!.ref('devices/${unit.id}/commands').update({
+        'valve_action': actionStr,
+        'command_timestamp': ServerValue.timestamp,
+      }).catchError((e) {
+        debugPrint('Firebase command dispatch error: $e');
+      });
+    }
+
     notifyListeners();
     return true;
   }
@@ -303,13 +632,24 @@ class SigasService extends ChangeNotifier {
   void muteBuzzer() {
     final unit = currentUnit;
     _units[_selectedUnitIndex] = unit.copyWith(isBuzzerMuted: true);
+
+    if (_firebaseDb != null) {
+      _firebaseDb!.ref('devices/${unit.id}/commands').update({
+        'buzzer_mute': true,
+        'command_timestamp': ServerValue.timestamp,
+      }).catchError((e) {
+        debugPrint('Firebase mute buzzer error: $e');
+      });
+    }
+
     showToast('Buzzer Dibisukan', 'Alarm lokal dapur telah dibisukan. Segera periksa sumber gas.', type: 'warning');
     notifyListeners();
   }
 
   /// Reset Sistem Setelah Kondisi Darurat Tertangani
   void resetSystemAfterEmergency() {
-    _units[_selectedUnitIndex] = currentUnit.copyWith(
+    final unit = currentUnit;
+    _units[_selectedUnitIndex] = unit.copyWith(
       gasPpm: 86.0,
       temperature: 28.0,
       safetyState: SystemSafetyState.normal,
@@ -318,6 +658,17 @@ class SigasService extends ChangeNotifier {
       isBuzzerMuted: false,
       lastUpdated: DateTime.now(),
     );
+
+    if (_firebaseDb != null) {
+      _firebaseDb!.ref('devices/${unit.id}/commands').update({
+        'valve_action': 'OPEN_RESTORE',
+        'system_reset': true,
+        'buzzer_mute': false,
+        'command_timestamp': ServerValue.timestamp,
+      }).catchError((e) {
+        debugPrint('Firebase reset command error: $e');
+      });
+    }
 
     showToast('Sistem Direset Normal', 'Kondisi dapur telah dinormalkan dan katup dibuka kembali.', type: 'success');
     _addLog(
@@ -329,7 +680,7 @@ class SigasService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Skenario Preset Instan untuk Demonstrasi Dewan Juri
+  /// Skenario Uji Mandiri Keamanan Dapur (Mode Simulasi Pengguna)
   void applyScenario(String scenarioKey) {
     final unit = currentUnit;
     switch (scenarioKey) {
@@ -475,6 +826,19 @@ class SigasService extends ChangeNotifier {
         isActive: true,
       ),
     );
+
+    // Kirim sinkronisasi jadwal ke Firebase Realtime Database (dibaca oleh RTC ESP32)
+    if (_firebaseDb != null) {
+      _firebaseDb!.ref('devices/${unit.id}/settings/schedule').set({
+        'enabled': true,
+        'open_time': openTime,
+        'close_time': closeTime,
+        'active_days': activeDays,
+        'updated_at': ServerValue.timestamp,
+      }).catchError((e) {
+        debugPrint('Firebase schedule sync error: $e');
+      });
+    }
 
     showToast('Jadwal Disimpan', 'Sinkronisasi jam operasional $openTime - $closeTime berhasil.', type: 'success');
     notifyListeners();

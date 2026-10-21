@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import '../constants/app_config.dart';
 
 /// Status Keamanan Hirarki SIGAS
@@ -32,6 +33,8 @@ class KitchenUnit {
   final List<String> activeDays; // e.g. ["S", "S", "R", "K", "J"]
   final DateTime lastUpdated;
   final String? lastLatency;
+  final String pairingPin; // PIN Keamanan 6 Digit untuk pairing perangkat
+  final String iconKey;    // 'stove', 'wok', 'grill', 'store', 'bakery', 'cafe', 'tank'
 
   const KitchenUnit({
     required this.id,
@@ -50,7 +53,30 @@ class KitchenUnit {
     this.activeDays = const ['S', 'S', 'R', 'K', 'J'],
     required this.lastUpdated,
     this.lastLatency = '0.32s',
+    this.pairingPin = '123456',
+    this.iconKey = 'stove',
   });
+
+  /// Ikon representatif untuk perangkat
+  IconData get iconData {
+    switch (iconKey.toLowerCase()) {
+      case 'wok':
+        return Icons.restaurant_rounded;
+      case 'grill':
+        return Icons.outdoor_grill_rounded;
+      case 'bakery':
+        return Icons.bakery_dining_rounded;
+      case 'cafe':
+        return Icons.local_cafe_rounded;
+      case 'tank':
+        return Icons.propane_tank_rounded;
+      case 'store':
+        return Icons.storefront_rounded;
+      case 'stove':
+      default:
+        return Icons.soup_kitchen_rounded;
+    }
+  }
 
   /// Evaluasi tingkat bahaya berdasarkan gas dan suhu
   bool get isGasEmergency => gasPpm >= AppConfig.gasEmergencyPpm;
@@ -77,6 +103,8 @@ class KitchenUnit {
     List<String>? activeDays,
     DateTime? lastUpdated,
     String? lastLatency,
+    String? pairingPin,
+    String? iconKey,
   }) {
     return KitchenUnit(
       id: id ?? this.id,
@@ -95,6 +123,8 @@ class KitchenUnit {
       activeDays: activeDays ?? this.activeDays,
       lastUpdated: lastUpdated ?? this.lastUpdated,
       lastLatency: lastLatency ?? this.lastLatency,
+      pairingPin: pairingPin ?? this.pairingPin,
+      iconKey: iconKey ?? this.iconKey,
     );
   }
 
@@ -103,6 +133,7 @@ class KitchenUnit {
     final telemetry = json['telemetry'] as Map<String, dynamic>? ?? {};
     final valve = json['valve'] as Map<String, dynamic>? ?? {};
     final schedule = json['schedule'] as Map<String, dynamic>? ?? {};
+    final auth = json['auth'] as Map<String, dynamic>? ?? {};
 
     final gas = (telemetry['gas_ppm'] as num?)?.toDouble() ?? 85.0;
     final temp = (telemetry['temp_c'] as num?)?.toDouble() ?? 28.0;
@@ -131,6 +162,8 @@ class KitchenUnit {
       openTime: (schedule['open_time'] as String?) ?? '06:00',
       closeTime: (schedule['close_time'] as String?) ?? '21:00',
       lastUpdated: DateTime.now(),
+      pairingPin: (auth['pin'] as String?) ?? (json['pairing_pin'] as String?) ?? '123456',
+      iconKey: json['icon_key'] as String? ?? 'stove',
     );
   }
 
@@ -139,6 +172,7 @@ class KitchenUnit {
     return {
       'name': name,
       'category': category,
+      'icon_key': iconKey,
       'telemetry': {
         'gas_ppm': gasPpm,
         'temp_c': temperature,

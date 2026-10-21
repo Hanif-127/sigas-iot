@@ -1,4 +1,4 @@
-package com.example.sigas_mobile
+package com.sigas.app
 
 import io.flutter.embedding.android.FlutterActivity
 

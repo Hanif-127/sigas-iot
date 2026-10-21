@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "658686453379",
+    "firebase_url": "https://sigas-iot-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "sigas-iot",
+    "storage_bucket": "sigas-iot.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:658686453379:android:a8d12e7ea0b421cfaf5db6",
+        "android_client_info": {
+          "package_name": "com.sigas.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "658686453379-goticftp5nacpf77gv6oqqpjmk2u2phm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sigas.app",
+            "certificate_hash": "2990cfead243ef09ddb761958d8a8ae6a2e223e8"
+          }
+        },
+        {
+          "client_id": "658686453379-o9b05jok7pp355nf08obln57qmdv3h2l.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7iD0Oi78OpWpFAvMSz5ronRyGwLgA824"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "658686453379-o9b05jok7pp355nf08obln57qmdv3h2l.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

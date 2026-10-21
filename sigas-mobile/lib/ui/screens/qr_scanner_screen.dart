@@ -1,0 +1,620 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import '../../constants/app_colors.dart';
+import '../../services/sigas_service.dart';
+
+/// Layar Pindai QR & Verifikasi PIN Keamanan Perangkat SIGAS
+class QrScannerScreen extends StatefulWidget {
+  final SigasService sigasService;
+
+  const QrScannerScreen({
+    super.key,
+    required this.sigasService,
+  });
+
+  @override
+  State<QrScannerScreen> createState() => _QrScannerScreenState();
+}
+
+class _QrScannerScreenState extends State<QrScannerScreen> {
+  final MobileScannerController _controller = MobileScannerController(
+    detectionSpeed: DetectionSpeed.noDuplicates,
+    facing: CameraFacing.back,
+    torchEnabled: false,
+  );
+
+  bool _isProcessing = false;
+  bool _isTorchOn = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _handleBarcode(BarcodeCapture capture) {
+    if (_isProcessing) return;
+
+    final barcodes = capture.barcodes;
+    if (barcodes.isEmpty) return;
+
+    final rawValue = barcodes.first.rawValue;
+    if (rawValue == null || rawValue.isEmpty) return;
+
+    _processQrCode(rawValue);
+  }
+
+  Future<void> _processQrCode(String code) async {
+    setState(() => _isProcessing = true);
+
+    String deviceId = code.trim();
+    String? pin;
+
+    // 1. Coba parsing jika isi QR berupa JSON
+    try {
+      if (code.startsWith('{') && code.endsWith('}')) {
+        final data = jsonDecode(code);
+        if (data is Map) {
+          deviceId = data['device_id']?.toString() ?? data['id']?.toString() ?? deviceId;
+          pin = data['pin']?.toString() ?? data['password']?.toString();
+        }
+      } else if (code.contains(':')) {
+        // Format DELIMITED: SIGAS:U-01:123456 atau U-01:123456
+        final parts = code.split(':');
+        if (parts.length >= 3) {
+          deviceId = parts[1].trim();
+          pin = parts[2].trim();
+        } else if (parts.length == 2) {
+          deviceId = parts[0].trim();
+          pin = parts[1].trim();
+        }
+      }
+    } catch (_) {}
+
+    // Normalisasi format ID (misal U01 -> U-01)
+    deviceId = _normalizeDeviceId(deviceId);
+
+    // Jika di dalam QR sudah tercantum PIN resmi
+    if (pin != null && pin.isNotEmpty) {
+      final error = await widget.sigasService.pairDeviceWithPin(deviceId, pin);
+      if (!mounted) return;
+
+      if (error == null) {
+        Future.delayed(const Duration(milliseconds: 600), () {
+          if (mounted) Navigator.pop(context, deviceId);
+        });
+      } else {
+        widget.sigasService.showToast('Gagal Pairing', error, type: 'danger');
+        setState(() => _isProcessing = false);
+      }
+    } else {
+      // Jika QR hanya berisi ID, minta user memasukkan PIN keamanan
+      if (mounted) {
+        _showPinVerifyModal(deviceId);
+      }
+    }
+  }
+
+  String _normalizeDeviceId(String raw) {
+    final upper = raw.toUpperCase().trim();
+    if (upper.contains('U-01') || upper == 'U01' || upper == '1') return 'U-01';
+    if (upper.contains('U-02') || upper == 'U02' || upper == '2') return 'U-02';
+    if (upper.contains('U-03') || upper == 'U03' || upper == '3') return 'U-03';
+    return upper;
+  }
+
+  /// Modal Verifikasi PIN jika QR Code hanya memuat ID Perangkat
+  void _showPinVerifyModal(String deviceId) {
+    final pinController = TextEditingController();
+    bool obscurePin = true;
+    String? localError;
+    bool isSubmitting = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Container(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.lock_outline_rounded, color: AppColors.primaryDark, size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Verifikasi PIN Unit $deviceId',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Masukkan PIN keamanan fisik untuk pairing',
+                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // Info Help Box
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.info_outline_rounded, size: 16, color: AppColors.infoDark),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'PIN Keamanan 6 digit tertera pada stiker fisik di bawah casing alat (PIN default: 123456).',
+                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              if (localError != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.dangerLight,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.dangerBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline_rounded, color: AppColors.dangerDark, size: 16),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          localError!,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.dangerDark),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+
+              // PIN Input Field
+              TextField(
+                controller: pinController,
+                keyboardType: TextInputType.number,
+                obscureText: obscurePin,
+                maxLength: 6,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: 'PIN Keamanan (6 Digit)',
+                  hintText: 'Masukkan 6 angka PIN',
+                  filled: true,
+                  fillColor: AppColors.surfaceSubtle,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  prefixIcon: const Icon(Icons.pin_rounded, size: 20),
+                  suffixIcon: IconButton(
+                    icon: Icon(obscurePin ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                    onPressed: () => setModalState(() => obscurePin = !obscurePin),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: isSubmitting
+                      ? null
+                      : () async {
+                          final pin = pinController.text.trim();
+                          if (pin.length < 6) {
+                            setModalState(() => localError = 'PIN keamanan harus 6 digit angka.');
+                            return;
+                          }
+
+                          setModalState(() {
+                            isSubmitting = true;
+                            localError = null;
+                          });
+
+                          final error = await widget.sigasService.pairDeviceWithPin(deviceId, pin);
+                          if (!mounted) return;
+
+                          if (error == null) {
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            if (mounted) Navigator.pop(context, deviceId);
+                          } else {
+                            setModalState(() {
+                              isSubmitting = false;
+                              localError = error;
+                            });
+                          }
+                        },
+                  child: isSubmitting
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Text('Verifikasi & Hubungkan', style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ).then((_) {
+      if (mounted) setState(() => _isProcessing = false);
+    });
+  }
+
+  /// Dialog Input Manual ID & PIN Perangkat
+  void _showManualInputDialog() {
+    final idController = TextEditingController(text: 'U-01');
+    final pinController = TextEditingController();
+    bool obscurePin = true;
+    String? localError;
+    bool isSubmitting = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Row(
+            children: [
+              Icon(Icons.link_rounded, color: AppColors.primary, size: 24),
+              SizedBox(width: 8),
+              Text('Hubungkan Perangkat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Masukkan ID Unit dan PIN Keamanan fisik alat untuk menghubungkan pengaman dapur ke akun Anda:',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 14),
+
+              if (localError != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.dangerLight,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.dangerBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline_rounded, color: AppColors.dangerDark, size: 16),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          localError!,
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.dangerDark),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+
+              // Input ID Unit
+              TextField(
+                controller: idController,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  labelText: 'ID Perangkat',
+                  hintText: 'Contoh: U-01',
+                  filled: true,
+                  fillColor: AppColors.surfaceSubtle,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                  prefixIcon: const Icon(Icons.tag_rounded, size: 18),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              // Input PIN Unit
+              TextField(
+                controller: pinController,
+                keyboardType: TextInputType.number,
+                obscureText: obscurePin,
+                maxLength: 6,
+                decoration: InputDecoration(
+                  labelText: 'PIN Keamanan (6 Digit)',
+                  hintText: 'Default: 123456',
+                  filled: true,
+                  fillColor: AppColors.surfaceSubtle,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                  prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18),
+                  suffixIcon: IconButton(
+                    icon: Icon(obscurePin ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18),
+                    onPressed: () => setDialogState(() => obscurePin = !obscurePin),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 4),
+
+              // Petunjuk Letak PIN
+              const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline, size: 14, color: AppColors.textMuted),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'PIN tertera pada stiker di bagian bawah alat atau dokumen garansi resmi.',
+                      style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+              child: const Text('Batal', style: TextStyle(color: AppColors.textMuted)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      final id = idController.text.trim();
+                      final pin = pinController.text.trim();
+
+                      if (id.isEmpty) {
+                        setDialogState(() => localError = 'ID perangkat tidak boleh kosong.');
+                        return;
+                      }
+                      if (pin.length < 6) {
+                        setDialogState(() => localError = 'PIN keamanan harus 6 digit.');
+                        return;
+                      }
+
+                      setDialogState(() {
+                        isSubmitting = true;
+                        localError = null;
+                      });
+
+                      final error = await widget.sigasService.pairDeviceWithPin(id, pin);
+                      if (!mounted) return;
+
+                      if (error == null) {
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (mounted) Navigator.pop(context, id);
+                      } else {
+                        setDialogState(() {
+                          isSubmitting = false;
+                          localError = error;
+                        });
+                      }
+                    },
+              child: isSubmitting
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('Hubungkan', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: const Text(
+          'Pindai QR Perangkat',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        actions: [
+          IconButton(
+            icon: Icon(
+              _isTorchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+              color: _isTorchOn ? Colors.amber : Colors.white,
+            ),
+            onPressed: () {
+              _controller.toggleTorch();
+              setState(() => _isTorchOn = !_isTorchOn);
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.flip_camera_ios_rounded),
+            onPressed: () => _controller.switchCamera(),
+          ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          // Kamera Pemindai
+          MobileScanner(
+            controller: _controller,
+            onDetect: _handleBarcode,
+          ),
+
+          // Overlay Bingkai Pemindai (Reticle Target)
+          Center(
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.primaryAccent, width: 3),
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primaryAccent.withValues(alpha: 0.2),
+                    blurRadius: 20,
+                    spreadRadius: 4,
+                  ),
+                ],
+              ),
+              child: Stack(
+                children: [
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: Colors.white, width: 4),
+                          left: BorderSide(color: Colors.white, width: 4),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: Colors.white, width: 4),
+                          right: BorderSide(color: Colors.white, width: 4),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: Colors.white, width: 4),
+                          left: BorderSide(color: Colors.white, width: 4),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: Colors.white, width: 4),
+                          right: BorderSide(color: Colors.white, width: 4),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Petunjuk Teks di Bawah & Tombol Input Manual
+          Positioned(
+            bottom: 40,
+            left: 24,
+            right: 24,
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.qr_code_scanner_rounded, color: AppColors.primaryAccent, size: 20),
+                      SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          'Arahkan kamera ke QR Code unit fisik SIGAS',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white, fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                // Tombol input manual jika tanpa kamera / emulator
+                TextButton.icon(
+                  onPressed: _showManualInputDialog,
+                  icon: const Icon(Icons.password_rounded, size: 16, color: Colors.white70),
+                  label: const Text(
+                    'Input ID & PIN Keamanan Manual',
+                    style: TextStyle(color: Colors.white, fontSize: 13, decoration: TextDecoration.underline),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../services/sigas_service.dart';
-import '../widgets/scenario_selector_sheet.dart';
+import '../../services/auth_service.dart';
 import 'home_tab.dart';
 import 'schedule_tab.dart';
 import 'history_tab.dart';
 import 'settings_tab.dart';
+import 'qr_scanner_screen.dart';
 
 /// Screen Utama SIGAS Mobile dengan BottomNavigationBar & Top AppBar
 class MainNavigationScreen extends StatefulWidget {
   final SigasService service;
+  final AuthService? authService;
 
-  const MainNavigationScreen({super.key, required this.service});
+  const MainNavigationScreen({
+    super.key,
+    required this.service,
+    this.authService,
+  });
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -40,7 +46,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   HomeTab(service: service),
                   ScheduleTab(service: service),
                   HistoryTab(service: service),
-                  SettingsTab(service: service),
+                  SettingsTab(service: service, authService: widget.authService),
                 ],
               ),
 
@@ -55,23 +61,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             ],
           ),
           bottomNavigationBar: _buildBottomNav(),
-          floatingActionButton: FloatingActionButton.extended(
-            backgroundColor: AppColors.primaryDark,
-            foregroundColor: Colors.white,
-            elevation: 4,
-            icon: const Icon(Icons.tune_rounded, size: 18),
-            label: const Text('Uji Juri', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-            onPressed: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                ),
-                builder: (ctx) => ScenarioSelectorSheet(service: service),
-              );
-            },
-          ),
         );
       },
     );
@@ -87,17 +76,26 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       centerTitle: false,
       title: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              color: AppColors.primarySubtle,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFA7F3D0)),
-            ),
-            child: const Icon(
-              Icons.shield_rounded,
-              color: AppColors.primary,
-              size: 20,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              width: 34,
+              height: 34,
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: AppColors.primarySubtle,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFA7F3D0)),
+              ),
+              child: Image.asset(
+                'assets/images/sigas_logo.png',
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => const Icon(
+                  Icons.shield_rounded,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 10),
@@ -115,7 +113,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 ),
               ),
               Text(
-                'STEAMPreneur SMK 2026',
+                'Sistem Proteksi Gas UMKM',
                 style: TextStyle(fontSize: 10, color: AppColors.textMuted, fontWeight: FontWeight.w600),
               ),
             ],
@@ -123,36 +121,97 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         ],
       ),
       actions: [
-        // Connection status badge
-        Container(
-          margin: const EdgeInsets.only(right: 16),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: unit.isConnected ? AppColors.primaryLight : AppColors.dangerLight,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: unit.isConnected ? const Color(0xFFA7F3D0) : AppColors.dangerBorder,
+        // Tombol Pindai QR Alat
+        IconButton(
+          tooltip: 'Pindai QR Alat',
+          icon: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: AppColors.primarySubtle,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.primaryLight),
+            ),
+            child: const Icon(
+              Icons.qr_code_scanner_rounded,
+              size: 18,
+              color: AppColors.primaryDark,
             ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                unit.isConnected ? Icons.wifi : Icons.wifi_off,
-                size: 13,
-                color: unit.isConnected ? AppColors.primaryDark : AppColors.danger,
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (ctx) => QrScannerScreen(sigasService: service),
               ),
-              const SizedBox(width: 5),
-              Text(
-                unit.isConnected ? 'Terhubung' : 'Offline',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: unit.isConnected ? AppColors.primaryDark : AppColors.danger,
+            );
+          },
+        ),
+
+        // Connection status badge
+        Builder(
+          builder: (context) {
+            if (!service.hasDevices) {
+              return Container(
+                margin: const EdgeInsets.only(right: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.devices_other_rounded,
+                      size: 13,
+                      color: AppColors.textMuted,
+                    ),
+                    SizedBox(width: 5),
+                    Text(
+                      '0 Perangkat',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            return Container(
+              margin: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: unit.isConnected ? AppColors.primaryLight : AppColors.dangerLight,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: unit.isConnected ? const Color(0xFFA7F3D0) : AppColors.dangerBorder,
                 ),
               ),
-            ],
-          ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    unit.isConnected ? Icons.wifi : Icons.wifi_off,
+                    size: 13,
+                    color: unit.isConnected ? AppColors.primaryDark : AppColors.danger,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    unit.isConnected ? 'Terhubung' : 'Offline',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: unit.isConnected ? AppColors.primaryDark : AppColors.danger,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ],
     );
