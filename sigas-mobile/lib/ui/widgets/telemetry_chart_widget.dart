@@ -47,33 +47,40 @@ class TelemetryChartWidget extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(8),
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLight,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.show_chart_rounded,
+                        color: AppColors.primaryDark,
+                        size: 18,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.show_chart_rounded,
-                      color: AppColors.primaryDark,
-                      size: 18,
+                    const SizedBox(width: 8),
+                    const Flexible(
+                      child: Text(
+                        'Rekaman gas 60 detik',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Rekaman gas 60 detik',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                constraints: const BoxConstraints(maxWidth: 130),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceSubtle,
                   borderRadius: BorderRadius.circular(8),
@@ -81,6 +88,8 @@ class TelemetryChartWidget extends StatelessWidget {
                 ),
                 child: Text(
                   unitName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -105,12 +114,16 @@ class TelemetryChartWidget extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              const Text(
-                '• Rata-rata bergerak tersaring',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                  fontWeight: FontWeight.w500,
+              const Expanded(
+                child: Text(
+                  '• Rata-rata bergerak tersaring',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textMuted,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -134,24 +147,39 @@ class TelemetryChartWidget extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          // Legend & Timestamps
+          // Legend & Timestamps (Responsive Wrap to prevent overflow)
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Row(
-                children: [
-                  Container(width: 10, height: 3, color: AppColors.primary),
-                  const SizedBox(width: 4),
-                  const Text('Gas tersaring', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
-                  const SizedBox(width: 12),
-                  Container(width: 10, height: 2, color: AppColors.danger),
-                  const SizedBox(width: 4),
-                  const Text('Ambang tindakan (1000 ppm)', style: TextStyle(fontSize: 10, color: AppColors.danger)),
-                ],
+              Expanded(
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(width: 8, height: 3, color: AppColors.primary),
+                        const SizedBox(width: 4),
+                        const Text('Tersaring', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                      ],
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(width: 8, height: 2, color: AppColors.danger),
+                        const SizedBox(width: 4),
+                        const Text('Ambang (1000 ppm)', style: TextStyle(fontSize: 10, color: AppColors.danger)),
+                      ],
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 6),
               const Text(
                 'sekarang',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
               ),
             ],
           ),

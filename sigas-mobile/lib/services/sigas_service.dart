@@ -173,11 +173,12 @@ class SigasService extends ChangeNotifier {
                 id: id,
                 name: name,
                 category: cat,
-                gasPpm: 80.0,
-                temperature: 28.0,
-                humidity: 60.0,
+                gasPpm: 0.0,
+                temperature: 0.0,
+                humidity: 0.0,
                 valveStatus: ValveStatus.open,
                 safetyState: SystemSafetyState.normal,
+                isConnected: false,
                 lastUpdated: DateTime.now(),
                 pairingPin: pin,
                 iconKey: iconKey,
@@ -243,107 +244,105 @@ class SigasService extends ChangeNotifier {
       return 'Unit ID "$cleanId" tidak terdaftar di daftar demo.';
     }
 
-    // 2.5 Dummy Test Device: kode "SIGAS-TEST" + PIN "111111"
-    if (cleanId == 'SIGAS-TEST' && cleanPin == '111111') {
-      final existing = _units.indexWhere((u) => u.id == 'SIGAS-TEST');
-      if (existing >= 0) {
-        _selectedUnitIndex = existing;
-        showToast('Sudah Terhubung', 'Unit test sudah ada di daftar perangkat.', type: 'info');
-        notifyListeners();
-        return null;
+    // 2. Akun Manusia Asli: Wajib Verifikasi Alat Fisik Nyata, PIN Cloud, & Koneksi Online Riil
+    if (_firebaseDb == null) {
+      return 'Koneksi ke database gagal. Pastikan ponsel Anda terhubung ke internet.';
+    }
+
+    try {
+      final devRef = _firebaseDb!.ref('devices/$cleanId');
+      final devSnap = await devRef.get();
+
+      if (!devSnap.exists || devSnap.value == null) {
+        return 'Alat "$cleanId" tidak ditemukan di server. Pastikan alat menyala dan sudah terhubung ke Wi-Fi (bip 3x).';
       }
 
-      final testUnit = KitchenUnit(
-        id: 'SIGAS-TEST',
-        name: customName?.isNotEmpty == true ? customName! : 'Kompor Test (Dummy)',
-        category: 'Tabung LPG 3 kg • Unit Pengujian',
-        gasPpm: 95.0,
-        temperature: 30.5,
-        humidity: 58.0,
-        valveStatus: ValveStatus.open,
+      // Validasi PIN Keamanan resmi unit dari Cloud
+      final expectedPin = devSnap.child('auth/pin').value?.toString().trim();
+      if (expectedPin == null || expectedPin.isEmpty) {
+        return 'Alat "$cleanId" belum terkonfigurasi. Pastikan alat menyala dan tersambung Wi-Fi.';
+      }
+
+      if (cleanPin != expectedPin) {
+        return 'PIN Keamanan salah! Periksa stiker di bawah unit fisik.';
+      }
+
+      // Validasi status online perangkat fisik (alat harus bener-bener ON & terhubung internet)
+      final telemetrySnap = devSnap.child('telemetry');
+      final bool isOnline = telemetrySnap.child('is_online').value == true;
+      final dynamic connectedAt = telemetrySnap.child('connected_at').value;
+      final dynamic lastSeen = telemetrySnap.child('last_seen').value;
+
+      if (!isOnline && connectedAt == null && lastSeen == null) {
+        return 'Alat "$cleanId" sedang mati atau belum terhubung ke internet. Pastikan alat menyala dan berbunyi bip 3x.';
+      }
+
+      // Tentukan Nama Perangkat yang ramah konsumen
+      final unitNumber = _units.length + 1;
+      final finalName = (customName != null && customName.trim().isNotEmpty)
+          ? customName.trim()
+          : 'Kompor #$unitNumber ($cleanId)';
+
+      // Ambil nilai sensor fisik nyata (jika belum ada sensor/dht, default 0.0 bukan angka palsu)
+      final double gasPpm = (telemetrySnap.child('gas_ppm').value as num?)?.toDouble() ?? 0.0;
+      final double temp = (telemetrySnap.child('temperature').value as num?)?.toDouble() ?? 0.0;
+      final double hum = (telemetrySnap.child('humidity').value as num?)?.toDouble() ?? 0.0;
+      final String valveStr = telemetrySnap.child('valve_state').value?.toString() ?? 'OPEN';
+      final ValveStatus vStatus = (valveStr.toUpperCase() == 'CLOSED') ? ValveStatus.closed : ValveStatus.open;
+
+      // 3. Simpan perangkat yang dipairing ke akun pengguna di Firebase
+      if (_activeUserId != null) {
+        await _firebaseDb!.ref('users/$_activeUserId/devices/$cleanId').set({
+          'id': cleanId,
+          'name': finalName,
+          'category': 'Tabung LPG • Dapur Utama',
+          'pin': cleanPin,
+          'icon_key': chosenIcon,
+          'paired_at': ServerValue.timestamp,
+        });
+
+        // Sinkronisasi jam HP ke modul hardware RTC DS3231 di ESP32
+        final currentEpoch = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+        _firebaseDb!.ref('devices/$cleanId/settings/schedule/sync_rtc_epoch').set(currentEpoch);
+      }
+
+      // Masukkan unit yang terhubung ke state aplikasi
+      final newUnit = KitchenUnit(
+        id: cleanId,
+        name: finalName,
+        category: 'Tabung LPG • Dapur Utama',
+        gasPpm: gasPpm,
+        temperature: temp,
+        humidity: hum,
+        valveStatus: vStatus,
         safetyState: SystemSafetyState.normal,
         isConnected: true,
-        openTime: '06:00',
-        closeTime: '22:00',
-        activeDays: const ['S', 'S', 'R', 'K', 'J', 'S', 'M'],
         lastUpdated: DateTime.now(),
-        lastLatency: '0.25s',
-        pairingPin: '111111',
-        iconKey: iconKey ?? 'stove',
+        pairingPin: cleanPin,
+        iconKey: chosenIcon,
       );
-      _units.add(testUnit);
-      _selectedUnitIndex = _units.length - 1;
+
+      final existingIndex = _units.indexWhere((u) => u.id == cleanId);
+      if (existingIndex >= 0) {
+        _units[existingIndex] = newUnit;
+        _selectedUnitIndex = existingIndex;
+      } else {
+        _units.add(newUnit);
+        _selectedUnitIndex = _units.length - 1;
+      }
+
       showToast(
-        'Perangkat Test Terhubung',
-        'Unit dummy SIGAS-TEST berhasil ditambahkan untuk pengujian.',
+        'Perangkat Terhubung',
+        'Unit $finalName berhasil diverifikasi online dan dipasangkan ke akun Anda.',
         type: 'success',
       );
       notifyListeners();
       _listenToCurrentUnitTelemetry();
       return null;
+    } catch (e) {
+      debugPrint('Error pairing device: $e');
+      return 'Gagal memverifikasi alat: $e';
     }
-
-    // 2. Akun Manusia Asli: Validasi PIN dari Cloud / Default Firmware
-    String expectedPin = '123456';
-    if (_firebaseDb != null) {
-      try {
-        final pinSnap = await _firebaseDb!.ref('devices/$cleanId/auth/pin').get();
-        if (pinSnap.exists && pinSnap.value != null) {
-          expectedPin = pinSnap.value.toString().trim();
-        }
-      } catch (e) {
-        debugPrint('Error reading device pin: $e');
-      }
-    }
-
-    if (cleanPin != expectedPin) {
-      return 'PIN Keamanan salah! Periksa stiker di bawah unit fisik.';
-    }
-
-    // Tentukan Nama Perangkat yang ramah konsumen
-    final unitNumber = _units.length + 1;
-    final finalName = (customName != null && customName.trim().isNotEmpty)
-        ? customName.trim()
-        : 'Kompor #$unitNumber ($cleanId)';
-
-    // 3. Simpan perangkat yang dipairing ke akun pengguna di Firebase
-    if (_firebaseDb != null && _activeUserId != null) {
-      await _firebaseDb!.ref('users/$_activeUserId/devices/$cleanId').set({
-        'id': cleanId,
-        'name': finalName,
-        'category': 'Tabung LPG • Dapur Utama',
-        'pin': cleanPin,
-        'icon_key': chosenIcon,
-        'paired_at': ServerValue.timestamp,
-      });
-    } else {
-      // Fallback lokal jika offline
-      final newUnit = KitchenUnit(
-        id: cleanId,
-        name: finalName,
-        category: 'Tabung LPG • Dapur Utama',
-        gasPpm: 80.0,
-        temperature: 28.0,
-        humidity: 60.0,
-        valveStatus: ValveStatus.open,
-        safetyState: SystemSafetyState.normal,
-        lastUpdated: DateTime.now(),
-        pairingPin: cleanPin,
-        iconKey: chosenIcon,
-      );
-      _units.add(newUnit);
-      _selectedUnitIndex = _units.length - 1;
-      notifyListeners();
-      _listenToCurrentUnitTelemetry();
-    }
-
-    showToast(
-      'Perangkat Terhubung',
-      'Unit $finalName berhasil dipasangkan ke akun Anda.',
-      type: 'success',
-    );
-    notifyListeners();
-    return null;
   }
 
   /// Update info perangkat (nama, kategori, ikon)
@@ -556,16 +555,16 @@ class SigasService extends ChangeNotifier {
         if (rawMap is! Map) return;
 
         final data = Map<String, dynamic>.from(rawMap);
-        final double gasPpm = (data['gas_ppm'] as num?)?.toDouble() ?? currentUnit.gasPpm;
-        final double temp = (data['temperature'] as num?)?.toDouble() ?? currentUnit.temperature;
-        final double hum = (data['humidity'] as num?)?.toDouble() ?? currentUnit.humidity;
+        final double gasPpm = (data['gas_ppm'] as num?)?.toDouble() ?? 0.0;
+        final double temp = (data['temperature'] as num?)?.toDouble() ?? 0.0;
+        final double hum = (data['humidity'] as num?)?.toDouble() ?? 0.0;
         final String valveStr = (data['valve_state'] as String?) ??
             (data['valve_physical_state'] as String?) ??
             'OPEN';
         final String safetyStr = (data['safety_state'] as String?) ??
             (data['safety_level'] as String?) ??
             'NORMAL';
-        final bool isOnline = (data['is_online'] as bool?) ?? true;
+        final bool isOnline = (data['is_online'] as bool?) ?? false;
         final bool buzzer = (data['buzzer_active'] as bool?) ?? false;
 
         final ValveStatus vStatus =
@@ -580,7 +579,7 @@ class SigasService extends ChangeNotifier {
           sState = SystemSafetyState.scheduled;
         }
 
-        _isFirebaseLive = true;
+        _isFirebaseLive = isOnline;
         _units[_selectedUnitIndex] = currentUnit.copyWith(
           gasPpm: gasPpm,
           temperature: temp,
@@ -590,7 +589,7 @@ class SigasService extends ChangeNotifier {
           isBuzzerActive: buzzer,
           isConnected: isOnline,
           lastUpdated: DateTime.now(),
-          lastLatency: '0.18s (Firebase Live)',
+          lastLatency: isOnline ? '0.18s (Firebase Live)' : 'Offline',
         );
 
         // Update riwayat chart gas
@@ -622,11 +621,12 @@ class SigasService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Timer detak per 1 detik: simulasi fluktuasi sensor halus jika belum ada data live Firebase
+  /// Timer detak per 1 detik: simulasi fluktuasi sensor halus HANYA di mode tamu/demo
   void _startTelemetryTicker() {
     _tickerTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      // Jika data sedang streaming live dari Firebase, biarkan Firebase yang mengontrol
-      if (_isFirebaseLive) return;
+      // Hanya jalankan simulasi drift di Mode Tamu / Demo!
+      // Jangan membuat data sensor palsu/halu pada akun riil pengguna atau alat fisik!
+      if (!_isGuestMode || _isFirebaseLive || _units.isEmpty) return;
 
       final unit = currentUnit;
       if (_naturalDriftEnabled && unit.safetyState == SystemSafetyState.normal) {
@@ -931,13 +931,15 @@ class SigasService extends ChangeNotifier {
       ),
     );
 
-    // Kirim sinkronisasi jadwal ke Firebase Realtime Database (dibaca oleh RTC ESP32)
+    // Kirim sinkronisasi jadwal & jam HP ke Firebase Realtime Database (disimpan ke Flash NVS & RTC ESP32)
     if (_firebaseDb != null) {
+      final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       _firebaseDb!.ref('devices/${unit.id}/settings/schedule').set({
         'enabled': true,
         'open_time': openTime,
         'close_time': closeTime,
         'active_days': activeDays,
+        'sync_rtc_epoch': nowSec,
         'updated_at': ServerValue.timestamp,
       }).catchError((e) {
         debugPrint('Firebase schedule sync error: $e');
@@ -954,17 +956,40 @@ class SigasService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Uji Mandiri Diagnostik Perangkat (Self-Diagnostic)
+  /// Uji Sambungan & Respon Sistem Proteksi
   Future<void> runSelfDiagnostic() async {
+    if (!hasDevices) {
+      showToast('Belum Ada Perangkat', 'Silakan hubungkan unit alat SIGAS terlebih dahulu.', type: 'warning');
+      return;
+    }
+
     _isDiagnosticRunning = true;
     _isDiagnosticSuccess = false;
     notifyListeners();
 
-    await Future.delayed(const Duration(milliseconds: 1800));
+    await Future.delayed(const Duration(milliseconds: 1400));
 
+    final unit = currentUnit;
     _isDiagnosticRunning = false;
-    _isDiagnosticSuccess = true;
-    showToast('Uji Diagnostik Selesai', 'Mikrokontroler ESP32, MQ-6, RTC, dan Servo 100% Siap & Normal.', type: 'success');
+
+    // Evaluasi apakah perangkat benar-benar tersambung dan mengirim data
+    final bool isReceivingData = unit.isConnected && (unit.gasPpm > 0 || unit.temperature > 0);
+
+    if (isReceivingData) {
+      _isDiagnosticSuccess = true;
+      showToast(
+        'Sistem Proteksi Aktif',
+        'Unit ${unit.name} (${unit.id}) terhubung ke Cloud. Sensor gas & katup siap siaga.',
+        type: 'success',
+      );
+    } else {
+      _isDiagnosticSuccess = false;
+      showToast(
+        'Menunggu Data Sensor',
+        'Unit ${unit.id} terdaftar, namun belum menerima sinyal sensor. Pastikan alat menyala dan terhubung Wi-Fi.',
+        type: 'warning',
+      );
+    }
     notifyListeners();
 
     // Auto reset diagnostic badge after 4 seconds

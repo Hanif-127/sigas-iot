@@ -164,6 +164,89 @@ class SettingsTab extends StatelessWidget {
   }
 
   Widget _buildDeviceHealthCard(BuildContext context) {
+    if (!service.hasDevices) {
+      return Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.border),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'STATUS PENGAMAN GAS',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: const Text(
+                    'Belum Terhubung',
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textMuted),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.sensors_off_rounded, color: AppColors.textMuted, size: 24),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Belum Ada Alat Terhubung',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Hubungkan unit SIGAS melalui menu Beranda untuk mengaktifkan pemantauan dan proteksi otomatis.',
+                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    final unit = service.currentUnit;
+    final isOnline = unit.isConnected && (unit.gasPpm > 0 || unit.temperature > 0);
+    final isValveOpen = unit.isValveOpen;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -185,7 +268,7 @@ class SettingsTab extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'STATUS ALAT PENGAMAN',
+                'STATUS PENGAMAN GAS',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -196,12 +279,16 @@ class SettingsTab extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
+                  color: isOnline ? AppColors.accentLight : AppColors.warningLight,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Text(
-                  'Siap 100%',
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
+                child: Text(
+                  isOnline ? 'Aktif & Siaga' : 'Menunggu Alat',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: isOnline ? AppColors.accentDark : AppColors.warningDark,
+                  ),
                 ),
               ),
             ],
@@ -209,21 +296,33 @@ class SettingsTab extends StatelessWidget {
 
           const SizedBox(height: 12),
 
-          _buildSpecRow('Nama Unit', 'SIGAS IoT Dapur #${service.currentUnit.id}'),
-          _buildSpecRow('Mikrokontroler', 'ESP32 DevKit V1 (Wi-Fi Online)'),
-          _buildSpecRow('Sensor Gas', 'MQ-6 LPG (Terkalibrasi 1.000 PPM)'),
-          _buildSpecRow('Sensor Suhu', 'DHT22 Termistor Digital'),
-          _buildSpecRow('Aktuator Katup', 'Servo TD8120MG 20 kg Metal Gear'),
-          _buildSpecRow('Modul Waktu', 'RTC DS3231 (Presisi ±2 ppm)'),
+          _buildSpecRow('Unit Pengaman', '${unit.name} (${unit.id})'),
+          _buildSpecRow(
+            'Koneksi Cloud',
+            isOnline ? 'Online (Terkoneksi)' : 'Menunggu Sinyal Alat',
+            valColor: isOnline ? AppColors.accentDark : AppColors.warningDark,
+          ),
+          _buildSpecRow(
+            'Katup Regulator',
+            isValveOpen ? 'Terbuka (Gas Mengalir)' : 'Tertutup (Gas Diputus)',
+            valColor: isValveOpen ? AppColors.accentDark : AppColors.danger,
+          ),
+          _buildSpecRow(
+            'Sensor Gas LPG',
+            '${unit.gasPpm.round()} PPM (${unit.gasPpm < 200 ? 'Aman' : 'Waspada'})',
+            valColor: unit.gasPpm < 200 ? AppColors.textPrimary : AppColors.warningDark,
+          ),
+          _buildSpecRow('Sensor Suhu Dapur', '${unit.temperature.toStringAsFixed(1)} °C'),
+          _buildSpecRow('Proteksi Otomatis', 'Aktif Memutus Saat Bocor', valColor: AppColors.primaryDark),
 
           const SizedBox(height: 14),
 
-          // Tombol Uji Mandiri Diagnostik
+          // Tombol Uji Sambungan & Respon
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: service.isDiagnosticSuccess ? AppColors.primaryDark : AppColors.primary,
+                backgroundColor: service.isDiagnosticSuccess ? AppColors.accentDark : AppColors.primary,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 padding: const EdgeInsets.symmetric(vertical: 12),
@@ -241,10 +340,10 @@ class SettingsTab extends StatelessWidget {
                     ),
               label: Text(
                 service.isDiagnosticRunning
-                    ? 'Sedang Menguji Komponen...'
+                    ? 'Memeriksa Respon Alat...'
                     : service.isDiagnosticSuccess
-                        ? 'Semua Komponen 100% Siap'
-                        : 'Uji Mandiri Fungsi Pengaman',
+                        ? 'Sistem Proteksi Siap & Normal'
+                        : 'Uji Respon & Sambungan Alat',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
             ),

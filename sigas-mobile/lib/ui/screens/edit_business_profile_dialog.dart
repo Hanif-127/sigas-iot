@@ -119,13 +119,20 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final availableHeight = mediaQuery.size.height - mediaQuery.viewInsets.bottom;
+
     return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       backgroundColor: AppColors.surfaceElevated,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480, maxHeight: 650),
+        constraints: BoxConstraints(
+          maxWidth: 480,
+          maxHeight: availableHeight * 0.9,
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(20),
           child: Form(
             key: _formKey,
             child: Column(
@@ -288,91 +295,126 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                         ),
                         const SizedBox(height: 14),
 
-                        // Spesifikasi Tabung Gas
-                        Row(
-                          children: [
-                            Expanded(
-                              flex: 3,
-                              child: Column(
+                        // Spesifikasi Tabung Gas LPG
+                        const Text(
+                          'Tipe Tabung Gas LPG',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        DropdownButtonFormField<String>(
+                          initialValue: _selectedLpgType,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.propane_tank_outlined, size: 20),
+                            filled: true,
+                            fillColor: AppColors.surfaceSubtle,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide.none,
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                          ),
+                          items: _lpgTypes
+                              .map(
+                                (t) => DropdownMenuItem(
+                                  value: t,
+                                  child: Text(
+                                    t,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) setState(() => _selectedLpgType = v);
+                          },
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Jumlah Tabung Gas
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceSubtle,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('Tipe Tabung LPG',
-                                      style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.textPrimary)),
-                                  const SizedBox(height: 6),
-                                  DropdownButtonFormField<String>(
-                                    initialValue: _selectedLpgType,
-                                    decoration: InputDecoration(
-                                      prefixIcon: const Icon(Icons.propane_tank_outlined, size: 18),
-                                      filled: true,
-                                      fillColor: AppColors.surfaceSubtle,
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                        borderSide: BorderSide.none,
-                                      ),
-                                      contentPadding: const EdgeInsets.symmetric(
-                                          horizontal: 8, vertical: 10),
+                                  Text(
+                                    'Jumlah Tabung Terpasang',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.textPrimary,
                                     ),
-                                    items: _lpgTypes
-                                        .map((t) => DropdownMenuItem(
-                                            value: t,
-                                            child: Text(t, style: const TextStyle(fontSize: 11))))
-                                        .toList(),
-                                    onChanged: (v) {
-                                      if (v != null) setState(() => _selectedLpgType = v);
+                                  ),
+                                  Text(
+                                    'Total unit tabung aktif',
+                                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(8),
+                                    onTap: () {
+                                      if (_lpgCount > 1) {
+                                        setState(() => _lpgCount--);
+                                      }
                                     },
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              flex: 2,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text('Jml Tabung',
-                                      style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.textPrimary)),
-                                  const SizedBox(height: 6),
-                                  Container(
-                                    height: 48,
-                                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.surfaceSubtle,
-                                      borderRadius: BorderRadius.circular(10),
+                                    child: Container(
+                                      width: 34,
+                                      height: 34,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(color: AppColors.border),
+                                      ),
+                                      child: const Icon(Icons.remove, size: 18, color: AppColors.textPrimary),
                                     ),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        IconButton(
-                                          icon: const Icon(Icons.remove, size: 16),
-                                          onPressed: () {
-                                            if (_lpgCount > 1) {
-                                              setState(() => _lpgCount--);
-                                            }
-                                          },
-                                        ),
-                                        Text('$_lpgCount',
-                                            style: const TextStyle(
-                                                fontSize: 14, fontWeight: FontWeight.bold)),
-                                        IconButton(
-                                          icon: const Icon(Icons.add, size: 16),
-                                          onPressed: () {
-                                            setState(() => _lpgCount++);
-                                          },
-                                        ),
-                                      ],
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                                    child: Text(
+                                      '$_lpgCount',
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(8),
+                                    onTap: () {
+                                      setState(() => _lpgCount++);
+                                    },
+                                    child: Container(
+                                      width: 34,
+                                      height: 34,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(color: AppColors.border),
+                                      ),
+                                      child: const Icon(Icons.add, size: 18, color: AppColors.textPrimary),
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 14),
 

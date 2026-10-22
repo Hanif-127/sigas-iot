@@ -8,11 +8,13 @@ import '../../constants/app_config.dart';
 class CircularGasGauge extends StatefulWidget {
   final double gasPpm;
   final bool isEmergency;
+  final bool isConnected;
 
   const CircularGasGauge({
     super.key,
     required this.gasPpm,
     this.isEmergency = false,
+    this.isConnected = true,
   });
 
   @override
@@ -35,7 +37,7 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
   @override
   void didUpdateWidget(covariant CircularGasGauge oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.gasPpm != widget.gasPpm) {
+    if (oldWidget.gasPpm != widget.gasPpm || oldWidget.isConnected != widget.isConnected) {
       _controller.forward(from: 0);
     }
   }
@@ -57,7 +59,14 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
     String statusText;
     IconData statusIcon;
 
-    if (ppm >= AppConfig.gasEmergencyPpm || widget.isEmergency) {
+    if (!widget.isConnected) {
+      arcColor = AppColors.textMuted;
+      glowColor = Colors.transparent;
+      badgeBg = AppColors.surfaceSubtle;
+      badgeBorder = AppColors.border;
+      statusText = 'Perangkat Offline / Menunggu Sambungan';
+      statusIcon = Icons.wifi_off_rounded;
+    } else if (ppm >= AppConfig.gasEmergencyPpm || widget.isEmergency) {
       arcColor = AppColors.danger;
       glowColor = AppColors.danger;
       badgeBg = AppColors.dangerLight;
@@ -71,6 +80,13 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
       badgeBorder = AppColors.warningBorder;
       statusText = 'Waspada Rembesan';
       statusIcon = Icons.error_outline_rounded;
+    } else if (ppm == 0) {
+      arcColor = AppColors.accent;
+      glowColor = AppColors.accent;
+      badgeBg = AppColors.accentLight;
+      badgeBorder = Colors.transparent;
+      statusText = 'Menunggu Data Sensor';
+      statusIcon = Icons.sensors_rounded;
     } else {
       arcColor = AppColors.accent;
       glowColor = AppColors.accent;

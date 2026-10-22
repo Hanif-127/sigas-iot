@@ -44,6 +44,7 @@ class HomeTab extends StatelessWidget {
           CircularGasGauge(
             gasPpm: unit.gasPpm,
             isEmergency: isEmergency,
+            isConnected: unit.isConnected,
           ),
 
           const SizedBox(height: 14),
@@ -52,6 +53,7 @@ class HomeTab extends StatelessWidget {
           SensorMetricsRow(
             temperature: unit.temperature,
             humidity: unit.humidity,
+            isConnected: unit.isConnected,
           ),
 
           const SizedBox(height: 14),
@@ -224,24 +226,28 @@ class HomeTab extends StatelessWidget {
 
           const SizedBox(width: 6),
 
-          // Badge Status Aktif (Teal Green seperti di contoh TERHUBUNG)
+          // Badge Status Aktif / Offline
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.accentLight,
+              color: unit.isConnected ? AppColors.accentLight : AppColors.surfaceSubtle,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Row(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.circle, color: AppColors.accent, size: 7),
-                SizedBox(width: 4),
+                Icon(
+                  Icons.circle,
+                  color: unit.isConnected ? AppColors.accent : AppColors.textMuted,
+                  size: 7,
+                ),
+                const SizedBox(width: 4),
                 Text(
-                  'Aktif',
+                  unit.isConnected ? 'Aktif' : 'Offline',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.accentDark,
+                    color: unit.isConnected ? AppColors.accentDark : AppColors.textMuted,
                   ),
                 ),
               ],
@@ -501,31 +507,7 @@ class HomeTab extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: 16),
-
-          // Dummy Test Hint Box
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceSubtle,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.transparent),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.science_rounded, color: AppColors.primary, size: 20),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Untuk pengujian demo tanpa alat fisik: pilih "Input ID & PIN", lalu ketik ID "SIGAS-TEST" dan PIN "111111".',
-                    style: TextStyle(fontSize: 11, color: AppColors.textPrimary, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
 
           // Banner Penjelasan Multi-Device
           Container(
@@ -1185,29 +1167,6 @@ class HomeTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
 
-                // Dummy test hint box
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceSubtle,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.transparent),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.tips_and_updates_rounded, color: AppColors.primary, size: 16),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Uji Dummy Cepat: Ketik ID "SIGAS-TEST" dan PIN "111111"',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-
                 if (localError != null) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -1320,8 +1279,8 @@ class HomeTab extends StatelessWidget {
                   controller: idController,
                   textCapitalization: TextCapitalization.characters,
                   decoration: InputDecoration(
-                    labelText: 'ID Perangkat (Contoh: U-01 atau SIGAS-TEST)',
-                    hintText: 'U-01, SIGAS-ESP32, SIGAS-TEST',
+                    labelText: 'ID Perangkat (Contoh: U-01)',
+                    hintText: 'U-01, U-02, dst.',
                     filled: true,
                     fillColor: AppColors.surfaceSubtle,
                     border: OutlineInputBorder(
@@ -1341,7 +1300,7 @@ class HomeTab extends StatelessWidget {
                   maxLength: 6,
                   decoration: InputDecoration(
                     labelText: 'PIN Keamanan (6 Digit)',
-                    hintText: 'PIN default: 123456 (atau 111111 untuk test)',
+                    hintText: 'Masukkan 6 digit PIN alat fisik',
                     counterText: '',
                     filled: true,
                     fillColor: AppColors.surfaceSubtle,

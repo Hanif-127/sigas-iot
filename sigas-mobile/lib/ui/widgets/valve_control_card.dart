@@ -183,10 +183,14 @@ class ValveControlCard extends StatelessWidget {
                           ),
                         ),
                         if (latency != null) ...[
-                          const SizedBox(width: 8),
-                          Text(
-                            '• $latency',
-                            style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              '• $latency',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                            ),
                           ),
                         ],
                       ],

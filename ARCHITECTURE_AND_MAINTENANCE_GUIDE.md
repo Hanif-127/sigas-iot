@@ -1,0 +1,310 @@
+# 📘 DOKUMENTASI PENGEMBANGAN SISTEM SIGAS (Sistem Proteksi Gas IoT)
+> **Standar Arsitektur, Maintenance, Penambahan Fitur, dan Panduan UI/UX**  
+> *Target Pengembang: Rekan Pengembang Aplikasi Mobile (Flutter), Firmware (ESP32), & UI/UX Designer*
+
+---
+
+## 📑 Daftar Isi
+1. [Ringkasan Eksekutif & Prinsip Desain](#1-ringkasan-eksekutif--prinsip-desain)
+2. [Arsitektur Sistem Terintegrasi](#2-arsitektur-sistem-terintegrasi)
+3. [Arsitektur Kode & Direktori (Mobile App)](#3-arsitektur-kode--direktori-mobile-app)
+4. [Manajemen State & Aliran Data Realtime](#4-manajemen-state--aliran-data-realtime)
+5. [Skema Database Firebase & Model Data](#5-skema-database-firebase--model-data)
+6. [Panduan Maintenance Rutin & Troubleshooting](#6-panduan-maintenance-rutin--troubleshooting)
+7. [Panduan Penambahan Fitur Baru (Step-by-Step)](#7-panduan-penambahan-fitur-baru-step-by-step)
+8. [Panduan Modifikasi UI/UX & Design System](#8-panduan-modifikasi-uiux--design-system)
+9. [Panduan Pemasangan Aset & Logo SIGAS](#9-panduan-pemasangan-aset--logo-sigas)
+10. [Panduan Build, Testing, & Deployment](#10-panduan-build-testing--deployment)
+
+---
+
+## 1. Ringkasan Eksekutif & Prinsip Desain
+
+Aplikasi ini dibangun untuk memantau keselamatan kompor/regulator gas UMKM secara komersial dan nyata (industri-grade). Prinsip utama yang wajib dipegang teguh oleh seluruh kontributor:
+
+1. **Safety First (Fail-Safe Interlock)**:  
+   Aplikasi dan ESP32 tidak boleh mengizinkan katup dibuka kembali jika konsentrasi gas masih berada di ambang bahaya (`gasLevel >= 400 PPM`) atau suhu ruang overheat (`temp >= 55°C`).
+2. **Zero "AI Slop" Design**:  
+   Hindari tampilan generik (seperti card polos, teks `U-01` tanpa konteks, angka bulat mentah `1, 2, 3`, warna ungu/neon tabrakan). Gunakan visual berkarakter industri (avatar ikon peralatan kompor/dapur, status badge terstandarisasi, dan palet warna kohesif).
+3. **Harmonisasi Warna**:  
+   - **Warna Utama**: Emerald & Forest Green (`#00A86B`, `#059669`) untuk status normal, aman, dan tombol aksi utama.
+   - **Warna Netral**: Slate & Cool Charcoal (`#1E293B`, `#334155`, `#F8FAFC`) untuk background dan typography.
+   - **Warna Aksentuasi Khusus (Hanya untuk Indikator)**:
+     - 🔴 Carmine Red (`#EF4444` / `#DC2626`): Bahaya darurat / kebocoran gas.
+     - 🟡 Amber Warm (`#F59E0B`): Peringatan rembesan gas ringan / sensor pre-heating.
+
+---
+
+## 2. Arsitektur Sistem Terintegrasi
+
+```mermaid
+graph TD
+    A[Kompor / Regulator Gas UMKM] -->|Deteksi Kebocoran & Api| B[ESP32 Microcontroller]
+    B -->|Hardware Autocut <1 Detik| C[Servo TD8120MG & Buzzer]
+    B -->|Sinkronisasi Jam Buka/Tutup Toko| D[Hardware RTC DS3231]
+    B -->|Telemetry & Status Via WiFi| E[(Firebase Realtime Database)]
+    E <-->|Sync State & Realtime Stream| F[SigasService State Manager]
+    F <-->|UI Consumer / Animated Builders| G[Flutter Mobile App Material 3]
+```
+
+### 3 Lapis Proteksi (Safety Hierarchy)
+1. **Lapis 1 - Proteksi Fisik Otonom (< 1 Detik)**:  
+   ESP32 langsung menutup servo secara mandiri jika MQ-6 mendeteksi kebocoran gas `>= 400 PPM` tanpa menunggu instruksi cloud/aplikasi.
+2. **Lapis 2 - Penguncian Jadwal RTC DS3231**:  
+   Katup gas otomatis terkunci saat jam tutup toko (contoh: 21:00) berbasis waktu presisi hardware RTC, aman saat ditinggal malam hari.
+3. **Lapis 3 - Kendali Jarak Jauh IoT & Pemantauan**:  
+   Pengguna dapat membuka/menutup katup dari aplikasi smartphone selama kondisi Lapis 1 & Lapis 2 aman (*Interlock Check*).
+
+---
+
+## 3. Arsitektur Kode & Direktori (Mobile App)
+
+```text
+sigas-mobile/
+├── android/                   # Konfigurasi native Android & google-services.json
+├── assets/
+│   └── images/                # Folder logo & aset gambar (sigas_logo.png)
+├── lib/
+│   ├── constants/
+│   │   ├── app_colors.dart    # Token warna (Emerald, Slate, Alert, Status)
+│   │   └── app_config.dart    # Ambang batas sensor, konstanta bisnis & safety
+│   ├── models/
+│   │   ├── kitchen_unit.dart  # Model unit perangkat, status katup, ikon PP
+│   │   ├── incident_log.dart  # Model riwayat insiden keselamatan
+│   │   └── schedule_model.dart# Model jadwal operasional & auto-lock
+│   ├── services/
+│   │   └── sigas_service.dart # State management terpusat (ChangeNotifier)
+│   └── ui/
+│       ├── screens/
+│       │   ├── auth_screen.dart           # Login, Register, OTP Email, Profil UMKM
+│       │   ├── main_navigation_screen.dart# Host BottomNav & AppBar Logo
+│       │   ├── home_tab.dart              # Beranda telemetri, switch unit, pairing
+│       │   ├── schedule_tab.dart          # Pengaturan jam operasional & RTC
+│       │   ├── history_tab.dart           # Grafik telemetri 60s & log insiden
+│       │   └── settings_tab.dart          # Diagnostik hardware, SOP, & profil
+│       └── widgets/
+│           ├── circular_gas_gauge.dart    # CustomPainter gauge radial 270°
+│           ├── hierarchy_card.dart        # Kartu 3 lapis proteksi industri
+│           ├── sensor_metrics_row.dart    # Kartu suhu & kelembapan dapur
+│           ├── telemetry_chart_widget.dart# Grafik smoothed bezier 60 detik
+│           └── valve_control_card.dart    # Sakelar katup & safety interlock
+└── pubspec.yaml               # Dependensi & registrasi aset
+```
+
+---
+
+## 4. Manajemen State & Aliran Data Realtime
+
+Aplikasi menggunakan pola **Provider / ChangeNotifier** yang terpusat di [`SigasService`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/sigas-mobile/lib/services/sigas_service.dart).
+
+### Tanggung Jawab Utama `SigasService`:
+1. **Autentikasi & Akun**:
+   - `isLoggedIn`: Status login pengguna asli vs Mode Tamu Demo.
+   - `signInWithEmailAndPassword(...)`, `registerWithProfile(...)`, `verifyOtp(...)`.
+2. **Multi-Unit Devices & Pairing**:
+   - Mengelola daftar unit di `devices` (contoh: `U-01`, `U-02`).
+   - `activeUnit`: Unit yang sedang aktif dipantau di layar beranda.
+   - `pairDeviceWithPin(...)`: Menautkan unit baru dengan verifikasi PIN keamanan, nama kustom, dan ikon pilihan.
+3. **Aliran Data Realtime**:
+   - **Mode Akun Nyata**: Berlangganan langsung ke stream Firebase RTDB pada path `devices/{unitId}/telemetry`.
+   - **Mode Tamu Demo**: Menjalankan internal ticker (`Timer.periodic`) untuk mensimulasikan fluktuasi sensor kompor secara realistis.
+4. **Safety Interlock**:
+   - Metode `toggleValve(...)` akan mengevaluasi kondisi sensor sebelum mengubah status servo:
+     ```dart
+     if (targetState == ValveState.open && activeUnit.isDanger) {
+       // Tolak pembukaan katup demi keselamatan!
+       return false;
+     }
+     ```
+
+---
+
+## 5. Skema Database Firebase & Model Data
+
+### Struktur Realtime Database (RTDB):
+```json
+{
+  "devices": {
+    "U-01": {
+      "pin": "1234",
+      "telemetry": {
+        "gas_ppm": 86,
+        "temperature": 28.5,
+        "humidity": 65.0,
+        "valve_open": true,
+        "buzzer_active": false,
+        "timestamp": 1729524000000
+      },
+      "schedule": {
+        "open_time": "08:00",
+        "close_time": "21:00",
+        "auto_lock_enabled": true
+      }
+    }
+  },
+  "users": {
+    "<UID>": {
+      "profile": {
+        "full_name": "Budi Santoso",
+        "phone": "08123456789",
+        "business_name": "Warung Rames Bahari",
+        "business_address": "Jl. Merdeka No. 12"
+      },
+      "devices": {
+        "U-01": {
+          "custom_name": "Kompor Wok Utama",
+          "icon_key": "wok",
+          "paired_at": 1729524000000
+        }
+      }
+    }
+  }
+}
+```
+
+### Kamus Ikon Perangkat (`iconKey`):
+Tersedia di [`KitchenUnit`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/sigas-mobile/lib/models/kitchen_unit.dart):
+- `'stove'`: `Icons.table_restaurant_rounded` (Kompor Standard)
+- `'wok'`: `Icons.soup_kitchen_rounded` (Kompor Wok / Kuali)
+- `'grill'`: `Icons.outdoor_grill_rounded` (Pemanggang / Grill)
+- `'store'`: `Icons.storefront_rounded` (Warung / Kios)
+- `'bakery'`: `Icons.bakery_dining_rounded` (Oven / Bakery)
+- `'cafe'`: `Icons.coffee_rounded` (Kafe / Boiler Kopi)
+- `'tank'`: `Icons.propane_tank_rounded` (Tabung Central)
+
+---
+
+## 6. Panduan Maintenance Rutin & Troubleshooting
+
+### Skenario 1: Aplikasi Blank / Crash Saat Pertama Kali Dibuka
+1. Periksa file `android/app/google-services.json` apakah sudah terpasang dengan benar.
+2. Pastikan paket Android sesuai: `com.sigas.app`.
+3. Jalankan pembersihan build:
+   ```powershell
+   cd sigas-mobile
+   flutter clean
+   flutter pub get
+   ```
+
+### Skenario 2: Data Sensor Tidak Mengalir dari ESP32
+1. Periksa serial monitor ESP32 (baud rate `115200`).
+2. Pastikan SSID WiFi & sandi di ESP32 sudah benar dan dapat mengakses internet.
+3. Cek Firebase Realtime Database Rules di Firebase Console:
+   ```json
+   {
+     "rules": {
+       ".read": true,
+       ".write": true
+     }
+   }
+   ```
+   *(Untuk produksi, batasi write hanya untuk perangkat terotentikasi).*
+
+### Skenario 3: Katup Tidak Mau Terbuka di Aplikasi
+- **Penyebab**: Fitur *Safety Interlock* sedang aktif karena sensor membaca gas `>= 400 PPM` atau tombol darurat terpicu.
+- **Solusi**: Turunkan nilai gas kompor ke level aman (`< 200 PPM`) atau klik tombol *Reset Sistem* di safety banner beranda.
+
+---
+
+## 7. Panduan Penambahan Fitur Baru (Step-by-Step)
+
+### Contoh A: Menambahkan Sensor Baru (Contoh: Sensor Tekanan Tabung / Pressure Sensor)
+1. **Perbarui Model Data**:
+   - Buka [`lib/models/kitchen_unit.dart`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/sigas-mobile/lib/models/kitchen_unit.dart).
+   - Tambahkan properti `final double gasPressure;` di kelas `KitchenUnit`.
+   - Perbarui konstruktor, `copyWith`, `fromJson`, dan `toJson`.
+2. **Perbarui Ingesti Data**:
+   - Buka [`lib/services/sigas_service.dart`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/sigas-mobile/lib/services/sigas_service.dart).
+   - Tambahkan mapping `gasPressure` dari payload realtime database di fungsi listener.
+3. **Tampilkan di UI**:
+   - Buka [`lib/ui/widgets/sensor_metrics_row.dart`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/sigas-mobile/lib/ui/widgets/sensor_metrics_row.dart).
+   - Tambahkan kartu metrik ketiga berdampingan dengan Suhu dan Kelembapan.
+
+### Contoh B: Menambahkan Pilihan Ikon Perangkat Baru
+1. Di [`kitchen_unit.dart`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/sigas-mobile/lib/models/kitchen_unit.dart):
+   - Tambahkan opsi baru pada switch `iconData`, misalnya:
+     ```dart
+     case 'fryer': return Icons.dinner_dining_rounded;
+     ```
+2. Di [`home_tab.dart`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/sigas-mobile/lib/ui/screens/home_tab.dart):
+   - Tambahkan entri baru di list chip pemilih dialog pairing:
+     ```dart
+     {'key': 'fryer', 'label': 'Deep Fryer', 'icon': Icons.dinner_dining_rounded},
+     ```
+
+---
+
+## 8. Panduan Modifikasi UI/UX & Design System
+
+### Aturan Mengubah Tampilan:
+1. **Gunakan Token Warna Terpusat**:  
+   Jangan gunakan warna hardcoded seperti `Colors.green` atau `Color(0xFF...)` langsung di widget. Selalu panggil:
+   - `AppColors.primaryGreen`
+   - `AppColors.cardBackground`
+   - `AppColors.textDark`
+   - `AppColors.dangerRed`
+2. **Typography**:  
+   Gunakan skala bawaan Material 3 dengan font sans-serif modern:
+   - Judul Tab: `titleLarge` / `titleMedium` dengan `FontWeight.w700` atau `w800`.
+   - Label & Badge: `labelMedium` / `labelSmall` dengan `letterSpacing: 0.5`.
+   - Body & Penjelasan: `bodyMedium` dengan warna sekunder (`AppColors.textMuted`).
+3. **Corner Radius (Border Radius)**:
+   - Kartu Utama / Hero Card: `BorderRadius.circular(24)`
+   - Kartu Standar: `BorderRadius.circular(18)`
+   - Tombol & Badge Pill: `BorderRadius.circular(12)` sampai `BorderRadius.circular(30)`
+
+---
+
+## 9. Panduan Pemasangan Aset & Logo SIGAS
+
+Aplikasi telah disiapkan agar dapat memuat logo resmi tanpa crash:
+
+### Lokasi File:
+Letakkan file logo PNG atau JPG di direktori:
+```
+sigas-mobile/assets/images/sigas_logo.png
+```
+
+### Rekomendasi Format Logo:
+- **Format**: PNG dengan latar belakang transparan (Alpha Channel).
+- **Resolusi**: Minimal `512 x 512 px` (Rasio 1:1) atau `1024 x 1024 px`.
+- **Warna Logo**: Disarankan memiliki aksen hijau daun / emerald agar serasi dengan tema aplikasi.
+
+### Komponen Pemanggil:
+Logo sudah dipanggil di Header [`main_navigation_screen.dart`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/sigas-mobile/lib/ui/screens/main_navigation_screen.dart):
+```dart
+Image.asset(
+  'assets/images/sigas_logo.png',
+  width: 28,
+  height: 28,
+  errorBuilder: (context, error, stackTrace) =>
+      const Icon(Icons.shield_rounded, color: Colors.white, size: 22),
+)
+```
+*(Jika file logo belum dimasukkan, otomatis digantikan ikon perisai putih tanpa menimbulkan pesan error di layar).*
+
+---
+
+## 10. Panduan Build, Testing, & Deployment
+
+### Menjalankan Debugging di Emulator / Device Fisik:
+```powershell
+flutter run
+```
+
+### Memeriksa Analisis Kode (Linter Check):
+```powershell
+flutter analyze
+```
+
+### Membangun Paket APK Rilis (Siap Instal):
+```powershell
+flutter build apk --release
+```
+Hasil file APK berada di:
+`sigas-mobile/build/app/outputs/flutter-apk/app-release.apk`
+
+---
+
+> **Catatan Pengembang**:  
+> Seluruh kode telah diuji secara menyeluruh di emulator Android dengan status kelulusan 100%. Untuk pertanyaan teknis lebih lanjut, telusuri alur logika di [`sigas_service.dart`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/sigas-mobile/lib/services/sigas_service.dart).

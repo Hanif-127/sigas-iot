@@ -1,0 +1,853 @@
+/* ==========================================================================
+   SIGAS QR STICKER GENERATOR - CORE STYLESHEET
+   Aesthetics: Modern Industrial Dark UI for App, Crisp Vector for Labels
+   ========================================================================== */
+
+:root {
+  --bg-main: #0B0F19;
+  --bg-surface: #111827;
+  --bg-card: #1F2937;
+  --bg-input: #151D2C;
+  --border-color: #2D3748;
+  --border-focus: #3B82F6;
+  
+  --text-main: #F9FAFB;
+  --text-muted: #9CA3AF;
+  --text-dark: #111827;
+  
+  --primary: #FF6B00;
+  --primary-hover: #E85D04;
+  --secondary: #2563EB;
+  --secondary-hover: #1D4ED8;
+  --accent: #10B981;
+  --danger: #EF4444;
+  
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.2);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.3);
+  --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.4);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==========================================================================
+   HEADER & NAVIGATION
+   ========================================================================== */
+.app-header {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-color);
+  padding: 0.85rem 1.75rem;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: var(--shadow-md);
+}
+
+.header-container {
+  max-width: 1600px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.logo-area {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.brand-logo {
+  height: 42px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
+
+.brand-text h1 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: #FFFFFF;
+}
+
+.brand-text h1 span {
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 0.95rem;
+  background: rgba(255, 107, 0, 0.15);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  margin-left: 4px;
+}
+
+.brand-text p {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* ==========================================================================
+   BUTTONS
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.2rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #FF6B00 0%, #E85D04 100%);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(255, 107, 0, 0.35);
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, #FF7D1A 0%, #FA6900 100%);
+  box-shadow: 0 6px 16px rgba(255, 107, 0, 0.5);
+}
+
+.btn-secondary {
+  background: var(--bg-card);
+  color: #FFFFFF;
+  border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover {
+  background: #2D3748;
+  border-color: #4A5568;
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+}
+
+.btn-outline:hover {
+  color: var(--text-main);
+  border-color: #4A5568;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.btn-sm {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.78rem;
+}
+
+/* ==========================================================================
+   LAYOUT
+   ========================================================================== */
+.main-layout {
+  max-width: 1600px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 1.5rem;
+  display: grid;
+  grid-template-columns: 460px 1fr;
+  gap: 1.75rem;
+  flex: 1;
+}
+
+@media (max-width: 1024px) {
+  .main-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   SIDEBAR FORM PANEL
+   ========================================================================== */
+.sidebar-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  height: fit-content;
+}
+
+.tab-control {
+  display: flex;
+  background: var(--bg-main);
+  padding: 4px;
+  border-radius: var(--radius-md);
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--border-color);
+}
+
+.tab-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tab-btn.active {
+  background: var(--bg-card);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-sm);
+}
+
+.tab-pane {
+  display: none;
+}
+
+.tab-pane.active {
+  display: block;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.panel-section-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #E2E8F0;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.panel-desc {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-bottom: 1.2rem;
+}
+
+/* FORM CONTROLS */
+.form-group {
+  margin-bottom: 1rem;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #D1D5DB;
+  margin-bottom: 0.35rem;
+}
+
+.form-row {
+  display: flex;
+  gap: 0.85rem;
+}
+
+.form-group.col {
+  flex: 1;
+}
+
+input[type="text"],
+input[type="number"],
+select {
+  width: 100%;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  color: #FFFFFF;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius-md);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input:focus,
+select:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+.pin-input-group {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pin-input-group input {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-align: center;
+}
+
+.input-hint {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+.code-preview-box {
+  margin-top: 0.5rem;
+  background: #080C14;
+  border: 1px solid #1E293B;
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.75rem;
+}
+
+.code-label {
+  display: block;
+  font-size: 0.68rem;
+  color: #64748B;
+  text-transform: uppercase;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.code-preview-box code {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: #38BDF8;
+  word-break: break-all;
+}
+
+.form-checkboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+  color: #D1D5DB;
+  cursor: pointer;
+}
+
+.checkbox-item input[type="checkbox"] {
+  accent-color: var(--primary);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   PREVIEW PANEL
+   ========================================================================== */
+.preview-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-lg);
+}
+
+.preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.preview-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.preview-title-group h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.preview-badge {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--accent);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.zoom-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.preview-viewport {
+  flex: 1;
+  background: #060911;
+  background-image: radial-gradient(#1E293B 1px, transparent 1px);
+  background-size: 20px 20px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-color);
+  padding: 2.5rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 480px;
+  overflow: auto;
+}
+
+.preview-tips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.tip-card {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  font-size: 0.78rem;
+  color: #9CA3AF;
+  line-height: 1.45;
+}
+
+.tip-card strong {
+  color: #E5E7EB;
+}
+
+/* ==========================================================================
+   STICKER COMPONENT (PRINTABLE STICKER)
+   Standard physical size in mm/px (Scaled for sharp rendering)
+   ========================================================================== */
+.sticker-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sticker {
+  position: relative;
+  box-sizing: border-box;
+  background: #FFFFFF;
+  color: #111827;
+  border: 2px solid #000000;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  font-family: var(--font-sans);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* SIZES */
+.sticker.size-square {
+  width: 320px;
+  height: 320px;
+}
+
+.sticker.size-badge {
+  width: 400px;
+  height: 250px;
+}
+
+.sticker.size-mini {
+  width: 270px;
+  height: 270px;
+  padding: 12px;
+}
+
+/* THEMES */
+/* 1. Theme Industrial White (Default Print High Contrast) */
+.sticker.theme-industrial {
+  background: #FFFFFF;
+  color: #0F172A;
+  border: 3px solid #0F172A;
+}
+
+.sticker.theme-industrial .stk-header {
+  border-bottom: 2px solid #0F172A;
+}
+
+/* 2. Theme Safety Hazard */
+.sticker.theme-safety {
+  background: #FFFBEB;
+  color: #1E293B;
+  border: 4px solid #D97706;
+  outline: 4px solid #1E293B;
+}
+
+.sticker.theme-safety .stk-header {
+  border-bottom: 2px dashed #D97706;
+}
+
+/* 3. Theme Dark Display */
+.sticker.theme-dark {
+  background: #0F172A;
+  color: #F8FAFC;
+  border: 2px solid #334155;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.8), 0 0 20px rgba(255,107,0,0.15);
+}
+
+.sticker.theme-dark .stk-header {
+  border-bottom: 1px solid #334155;
+}
+
+.sticker.theme-dark .stk-field-val {
+  background: #1E293B;
+  color: #F8FAFC;
+  border-color: #475569;
+}
+
+.sticker.theme-dark .stk-badge-safety {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34D399;
+  border-color: #059669;
+}
+
+.sticker.theme-dark .stk-ap-info {
+  background: #1E293B;
+  border-color: #334155;
+  color: #94A3B8;
+}
+
+.sticker.theme-dark .stk-qr-container {
+  background: #FFFFFF;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.sticker.theme-dark .stk-qr-footer-hint {
+  color: #1E293B;
+}
+
+/* ==========================================================================
+   STICKER INTERNAL ELEMENTS
+   ========================================================================== */
+.stk-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+.stk-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stk-logo {
+  height: 28px;
+  width: auto;
+  object-fit: contain;
+}
+
+.stk-app-name {
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  line-height: 1.1;
+}
+
+.stk-app-name span {
+  color: #EA580C;
+}
+
+.stk-app-tag {
+  font-size: 0.52rem;
+  font-weight: 700;
+  color: #64748B;
+  letter-spacing: 0.6px;
+}
+
+.stk-badge-safety {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  background: #DCFCE7;
+  color: #166534;
+  border: 1px solid #86EFAC;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+
+.stk-dot {
+  width: 6px;
+  height: 6px;
+  background: #16A34A;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* BODY: QR + INFO */
+.stk-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+}
+
+.stk-qr-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stk-qrcode {
+  padding: 4px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  line-height: 0;
+}
+
+.stk-qrcode img,
+.stk-qrcode canvas {
+  width: 110px !important;
+  height: 110px !important;
+  display: block;
+}
+
+.stk-qr-footer-hint {
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  margin-top: 4px;
+  color: #475569;
+}
+
+/* CREDENTIALS */
+.stk-credentials {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.stk-field-id,
+.stk-field-pin {
+  display: flex;
+  flex-direction: column;
+}
+
+.stk-field-label {
+  font-size: 0.56rem;
+  font-weight: 800;
+  color: #64748B;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.stk-field-val {
+  background: #F1F5F9;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.stk-id-val {
+  font-size: 1.25rem;
+  color: #0F172A;
+  font-weight: 900;
+  background: #FEF3C7;
+  border-color: #F59E0B;
+}
+
+.stk-pin-val {
+  font-size: 1.1rem;
+  color: #2563EB;
+}
+
+.stk-meta-row {
+  margin-top: 2px;
+  border-top: 1px dashed #CBD5E1;
+  padding-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stk-meta-item {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.58rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stk-meta-k {
+  font-weight: 800;
+  color: #64748B;
+}
+
+.stk-meta-v {
+  font-weight: 600;
+  color: #1E293B;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* AP INFO BAR */
+.stk-ap-info {
+  margin-top: 8px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 0.55rem;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.stk-ap-info strong {
+  color: #0F172A;
+}
+
+/* FOOTER */
+.stk-footer {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #E2E8F0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.52rem;
+  color: #64748B;
+  font-weight: 500;
+}
+
+.stk-serial {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #94A3B8;
+}
+
+/* ==========================================================================
+   BATCH A4 SHEET
+   ========================================================================== */
+.a4-sheet {
+  background: #FFFFFF;
+  width: 210mm;
+  min-height: 297mm;
+  padding: 12mm;
+  box-shadow: 0 12px 35px rgba(0,0,0,0.6);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8mm;
+  align-content: start;
+  box-sizing: border-box;
+}
+
+.a4-sheet .sticker {
+  width: 100% !important;
+  height: 65mm !important;
+  box-shadow: none !important;
+}
+
+/* ==========================================================================
+   PRINT MEDIA RULES (OPTIMIZED FOR THERMAL & STANDARD PRINTERS)
+   ========================================================================== */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 6mm;
+    size: auto;
+  }
+  
+  html, body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+    margin: 0 auto;
+  }
+
+  .sticker {
+    box-shadow: none !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}

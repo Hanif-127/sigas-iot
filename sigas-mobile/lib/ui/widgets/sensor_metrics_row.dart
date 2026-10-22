@@ -5,38 +5,47 @@ import '../../constants/app_colors.dart';
 class SensorMetricsRow extends StatelessWidget {
   final double temperature;
   final double humidity;
+  final bool isConnected;
 
   const SensorMetricsRow({
     super.key,
     required this.temperature,
     required this.humidity,
+    this.isConnected = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    final bool hasTemp = isConnected && temperature > 0.0;
+    final bool hasHum = isConnected && humidity > 0.0;
+
     return Row(
       children: [
         Expanded(
           child: _MetricCard(
             icon: Icons.thermostat_rounded,
-            iconColor: AppColors.warning,
-            iconBg: AppColors.warningLight,
+            iconColor: hasTemp ? AppColors.warning : AppColors.textMuted,
+            iconBg: hasTemp ? AppColors.warningLight : AppColors.surfaceSubtle,
             label: 'Suhu Dapur',
-            value: '${temperature.toStringAsFixed(1)}°',
-            unit: 'C',
-            isWarning: temperature >= 45.0,
+            value: hasTemp ? '${temperature.toStringAsFixed(1)}°' : '--',
+            unit: hasTemp ? 'C' : '',
+            subText: hasTemp ? null : (!isConnected ? 'Alat Offline' : 'Belum Ada Sensor'),
+            isWarning: hasTemp && temperature >= 45.0,
+            hasData: hasTemp,
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: _MetricCard(
             icon: Icons.water_drop_rounded,
-            iconColor: AppColors.accent,
-            iconBg: AppColors.accentLight,
+            iconColor: hasHum ? AppColors.accent : AppColors.textMuted,
+            iconBg: hasHum ? AppColors.accentLight : AppColors.surfaceSubtle,
             label: 'Kelembapan',
-            value: '${humidity.round()}',
-            unit: '%',
+            value: hasHum ? '${humidity.round()}' : '--',
+            unit: hasHum ? '%' : '',
+            subText: hasHum ? null : (!isConnected ? 'Alat Offline' : 'Belum Ada Sensor'),
             isWarning: false,
+            hasData: hasHum,
           ),
         ),
       ],
@@ -51,7 +60,9 @@ class _MetricCard extends StatelessWidget {
   final String label;
   final String value;
   final String unit;
+  final String? subText;
   final bool isWarning;
+  final bool hasData;
 
   const _MetricCard({
     required this.icon,
@@ -60,7 +71,9 @@ class _MetricCard extends StatelessWidget {
     required this.label,
     required this.value,
     required this.unit,
+    this.subText,
     this.isWarning = false,
+    this.hasData = true,
   });
 
   @override
@@ -111,31 +124,52 @@ class _MetricCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
           const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w900,
-                  color: isWarning ? AppColors.warningDark : AppColors.textPrimary,
-                  height: 1,
-                ),
+          if (subText != null) ...[
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textMuted,
+                height: 1,
               ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2, left: 2),
-                child: Text(
-                  unit,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subText!,
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ] else ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  value,
                   style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: isWarning ? AppColors.warningDark : AppColors.textSecondary,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w900,
+                    color: isWarning ? AppColors.warningDark : AppColors.textPrimary,
+                    height: 1,
                   ),
                 ),
-              ),
-            ],
-          ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2, left: 2),
+                  child: Text(
+                    unit,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: isWarning ? AppColors.warningDark : AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

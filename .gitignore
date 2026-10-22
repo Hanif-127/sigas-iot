@@ -1,0 +1,66 @@
+# =====================================================================
+# ROOT .gitignore - SIGAS IoT & Mobile Ecosystem
+# =====================================================================
+
+# --- Operating System Files ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# --- IDEs, Editors & AI Workspaces ---
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+.cursor/
+.cursorrules
+
+# --- Build Logs & Temporary Files ---
+*.log
+*.tmp
+*.bak
+*.orig
+
+# --- Flutter / Dart Specifics (sigas-mobile) ---
+sigas-mobile/.dart_tool/
+sigas-mobile/.flutter-plugins
+sigas-mobile/.flutter-plugins-dependencies
+sigas-mobile/.packages
+sigas-mobile/.pub-cache/
+sigas-mobile/.pub/
+sigas-mobile/build/
+sigas-mobile/.widget_preview/
+sigas-mobile/flutter_*.log
+
+# Android build outputs inside sigas-mobile
+sigas-mobile/android/app/debug/
+sigas-mobile/android/app/profile/
+sigas-mobile/android/app/release/
+sigas-mobile/android/.gradle/
+sigas-mobile/android/local.properties
+sigas-mobile/android/*.lock
+sigas-mobile/android/app/*.symbols
+sigas-mobile/android/app/*.map.json
+
+# iOS / macOS Flutter specific outputs
+sigas-mobile/ios/Flutter/ephemeral/
+sigas-mobile/ios/Flutter/.last_build_id
+sigas-mobile/ios/Pods/
+sigas-mobile/ios/.symlinks/
+sigas-mobile/macos/Flutter/ephemeral/
+sigas-mobile/windows/flutter/ephemeral/
+sigas-mobile/linux/flutter/ephemeral/
+
+# --- PlatformIO / ESP32 Specifics (sigas-esp32) ---
+sigas-esp32/.pio/
+sigas-esp32/.vscode/
+sigas-esp32/.clangd/
+sigas-esp32/.gcc-flags.json

@@ -38,7 +38,12 @@ class _HistoryTabState extends State<HistoryTab> {
           children: [
             Icon(Icons.download_done_rounded, color: AppColors.primary, size: 26),
             SizedBox(width: 8),
-            Text('Ekspor Laporan CSV', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Expanded(
+              child: Text(
+                'Ekspor Laporan CSV',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            ),
           ],
         ),
         content: Column(
