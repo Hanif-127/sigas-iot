@@ -102,7 +102,7 @@ class SettingsTab extends StatelessWidget {
           // Tombol Panduan Perawatan Sensor
           _buildSupportMenuButton(
             icon: Icons.verified_outlined,
-            color: AppColors.primary,
+            color: AppColors.accent,
             title: 'Panduan Perawatan & Garansi Unit',
             subtitle: 'Garansi resmi aktif • Tips bersihkan debu/minyak sensor dapur',
             onTap: () {
@@ -111,7 +111,7 @@ class SettingsTab extends StatelessWidget {
                 builder: (ctx) => AlertDialog(
                   title: const Row(
                     children: [
-                      Icon(Icons.verified_rounded, color: AppColors.primary),
+                      Icon(Icons.verified_rounded, color: AppColors.accent),
                       SizedBox(width: 8),
                       Text('Garansi & Pemeliharaan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                     ],
@@ -120,7 +120,7 @@ class SettingsTab extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Status Garansi: AKTIF (1 Tahun)', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryDark)),
+                      Text('Status Garansi: AKTIF (1 Tahun)', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.accentDark)),
                       SizedBox(height: 8),
                       Text('• Bersihkan kisi ventilasi sensor gas MQ-6 menggunakan kuas kering lembut sebulan sekali.'),
                       SizedBox(height: 4),
@@ -327,12 +327,12 @@ class SettingsTab extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
+          border: Border.all(color: AppColors.border),
           boxShadow: [
             BoxShadow(
-              color: color.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
@@ -353,10 +353,10 @@ class SettingsTab extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: color,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -367,7 +367,7 @@ class SettingsTab extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: color),
+            const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textMuted),
           ],
         ),
       ),

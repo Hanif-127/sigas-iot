@@ -225,38 +225,41 @@ class _HistoryTabState extends State<HistoryTab> {
     IconData icon;
     Color iconColor;
     Color iconBg;
-    Color borderColor;
+
+    final isValveOpen = log.valveStatus.toUpperCase().contains('TERBUKA');
+    final isDanger = log.type == IncidentType.danger;
 
     switch (log.type) {
       case IncidentType.danger:
         icon = Icons.warning_rounded;
         iconColor = AppColors.danger;
         iconBg = AppColors.dangerLight;
-        borderColor = AppColors.dangerBorder;
         break;
       case IncidentType.warning:
         icon = Icons.error_outline_rounded;
         iconColor = AppColors.warning;
         iconBg = AppColors.warningLight;
-        borderColor = AppColors.warningBorder;
         break;
       case IncidentType.schedule:
         icon = Icons.calendar_today_rounded;
         iconColor = const Color(0xFF7C3AED);
         iconBg = const Color(0xFFEDE9FE);
-        borderColor = const Color(0xFFDDD6FE);
         break;
       case IncidentType.manual:
-        icon = Icons.power_settings_new_rounded;
-        iconColor = AppColors.info;
-        iconBg = AppColors.infoLight;
-        borderColor = AppColors.info.withValues(alpha: 0.3);
+        if (isValveOpen) {
+          icon = Icons.lock_open_rounded;
+          iconColor = AppColors.accent; // Teal Green #10A88A
+          iconBg = AppColors.accentLight; // Soft Teal #D1F2EC
+        } else {
+          icon = Icons.lock_rounded;
+          iconColor = AppColors.primary; // Primary Blue #0B4F9C
+          iconBg = AppColors.primaryLight; // Soft Blue #D6E4F5
+        }
         break;
       case IncidentType.normal:
         icon = Icons.check_circle_outline_rounded;
-        iconColor = AppColors.primary;
-        iconBg = AppColors.primaryLight;
-        borderColor = AppColors.primaryLight;
+        iconColor = AppColors.accent;
+        iconBg = AppColors.accentLight;
         break;
     }
 
@@ -266,7 +269,9 @@ class _HistoryTabState extends State<HistoryTab> {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor),
+        border: Border.all(
+          color: isDanger ? AppColors.dangerBorder : AppColors.border,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -299,8 +304,8 @@ class _HistoryTabState extends State<HistoryTab> {
                         log.title,
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: iconColor,
+                          fontWeight: FontWeight.w700,
+                          color: isDanger ? AppColors.dangerDark : AppColors.textPrimary,
                         ),
                       ),
                     ),
@@ -319,16 +324,43 @@ class _HistoryTabState extends State<HistoryTab> {
                     height: 1.35,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceSubtle,
+                    color: isDanger
+                        ? AppColors.dangerLight
+                        : isValveOpen
+                            ? AppColors.accentLight
+                            : AppColors.primaryLight,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Text(
-                    'Katup: ${log.valveStatus}',
-                    style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isValveOpen ? Icons.lock_open_rounded : Icons.lock_rounded,
+                        size: 11,
+                        color: isDanger
+                            ? AppColors.dangerDark
+                            : isValveOpen
+                                ? AppColors.accentDark
+                                : AppColors.primaryDark,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Katup: ${log.valveStatus}',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          color: isDanger
+                              ? AppColors.dangerDark
+                              : isValveOpen
+                                  ? AppColors.accentDark
+                                  : AppColors.primaryDark,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

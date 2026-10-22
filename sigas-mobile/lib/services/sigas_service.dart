@@ -230,7 +230,7 @@ class SigasService extends ChangeNotifier {
             _units[index] = unit.copyWith(name: customName, iconKey: chosenIcon);
           }
           showToast(
-            'Perangkat Terhubung! ✅',
+            'Perangkat Terhubung',
             'Unit ${_units[index].name} berhasil diverifikasi dengan PIN keamanan.',
             type: 'success',
           );
@@ -274,7 +274,7 @@ class SigasService extends ChangeNotifier {
       _units.add(testUnit);
       _selectedUnitIndex = _units.length - 1;
       showToast(
-        'Perangkat Test Terhubung! ✅',
+        'Perangkat Test Terhubung',
         'Unit dummy SIGAS-TEST berhasil ditambahkan untuk pengujian.',
         type: 'success',
       );
@@ -338,7 +338,7 @@ class SigasService extends ChangeNotifier {
     }
 
     showToast(
-      'Perangkat Terhubung! ✅',
+      'Perangkat Terhubung',
       'Unit $finalName berhasil dipasangkan ke akun Anda.',
       type: 'success',
     );
@@ -828,7 +828,7 @@ class SigasService extends ChangeNotifier {
           lastLatency: '0.36s (Auto Cutoff)',
         );
         showToast(
-          '🚨 DARURAT KEBOCORAN GAS!',
+          'Darurat Kebocoran Gas',
           'Gas pekat 680 PPM! Katup servo otomatis diputus (<0.4s) & alarm sirine aktif.',
           type: 'danger',
         );
@@ -852,7 +852,7 @@ class SigasService extends ChangeNotifier {
           lastLatency: '0.31s (Auto Cutoff)',
         );
         showToast(
-          '🔥 DARURAT OVERHEAT / API!',
+          'Darurat Overheat / Api',
           'Suhu kompor 68°C berbahaya! Aliran gas dipadamkan otomatis.',
           type: 'danger',
         );
@@ -873,7 +873,7 @@ class SigasService extends ChangeNotifier {
           isBuzzerActive: false,
           lastLatency: '0.34s (Scheduled)',
         );
-        showToast('🌙 Mode Toko Tutup', 'Katup gas otomatis dikunci di luar jam operasional dapur UMKM.', type: 'warning');
+        showToast('Mode Toko Tutup', 'Katup gas otomatis dikunci di luar jam operasional dapur UMKM.', type: 'warning');
         _addLog(
           IncidentType.schedule,
           'Jadwal — Katup Terkunci Malam',

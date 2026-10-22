@@ -160,8 +160,8 @@ class _HierarchyLevelCard extends StatelessWidget {
             : AppColors.surfaceSubtle,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isActive ? iconColor.withValues(alpha: 0.25) : AppColors.border,
-          width: isActive ? 1.2 : 0.8,
+          color: Colors.transparent,
+          width: 0.0,
         ),
       ),
       child: Row(

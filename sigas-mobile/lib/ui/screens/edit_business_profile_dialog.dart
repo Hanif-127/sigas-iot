@@ -111,8 +111,8 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Profil Usaha Berhasil Disimpan ✅'),
-        backgroundColor: AppColors.primaryDark,
+        content: Text('Profil Usaha Berhasil Disimpan'),
+        backgroundColor: AppColors.accentDark,
       ),
     );
   }

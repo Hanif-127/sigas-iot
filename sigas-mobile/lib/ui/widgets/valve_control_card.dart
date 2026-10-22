@@ -104,26 +104,16 @@ class ValveControlCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = isOpen ? AppColors.primaryAccent : AppColors.danger;
+    final statusColor = isOpen ? AppColors.accent : AppColors.danger;
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isEmergency
-              ? [AppColors.dangerLight, AppColors.surface]
-              : isOpen
-                  ? [AppColors.primarySubtle, AppColors.surface]
-                  : [AppColors.dangerSubtle, AppColors.surface],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: isEmergency ? AppColors.dangerLight : AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isEmergency
-              ? AppColors.dangerBorder
-              : statusColor.withValues(alpha: 0.2),
-          width: isEmergency ? 1.5 : 1.0,
+          color: isEmergency ? AppColors.dangerBorder : Colors.transparent,
+          width: isEmergency ? 1.5 : 0.0,
         ),
         boxShadow: [
           BoxShadow(

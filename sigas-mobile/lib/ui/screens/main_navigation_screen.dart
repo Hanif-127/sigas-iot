@@ -164,11 +164,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         icon = Icons.error_outline_rounded;
         break;
       case 'success':
-        bg = AppColors.primaryLight;
-        borderColor = const Color(0xFFA7F3D0);
-        textColor = AppColors.primaryDark;
-        icon = Icons.check_circle_rounded;
-        break;
       default:
         bg = AppColors.accentLight;
         borderColor = AppColors.accentMuted;
@@ -232,27 +227,27 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: AppColors.accentLight,
+        indicatorColor: AppColors.primaryLight,
         onDestinationSelected: (idx) => setState(() => _activeTabIndex = idx),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined, color: AppColors.textMuted),
-            selectedIcon: Icon(Icons.home_rounded, color: AppColors.accent),
+            selectedIcon: Icon(Icons.home_rounded, color: AppColors.primary),
             label: 'Beranda',
           ),
           NavigationDestination(
             icon: Icon(Icons.calendar_month_outlined, color: AppColors.textMuted),
-            selectedIcon: Icon(Icons.calendar_month_rounded, color: AppColors.accent),
+            selectedIcon: Icon(Icons.calendar_month_rounded, color: AppColors.primary),
             label: 'Jadwal',
           ),
           NavigationDestination(
             icon: Icon(Icons.history_rounded, color: AppColors.textMuted),
-            selectedIcon: Icon(Icons.history_rounded, color: AppColors.accent),
+            selectedIcon: Icon(Icons.history_rounded, color: AppColors.primary),
             label: 'Riwayat',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined, color: AppColors.textMuted),
-            selectedIcon: Icon(Icons.settings_rounded, color: AppColors.accent),
+            selectedIcon: Icon(Icons.settings_rounded, color: AppColors.primary),
             label: 'Pengaturan',
           ),
         ],

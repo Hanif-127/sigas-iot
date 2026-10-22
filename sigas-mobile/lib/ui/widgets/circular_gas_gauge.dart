@@ -72,10 +72,10 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
       statusText = 'Waspada Rembesan';
       statusIcon = Icons.error_outline_rounded;
     } else {
-      arcColor = AppColors.primary;
-      glowColor = AppColors.primary;
-      badgeBg = AppColors.primaryLight;
-      badgeBorder = const Color(0xFFA7F3D0);
+      arcColor = AppColors.accent;
+      glowColor = AppColors.accent;
+      badgeBg = AppColors.accentLight;
+      badgeBorder = Colors.transparent;
       statusText = 'Kondisi Aman';
       statusIcon = Icons.check_circle_outline_rounded;
     }
@@ -84,7 +84,7 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: ppm >= AppConfig.gasEmergencyPpm ? AppColors.dangerBorder : AppColors.border,

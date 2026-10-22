@@ -85,7 +85,7 @@ class HomeTab extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border),
         boxShadow: [
@@ -104,17 +104,12 @@ class HomeTab extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.primarySubtle, AppColors.accentSubtle],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: AppColors.primary,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.primaryLight),
               ),
               child: Icon(
                 unit.iconData,
-                color: AppColors.primaryDark,
+                color: Colors.white,
                 size: 24,
               ),
             ),
@@ -214,13 +209,13 @@ class HomeTab extends StatelessWidget {
             icon: Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: AppColors.accentSubtle,
+                color: AppColors.surfaceSubtle,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.accentLight),
+                border: Border.all(color: Colors.transparent),
               ),
               child: const Icon(
                 Icons.add_rounded,
-                color: AppColors.accent,
+                color: AppColors.primary,
                 size: 16,
               ),
             ),
@@ -229,24 +224,24 @@ class HomeTab extends StatelessWidget {
 
           const SizedBox(width: 6),
 
-          // Badge Status Aktif
+          // Badge Status Aktif (Teal Green seperti di contoh TERHUBUNG)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.primaryLight,
+              color: AppColors.accentLight,
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.circle, color: AppColors.primaryAccent, size: 7),
+                Icon(Icons.circle, color: AppColors.accent, size: 7),
                 SizedBox(width: 4),
                 Text(
                   'Aktif',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primaryDark,
+                    color: AppColors.accentDark,
                   ),
                 ),
               ],
@@ -354,16 +349,12 @@ class HomeTab extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFECFDF5), Color(0xFFEFF6FF)],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFA7F3D0)),
+        border: Border.all(color: Colors.transparent),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -374,10 +365,10 @@ class HomeTab extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: const BoxDecoration(
-              color: AppColors.primaryLight,
+              color: AppColors.accentLight,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.check_circle_outline_rounded, color: AppColors.primaryDark, size: 22),
+            child: const Icon(Icons.check_circle_outline_rounded, color: AppColors.accentDark, size: 22),
           ),
           const SizedBox(width: 12),
           const Expanded(
@@ -389,7 +380,7 @@ class HomeTab extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primaryDark,
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 SizedBox(height: 2),
@@ -427,7 +418,7 @@ class HomeTab extends StatelessWidget {
                 end: Alignment.bottomRight,
               ),
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFA7F3D0), width: 2),
+              border: Border.all(color: Colors.transparent),
             ),
             child: const Icon(
               Icons.sensors_rounded,
@@ -516,18 +507,18 @@ class HomeTab extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.accentSubtle,
+              color: AppColors.surfaceSubtle,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.accentLight),
+              border: Border.all(color: Colors.transparent),
             ),
             child: const Row(
               children: [
-                Icon(Icons.science_rounded, color: AppColors.accent, size: 20),
+                Icon(Icons.science_rounded, color: AppColors.primary, size: 20),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Untuk pengujian demo tanpa alat fisik: pilih "Input ID & PIN", lalu ketik ID "SIGAS-TEST" dan PIN "111111".',
-                    style: TextStyle(fontSize: 11, color: AppColors.accentDark, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 11, color: AppColors.textPrimary, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -540,7 +531,7 @@ class HomeTab extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.border),
               boxShadow: [
@@ -837,14 +828,13 @@ class HomeTab extends StatelessWidget {
                               _showRenameDialog(context, u, idx);
                             },
                           ),
-                          if (service.allUnits.length > 1)
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.danger),
-                              tooltip: 'Putuskan Perangkat',
-                              onPressed: () {
-                                _showDeleteConfirmDialog(context, u, idx, ctx);
-                              },
-                            ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.danger),
+                            tooltip: 'Putuskan Perangkat',
+                            onPressed: () {
+                              _showDeleteConfirmDialog(context, u, idx, ctx);
+                            },
+                          ),
                           if (isCurrent)
                             const Icon(Icons.check_circle_rounded, color: AppColors.primary, size: 20),
                         ],
@@ -871,8 +861,14 @@ class HomeTab extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('Putuskan Perangkat?'),
-        content: Text('Apakah Anda yakin ingin memutuskan "${unit.name}" (${unit.id}) dari akun ini?'),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 22),
+            SizedBox(width: 8),
+            Text('Hapus Perangkat?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: Text('Apakah Anda yakin ingin menghapus dan memutuskan "${unit.name}" (${unit.id}) dari akun ini?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -885,10 +881,12 @@ class HomeTab extends StatelessWidget {
             ),
             onPressed: () {
               Navigator.pop(ctx);
-              Navigator.pop(sheetContext);
+              if (sheetContext.mounted) {
+                Navigator.pop(sheetContext);
+              }
               service.unpairUnit(index);
             },
-            child: const Text('Ya, Putuskan'),
+            child: const Text('Ya, Hapus'),
           ),
         ],
       ),
@@ -1085,6 +1083,27 @@ class HomeTab extends StatelessWidget {
                     child: const Text('Simpan Perubahan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   ),
                 ),
+                const SizedBox(height: 10),
+
+                // Tombol Hapus / Putuskan Perangkat
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.danger,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    label: const Text(
+                      'Hapus / Putuskan Perangkat',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    onPressed: () {
+                      _showDeleteConfirmDialog(context, unit, index, ctx);
+                    },
+                  ),
+                ),
               ],
             ),
           ),
@@ -1170,18 +1189,18 @@ class HomeTab extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: AppColors.accentSubtle,
+                    color: AppColors.surfaceSubtle,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.accentLight),
+                    border: Border.all(color: Colors.transparent),
                   ),
                   child: const Row(
                     children: [
-                      Icon(Icons.tips_and_updates_rounded, color: AppColors.accent, size: 16),
+                      Icon(Icons.tips_and_updates_rounded, color: AppColors.primary, size: 16),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Uji Dummy Cepat: Ketik ID "SIGAS-TEST" dan PIN "111111"',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.accentDark),
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                         ),
                       ),
                     ],

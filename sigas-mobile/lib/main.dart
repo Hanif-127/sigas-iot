@@ -91,7 +91,7 @@ class _SigasAppState extends State<SigasApp> {
           ),
         ),
         cardTheme: CardThemeData(
-          color: Colors.white,
+          color: AppColors.surface,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
