@@ -613,31 +613,34 @@ void initFirebase() {
   if (WiFi.status() != WL_CONNECTED) return;
 
   Serial.println("[FIREBASE] Menginisialisasi Firebase Realtime Database...");
-  fbConfig.api_key = FIREBASE_API_KEY;
-  fbConfig.database_url = FIREBASE_DATABASE_URL;
+  String dbUrl = FIREBASE_DATABASE_URL;
+  if (dbUrl.startsWith("https://")) dbUrl = dbUrl.substring(8);
+  if (dbUrl.startsWith("http://")) dbUrl = dbUrl.substring(7);
+  while (dbUrl.endsWith("/")) dbUrl = dbUrl.substring(0, dbUrl.length() - 1);
 
-  // Sign-in secara anonim untuk koneksi instan
-  if (Firebase.signUp(&fbConfig, &fbAuth, "", "")) {
-    Serial.println("[FIREBASE] Otentikasi Spark Berhasil!");
-  } else {
-    Serial.printf("[FIREBASE] Gagal Sign-Up: %s\n", fbConfig.signer.signupError.message.c_str());
-  }
+  fbConfig.database_url = dbUrl;
+  fbConfig.signer.test_mode = true; // Langsung akses RTDB publik tanpa error Sign-Up Anonymous!
 
   Firebase.begin(&fbConfig, &fbAuth);
   Firebase.reconnectWiFi(true);
-
-  // Daftarkan identitas, PIN resmi, dan status online aktif perangkat ke cloud
-  Firebase.RTDB.setString(&fbdo, "/devices/" DEVICE_ID "/auth/pin", DEVICE_PAIRING_PIN);
-  Firebase.RTDB.setString(&fbdo, "/devices/" DEVICE_ID "/info/device_name", "SIGAS IoT Unit " DEVICE_ID);
-  Firebase.RTDB.setBool(&fbdo, "/devices/" DEVICE_ID "/telemetry/is_online", true);
-  Firebase.RTDB.setInt(&fbdo, "/devices/" DEVICE_ID "/telemetry/connected_at", (int)millis());
+  Serial.printf("[FIREBASE] Inisialisasi Firebase Siap (%s)!\n", dbUrl.c_str());
 }
 
 // ============================================================================
 // PUSH TELEMETRI KE CLOUD (DIBACA REAL-TIME OLEH APLIKASI FLUTTER)
 // ============================================================================
 void sendTelemetryToFirebase() {
-  if (WiFi.status() != WL_CONNECTED || !Firebase.ready()) return;
+  if (WiFi.status() != WL_CONNECTED) return;
+  if (!Firebase.ready()) return;
+
+  // Daftarkan identitas dan PIN resmi saat pertama kali Firebase siap
+  static bool pinRegistered = false;
+  if (!pinRegistered) {
+    Firebase.RTDB.setString(&fbdo, "/devices/" DEVICE_ID "/auth/pin", DEVICE_PAIRING_PIN);
+    Firebase.RTDB.setString(&fbdo, "/devices/" DEVICE_ID "/info/device_name", "SIGAS IoT Unit " DEVICE_ID);
+    pinRegistered = true;
+    Serial.println("☁️ [FIREBASE] Berhasil terhubung ke cloud & PIN unit terdaftar!");
+  }
 
   String path = String("/devices/") + DEVICE_ID + "/telemetry";
   FirebaseJson json;

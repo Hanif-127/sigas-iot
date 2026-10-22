@@ -11,8 +11,8 @@
 // ============================================================================
 // KONFIGURASI FIREBASE CLOUD
 // ============================================================================
-// URL Realtime Database dari Firebase Console proyek SIGAS
-#define FIREBASE_DATABASE_URL "https://sigas-iot-default-rtdb.asia-southeast1.firebasedatabase.app"
+// URL Realtime Database dari Firebase Console proyek SIGAS (tanpa https://)
+#define FIREBASE_DATABASE_URL "sigas-iot-default-rtdb.asia-southeast1.firebasedatabase.app"
 // Web API Key resmi dari google-services.json
 #define FIREBASE_API_KEY      "AIzaSyC7iD0Oi78OpWpFAvMSz5ronRyGwLgA824"
 

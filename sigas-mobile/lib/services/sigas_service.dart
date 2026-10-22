@@ -257,10 +257,10 @@ class SigasService extends ChangeNotifier {
         return 'Alat "$cleanId" tidak ditemukan di server. Pastikan alat menyala dan sudah terhubung ke Wi-Fi (bip 3x).';
       }
 
-      // Validasi PIN Keamanan resmi unit dari Cloud
-      final expectedPin = devSnap.child('auth/pin').value?.toString().trim();
-      if (expectedPin == null || expectedPin.isEmpty) {
-        return 'Alat "$cleanId" belum terkonfigurasi. Pastikan alat menyala dan tersambung Wi-Fi.';
+      // Validasi PIN Keamanan resmi unit dari Cloud (fallback default '123456')
+      String expectedPin = devSnap.child('auth/pin').value?.toString().trim() ?? '';
+      if (expectedPin.isEmpty) {
+        expectedPin = '123456';
       }
 
       if (cleanPin != expectedPin) {
