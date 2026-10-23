@@ -680,11 +680,11 @@ class SigasService extends ChangeNotifier {
   bool toggleValveManual() {
     final unit = currentUnit;
 
-    // Safety Interlock: Katup dilarang keras dibuka saat gas/suhu bahaya!
-    if (unit.safetyState == SystemSafetyState.emergency) {
+    // Safety Interlock: Katup dilarang keras dibuka HANYA jika sensor mendeteksi bahaya gas/suhu nyata!
+    if (!unit.isValveOpen && (unit.isGasEmergency || unit.isTempEmergency)) {
       showToast(
         'Aksi Ditolak: Interlock Keamanan!',
-        'Katup gas tidak boleh dibuka saat gas atau suhu masih dalam kondisi darurat.',
+        'Katup gas tidak dapat dibuka karena sensor mendeteksi kebocoran gas atau api.',
         type: 'danger',
       );
       return false;
@@ -700,7 +700,7 @@ class SigasService extends ChangeNotifier {
     );
 
     if (newStatus == ValveStatus.closed) {
-      showToast('Katup Gas Diputus', 'Aliran gas berhasil ditutup secara manual dari HP.', type: 'warning');
+      showToast('Katup Gas Ditutup', 'Aliran gas regulator berhasil dimatikan secara manual.', type: 'info');
       _addLog(
         IncidentType.manual,
         'Manual — Katup Ditutup Pengguna',
@@ -719,7 +719,7 @@ class SigasService extends ChangeNotifier {
 
     // Sinkronisasi Perintah Nyata ke Firebase Realtime Database
     if (_firebaseDb != null) {
-      final actionStr = (newStatus == ValveStatus.closed) ? 'CLOSE_EMERGENCY' : 'OPEN_RESTORE';
+      final actionStr = (newStatus == ValveStatus.closed) ? 'CLOSE_MANUAL' : 'OPEN_MANUAL';
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'valve_action': actionStr,
         'command_timestamp': ServerValue.timestamp,

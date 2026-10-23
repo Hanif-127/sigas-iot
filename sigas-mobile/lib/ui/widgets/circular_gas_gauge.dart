@@ -66,12 +66,19 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
       badgeBorder = AppColors.border;
       statusText = 'Perangkat Offline / Menunggu Sambungan';
       statusIcon = Icons.wifi_off_rounded;
-    } else if (ppm >= AppConfig.gasEmergencyPpm || widget.isEmergency) {
+    } else if (ppm >= AppConfig.gasEmergencyPpm) {
       arcColor = AppColors.danger;
       glowColor = AppColors.danger;
       badgeBg = AppColors.dangerLight;
       badgeBorder = AppColors.dangerBorder;
       statusText = 'Bahaya Kebocoran Gas!';
+      statusIcon = Icons.warning_rounded;
+    } else if (widget.isEmergency) {
+      arcColor = AppColors.danger;
+      glowColor = AppColors.danger;
+      badgeBg = AppColors.dangerLight;
+      badgeBorder = AppColors.dangerBorder;
+      statusText = 'Katup Terkunci (Darurat)';
       statusIcon = Icons.warning_rounded;
     } else if (ppm >= AppConfig.gasWarningPpm) {
       arcColor = AppColors.warning;

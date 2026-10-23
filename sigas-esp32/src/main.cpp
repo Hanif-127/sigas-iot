@@ -680,36 +680,40 @@ void pollFirebaseCommands() {
     if (json.get(data, "valve_action")) {
       String action = data.to<String>();
 
+      // Perintah Tutup Manual dari HP (Bukan Kondisi Bahaya/Darurat)
+      if (action == "CLOSE_MANUAL") {
+        Serial.println("\n📲 [REMOTE] Perintah Diterima: TUTUP KATUP MANUAL dari HP.");
+        currentState = STATE_NORMAL;
+        controlValve(false);
+        isBuzzerActive = false;
+        isBuzzerMuted = false;
+        Firebase.RTDB.setString(&fbdo, (path + "/valve_action").c_str(), "IDLE");
+      }
+      // Perintah Buka Manual dari HP
+      else if (action == "OPEN_MANUAL") {
+        Serial.println("\n📲 [REMOTE] Perintah Diterima: BUKA KATUP MANUAL dari HP.");
+        currentState = STATE_NORMAL;
+        controlValve(true);
+        isBuzzerActive = false;
+        isBuzzerMuted = false;
+        Firebase.RTDB.setString(&fbdo, (path + "/valve_action").c_str(), "IDLE");
+      }
       // Perintah Tutup Darurat dari Aplikasi Mobile
-      if (action == "CLOSE_EMERGENCY") {
-        Serial.println("\n📲 [REMOTE] Perintah Diterima: TUTUP KATUP DARURAT dari HP!");
+      else if (action == "CLOSE_EMERGENCY") {
+        Serial.println("\n🚨 [REMOTE] Perintah Diterima: TUTUP KATUP DARURAT dari HP!");
         currentState = STATE_EMERGENCY;
         controlValve(false);
         isBuzzerActive = true;
         isBuzzerMuted = false;
-
-        // Reset status perintah ke IDLE
         Firebase.RTDB.setString(&fbdo, (path + "/valve_action").c_str(), "IDLE");
       } 
       // Perintah Pemulihan Katup dari Aplikasi Mobile
       else if (action == "OPEN_RESTORE") {
-        Serial.println("\n📲 [REMOTE] Perintah Diterima: BUKA KEMBALI KATUP dari HP!");
-
-        // Pre-Activation Chirp (Bunyi peringatan lokal 3 detik sebelum buka)
-        Serial.println("[SAFETY] Membunyikan nada peringatan pra-buka katup di dapur...");
-        for (int i = 0; i < 6; i++) {
-          digitalWrite(PIN_BUZZER, HIGH);
-          delay(120);
-          digitalWrite(PIN_BUZZER, LOW);
-          delay(120);
-        }
-
-        controlValve(true);
+        Serial.println("\n📲 [REMOTE] Perintah Diterima: RESET & BUKA KEMBALI KATUP dari HP!");
         currentState = STATE_NORMAL;
+        controlValve(true);
         isBuzzerActive = false;
         isBuzzerMuted = false;
-
-        // Reset status perintah ke IDLE
         Firebase.RTDB.setString(&fbdo, (path + "/valve_action").c_str(), "IDLE");
       }
     }

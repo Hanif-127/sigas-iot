@@ -262,6 +262,7 @@ class HomeTab extends StatelessWidget {
 
   /// Banner Status Dapur Dinamis (Normal / Darurat)
   Widget _buildStatusBanner(BuildContext context, KitchenUnit unit, bool isEmergency) {
+    // 1. Kondisi Darurat Kebocoran Gas Nyata
     if (isEmergency) {
       return Container(
         padding: const EdgeInsets.all(14),
@@ -345,6 +346,58 @@ class HomeTab extends StatelessWidget {
                   label: const Text('Reset Normal', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 ),
               ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    // 2. Katup Dimatikan Manual oleh Pengguna (Kondisi Aman)
+    if (!unit.isValveOpen) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.border),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.power_settings_new_rounded, color: AppColors.primary, size: 22),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Katup Gas Dimatikan Manual',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Aliran gas regulator dimatikan. Tekan switch di bawah untuk membuka kembali.',
+                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
