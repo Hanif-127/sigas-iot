@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIGAS — Road to APICTA 2026 Pitch Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #4F46E5;
+      --primary-light: #818CF8;
+      --secondary: #06B6D4;
+      --accent: #F43F5E;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --bg-dark: #0B0F19;
+      --card-bg: rgba(255, 255, 255, 0.04);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text-main: #F3F4F6;
+      --text-muted: #9CA3AF;
+      --gradient-brand: linear-gradient(135deg, #6366F1 0%, #A855F7 50%, #EC4899 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding: 40px 20px;
+    }
+
+    .deck-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+
+    /* Standard 16:9 Presentation Slide Canvas */
+    .slide-card {
+      background: radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+                  radial-gradient(circle at 90% 80%, rgba(168, 85, 247, 0.12) 0%, transparent 40%),
+                  #111827;
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 48px 56px;
+      min-height: 630px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+      page-break-after: always;
+    }
+
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      padding-bottom: 16px;
+    }
+
+    .slide-number {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--secondary);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .slide-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: -0.5px;
+    }
+
+    .event-badge {
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 6px 14px;
+      border-radius: 100px;
+      color: #D1D5DB;
+      text-align: right;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    .content-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 24px;
+      backdrop-filter: blur(10px);
+    }
+
+    .content-card.highlight {
+      border-color: rgba(99, 102, 241, 0.4);
+      background: linear-gradient(180deg, rgba(99, 102, 241, 0.12) 0%, rgba(99, 102, 241, 0.02) 100%);
+    }
+
+    .content-card.alert {
+      border-color: rgba(244, 63, 94, 0.4);
+      background: linear-gradient(180deg, rgba(244, 63, 94, 0.12) 0%, rgba(244, 63, 94, 0.02) 100%);
+    }
+
+    h3 {
+      font-size: 18px;
+      color: #FFFFFF;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    p, li {
+      color: #D1D5DB;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    ul {
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-number {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 36px;
+      font-weight: 800;
+      background: var(--gradient-brand);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Comparison Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.03);
+      color: #9CA3AF;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+    }
+
+    tr.sigas-row {
+      background: rgba(99, 102, 241, 0.12);
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+
+    /* Presenter Notes & Footer */
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .shortlink-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(6, 182, 212, 0.15);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      color: #67E8F9;
+      padding: 4px 12px;
+      border-radius: 100px;
+      font-weight: 600;
+      font-size: 12px;
+      text-decoration: none;
+    }
+
+    /* Print Styles for PDF Generation */
+    @media print {
+      body {
+        padding: 0;
+        background: transparent;
+      }
+      .slide-card {
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        width: 100vw;
+        height: 100vh;
+        margin: 0;
+        page-break-after: always;
+      }
+      .no-print {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Print Helper Banner -->
+  <div class="no-print" style="max-width: 1120px; margin: 0 auto 24px auto; background: rgba(99, 102, 241, 0.2); border: 1px solid var(--primary-light); padding: 14px 20px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <strong style="color: #FFFFFF;">APICTA 2026 Presentation Ready</strong>
+      <p style="font-size: 13px; color: #D1D5DB;">Press <kbd style="background: #1F2937; padding: 2px 6px; border-radius: 4px; border: 1px solid #374151;">Ctrl + P</kbd> and choose <strong>"Save as PDF"</strong> (Landscape, Background Graphics: ON) to create your compliant PDF submission.</p>
+    </div>
+    <button onclick="window.print()" style="background: var(--gradient-brand); color: white; border: none; padding: 10px 22px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px;">Export to PDF</button>
+  </div>
+
+  <div class="deck-container">
+
+    <!-- ==================== SLIDE 01: TITLE ==================== -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <div>
+          <div class="slide-number">Slide 01 / 13 &bull; Innovation Name</div>
+          <div class="slide-title">SIGAS</div>
+        </div>
+        <div class="event-badge">
+          developerday.id 2026<br>
+          <span style="color: var(--primary-light);">Road to APICTA 2026</span>
+        </div>
+      </div>
+      <div class="slide-body" style="text-align: center; align-items: center; justify-content: center;">
+        <div style="background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.3); padding: 8px 18px; border-radius: 100px; font-size: 13px; color: #A5B4FC; font-weight: 600; margin-bottom: 12px;">
+          Smart IoT Gas Autonomous Safety & Multi-Unit Protection
+        </div>
+        <h1 style="font-family: 'Space Grotesk', sans-serif; font-size: 44px; font-weight: 800; max-width: 900px; line-height: 1.2; margin-bottom: 16px;">
+          Autonomous Non-Invasive Fire Prevention for Culinary MSME Clusters
+        </h1>
+        <p style="font-size: 16px; color: #9CA3AF; max-width: 700px; margin-bottom: 28px;">
+          Empowering traditional food stalls with mechanical edge cut-off, offline RTC scheduling, and centralized cloud supervision without pipe alterations.
+        </p>
+        <div style="display: flex; gap: 16px; align-items: center;">
+          <a href="https://s.id/sigas-demo" target="_blank" class="shortlink-pill" style="font-size: 14px; padding: 8px 18px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
+            Watch Video Demo: s.id/sigas-demo
+          </a>
+          <span style="font-size: 13px; color: var(--text-muted);">&bull; SMK Team Indonesia &bull; TRL 6 Prototype</span>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>APICTA Category: Tertiary / School Applied Technology & IoT</span>
+        <span>Confidential &copy; 2026 SIGAS Project</span>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 02: PROBLEM STATEMENT ==================== -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <div>
+          <div class="slide-number">Slide 02 / 13</div>
+          <div class="slide-title">Problem Statement</div>
+        </div>
+        <div class="event-badge">Road to APICTA 2026</div>
+      </div>
+      <div class="slide-body" style="font-size: 15px; line-height: 1.65; display: flex; flex-direction: column; gap: 14px; max-width: 960px;">
+        <p>
+          In today's food industry, micro-culinary businesses (UMKM Kuliner) rely heavily on 3 kg LPG cylinders for 12 to 16 continuous hours daily in cramped kitchen kiosks. But unfortunately, safety protocols in traditional food centers are rarely adequate to prevent catastrophic gas leaks.
+        </p>
+        <p>
+          Gas leaks and fires pose severe threats to grassroots vendors. In our field interviews in Purwokerto Selatan, 100% of respondents experienced gas smells, loose seals, or damaged hoses—risking up to IDR 19M (~$1,200 USD) in asset loss per kiosk, excluding damage to neighboring stalls.
+        </p>
+        <p>
+          What's more concerning is that vendors routinely leave regulators clamped after closing hours. When stalls shut down for the night, operators turn off the stove knobs but leave regulators pressurized. If a micro-crack develops overnight, flammable gas silently accumulates inside the locked kiosk.
+        </p>
+        <p>
+          On the other hand, conventional gas and smoke detectors fail to address the core danger. They merely emit a high-pitched buzzing alarm to an empty room, leaving the gas flowing continuously until a single spark ignites an uncontrollable fire.
+        </p>
+      </div>
+      <div class="slide-footer">
+        <span>Survey reference: Purwokerto Selatan Culinary Vendors (2026)</span>
+        <span>Goal: Prevent catastrophic off-hours kitchen fires</span>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 03: TARGET USER & MARKET ==================== -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <div>
+          <div class="slide-number">Slide 03 / 13</div>
+          <div class="slide-title">Target User & Market</div>
+        </div>
+        <div class="event-badge">Road to APICTA 2026</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="content-card">
+            <h3 style="font-size: 16px; margin-bottom: 8px;">1. Individual Users (Culinary MSMEs)</h3>
+            <ul style="font-size: 13px;">
+              <li><strong>Segments:</strong> Street food vendors, warung makan, noodle kiosks, night market food stalls.</li>
+              <li><strong>Needs:</strong> Affordable fire protection, zero pipe alteration, automatic valve cut-off during unattended night hours.</li>
+            </ul>
+            <h3 style="font-size: 16px; margin-top: 16px; margin-bottom: 8px;">2. SMEs & Culinary Hubs</h3>
+            <ul style="font-size: 13px;">
+              <li><strong>Segments:</strong> Food court managers, culinary centers (sentra UMKM), cloud kitchens, vocational school canteens.</li>
+              <li><strong>Needs:</strong> Centralized digital safety supervision across 10–50 rented stalls, compliance enforcement, and fire liability prevention.</li>
+            </ul>
+          </div>
+          <div class="content-card highlight">
+            <h3 style="font-size: 16px; margin-bottom: 8px;">3. Geographic Focus</h3>
+            <ul style="font-size: 13px; margin-bottom: 16px;">
+              <li><strong>Primary:</strong> Indonesia (over 4.5 million culinary MSMEs relying on subsidized 3 kg LPG cylinders).</li>
+              <li><strong>Expansion Potential:</strong> Southeast Asia (similar dense street-food culture and identical gas cylinder safety challenges).</li>
+            </ul>
+            <h3 style="font-size: 16px; margin-bottom: 8px;">4. Demographics</h3>
+            <ul style="font-size: 13px;">
+              <li><strong>Age:</strong> 20–55 years old.</li>
+              <li><strong>Profile:</strong> Food stall owners, cook assistants, and commercial food court administrators managing shared utility spaces.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>B2B Cluster Delivery Model &bull; Centralized Management Hub</span>
+        <span>Scalable across ASEAN traditional culinary spaces</span>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 04: PROPOSED SOLUTION ==================== -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <div>
+          <div class="slide-number">Slide 04 / 13</div>
+          <div class="slide-title">Proposed Solution</div>
+        </div>
+        <div class="event-badge">Road to APICTA 2026</div>
+      </div>
+      <div class="slide-body" style="font-size: 16px; line-height: 1.8; max-width: 980px;">
+        <p style="margin-bottom: 24px;">
+          To address the severe fire hazards and unattended gas leaks in culinary MSMEs, our proposed solution is to develop <strong>SIGAS (Smart IoT Gas Autonomous Safety)</strong>—a non-invasive, edge-autonomous robotic cut-off actuator paired with a centralized multi-unit mobile monitoring application that physically shuts off LPG regulators before fires can ignite, without requiring gas pipe modifications or technical expertise.
+        </p>
+        <p style="font-weight: 600; color: #FFFFFF; margin-bottom: 12px;">
+          End goal, empower vendors and food center managers to:
+        </p>
+        <ul style="font-size: 15px; display: flex; flex-direction: column; gap: 12px; padding-left: 24px;">
+          <li><strong>Take proactive control</strong> of their gas safety through automated daily off-hours regulator cut-offs.</li>
+          <li><strong>Achieve immediate mechanical shut-off</strong> within 15 seconds of gas detection, even during complete power or internet outages.</li>
+          <li><strong>Centrally supervise multi-kiosk gas safety</strong> and operational compliance in real time through an intuitive mobile dashboard.</li>
+        </ul>
+      </div>
+      <div class="slide-footer">
+        <span>Hardware + Edge Firmware + Cloud Mobile Ecosystem</span>
+        <span>Patent-pending non-invasive plug-on design</span>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 05: KEY FEATURES & TECH STACK ==================== -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <div>
+          <div class="slide-number">Slide 05 / 13</div>
+          <div class="slide-title">Key Features & Tech Stack</div>
+        </div>
+        <div class="event-badge">Road to APICTA 2026</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="gap: 48px; align-items: start;">
+          <!-- Left Column: Key Features -->
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <div style="display: flex; gap: 10px; align-items: flex-start;">
+              <span style="color: var(--secondary); font-size: 16px; line-height: 1.2;">&bull;</span>
+              <div>
+                <strong style="color: #FFFFFF; font-size: 15px; display: block; margin-bottom: 2px;">Non-Invasive Mechanical Valve Cut-Off</strong>
+                <p style="font-size: 13px; color: #D1D5DB; line-height: 1.4;">
+                  High-torque robotic servo shuts off regulators in under 15s without pipe cutting.
+                </p>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; align-items: flex-start;">
+              <span style="color: var(--secondary); font-size: 16px; line-height: 1.2;">&bull;</span>
+              <div>
+                <strong style="color: #FFFFFF; font-size: 15px; display: block; margin-bottom: 2px;">Edge-Autonomous Decision Engine</strong>
+                <p style="font-size: 13px; color: #D1D5DB; line-height: 1.4;">
+                  ESP32 processes moving-average gas filtering and triggers local cut-offs offline.
+                </p>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; align-items: flex-start;">
+              <span style="color: var(--secondary); font-size: 16px; line-height: 1.2;">&bull;</span>
+              <div>
+                <strong style="color: #FFFFFF; font-size: 15px; display: block; margin-bottom: 2px;">Offline RTC Shift Scheduling</strong>
+                <p style="font-size: 13px; color: #D1D5DB; line-height: 1.4;">
+                  DS3231 clock auto-locks gas during off-hours directly from local flash memory.
+                </p>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; align-items: flex-start;">
+              <span style="color: var(--secondary); font-size: 16px; line-height: 1.2;">&bull;</span>
+              <div>
+                <strong style="color: #FFFFFF; font-size: 15px; display: block; margin-bottom: 2px;">Multi-Unit Cluster Telemetry</strong>
+                <p style="font-size: 13px; color: #D1D5DB; line-height: 1.4;">
+                  Centralized Android app displays live 270° radial gas metrics and incident audit logs.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Tech Stack Breakdown -->
+          <div style="display: flex; flex-direction: column; gap: 24px;">
+            <div>
+              <h4 style="color: #FFFFFF; font-size: 15px; font-weight: 700; margin-bottom: 8px;">Frontend (Mobile App)</h4>
+              <ul style="font-size: 13.5px; color: #D1D5DB; display: flex; flex-direction: column; gap: 4px; padding-left: 20px;">
+                <li>Flutter 3 & Dart</li>
+                <li>Provider (State Management)</li>
+                <li>Custom 270° Radial Painter & QR Camera Scanner</li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 style="color: #FFFFFF; font-size: 15px; font-weight: 700; margin-bottom: 8px;">Backend & Cloud</h4>
+              <ul style="font-size: 13.5px; color: #D1D5DB; display: flex; flex-direction: column; gap: 4px; padding-left: 20px;">
+                <li>Firebase Realtime Database</li>
+                <li>Firebase Cloud Messaging (FCM Push Alerts)</li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 style="color: #FFFFFF; font-size: 15px; font-weight: 700; margin-bottom: 8px;">IoT Hardware & Actuation</h4>
+              <ul style="font-size: 13.5px; color: #D1D5DB; display: flex; flex-direction: column; gap: 4px; padding-left: 20px;">
+                <li>ESP32 DevKit V1 (240MHz Dual-Core)</li>
+                <li>Calibrated MQ-6 LPG Sensor + Moving Average Filter</li>
+                <li>TD8120MG 20 kg&bull;cm Metal-Gear Servo & DS3231 RTC</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Hardware + Firmware + Mobile Integration</span>
+        <span>Dual-core edge processing with sub-second Firebase stream</span>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 06: SCREENSHOTS & DEMO ==================== -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <div>
+          <div class="slide-number">Slide 06 / 13</div>
+          <div class="slide-title">Screenshots or Product Demo</div>
+        </div>
+        <div class="event-badge">Road to APICTA 2026</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="align-items: center; gap: 36px;">
+          <div class="content-card" style="padding: 32px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 18px;">
+            <h3 style="font-size: 24px; color: #FFFFFF; font-weight: 700; margin-bottom: 16px;">SIGAS Kitchen Safety Apps</h3>
+            <p style="font-size: 15px; color: #D1D5DB; line-height: 1.8;">
+              This integrated IoT ecosystem is designed to help micro-culinary vendors and food center managers protect their physical assets and lives with ease. It combines a non-invasive robotic servo actuator that clamps onto existing LPG regulators with a sleek mobile dashboard featuring 270° radial gas monitoring, automated operational shift scheduling, and confirmed remote valve override controls. Whether you are a solo warung owner or managing a bustling 30-stall food court, SIGAS empowers you to maintain complete kitchen fire safety—without requiring any plumbing modifications or technical expertise.
+            </p>
+            <div style="margin-top: 20px;">
+              <a href="https://s.id/sigas-demo" target="_blank" class="shortlink-pill" style="font-size: 13px; padding: 6px 16px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
+                Watch Video Walkthrough: s.id/sigas-demo
+              </a>
+            </div>
+          </div>
+          <div class="grid-2" style="gap: 16px;">
+            <div class="content-card" style="text-align: center; padding: 16px;">
+              <div style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 10px; height: 180px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; color: #6EE7B7; font-size: 12px; line-height: 1.4;">
+                <strong>[ SS-1: Dashboard ]</strong><br>Normal (35 PPM)<br>Green Radial Gauge
+              </div>
+              <span style="font-size: 12px; font-weight: 600; color: #FFFFFF;">Live Gas Telemetry</span>
+            </div>
+            <div class="content-card" style="text-align: center; padding: 16px;">
+              <div style="background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.3); border-radius: 10px; height: 180px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; color: #FDA4AF; font-size: 12px; line-height: 1.4;">
+                <strong>[ SS-2: Alert ]</strong><br>1,479 PPM Spike<br>Auto Cut-Off Banner
+              </div>
+              <span style="font-size: 12px; font-weight: 600; color: #FFFFFF;">Emergency Auto-Cut</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Production screenshots captured directly from active Flutter build</span>
+        <span>Hardware demo video hosted on Google Drive / YouTube via s.id</span>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 07: COMPETITIVE ADVANTAGE ==================== -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <div>
+          <div class="slide-number">Slide 07 / 13</div>
+          <div class="slide-title">Competitive Advantage</div>
+        </div>
+        <div class="event-badge">Road to APICTA 2026</div>
+      </div>
+      <div class="slide-body" style="font-size: 15.5px; line-height: 1.6; display: flex; flex-direction: column; gap: 20px; max-width: 960px;">
+        <p>
+          <strong style="color: #FFFFFF;">1. Non-Invasive Plug-On Design,</strong> Clamps directly onto standard LPG regulators without cutting gas hoses, preserving safety certifications with instant manual hand release.
+        </p>
+        <p>
+          <strong style="color: #FFFFFF;">2. Edge-Autonomous Safety,</strong> Built-in ESP32 and RTC clock execute physical shut-offs in under 15 seconds—even during complete power or internet blackouts.
+        </p>
+        <p>
+          <strong style="color: #FFFFFF;">3. Multi-Unit Cluster Supervision,</strong> Food court managers can monitor and protect 10–50 kitchen stalls simultaneously from a single centralized mobile dashboard.
+        </p>
+        <p>
+          <strong style="color: #FFFFFF;">4. Affordable Protection,</strong> Delivers automated robotic valve cut-off at IDR 850K (~$55 USD)—less than one-tenth the cost of expensive industrial systems.
+        </p>
+      </div>
+      <div class="slide-footer">
+        <span>Non-invasive mechanical design &bull; Edge-first fail-safe architecture</span>
+        <span>Preserves official gas appliance certifications</span>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 08: STATUS & DEV PLAN ==================== -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <div>
+          <div class="slide-number">Slide 08 / 13</div>
+          <div class="slide-title">Current Status & Development Plan</div>
+        </div>
+        <div class="event-badge">Road to APICTA 2026</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="gap: 48px; align-items: start;">
+          <!-- Left: Current Status -->
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <h3 style="font-size: 18px; color: var(--secondary); font-weight: 700; margin-bottom: 4px;">
+              Current Status (TRL 6 Prototype)
+            </h3>
+            <ul style="font-size: 14.5px; line-height: 1.6; display: flex; flex-direction: column; gap: 10px; padding-left: 20px;">
+              <li><strong>Working Prototype:</strong> ESP32, MQ-6 sensor, and 20kg servo mounted on 3D plug-on casing.</li>
+              <li><strong>Smart Firmware:</strong> 10Hz moving average filter, RTC scheduling, and NVS flash memory.</li>
+              <li><strong>Mobile App:</strong> Flutter 3 dashboard with real-time Firebase syncing and QR pairing.</li>
+              <li><strong>Field Validated:</strong> Surveyed and verified with 3 culinary MSMEs in Purwokerto.</li>
+            </ul>
+          </div>
+
+          <!-- Right: Development Plan & Deliverables -->
+          <div style="display: flex; flex-direction: column; gap: 20px;">
+            <div>
+              <h3 style="font-size: 18px; color: var(--primary-light); font-weight: 700; margin-bottom: 8px;">
+                Testing & Pilot Plan (4–8 Weeks)
+              </h3>
+              <ul style="font-size: 14.5px; line-height: 1.6; display: flex; flex-direction: column; gap: 8px; padding-left: 20px;">
+                <li>500-cycle mechanical endurance test on brass regulator levers</li>
+                <li>Deploy 5 pilot units across vocational school canteens</li>
+                <li>Transition 3D casing to flame-retardant injection-molded ABS/PC</li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 style="color: #FFFFFF; font-size: 15px; font-weight: 700; margin-bottom: 6px;">Deliverables:</h4>
+              <ul style="font-size: 13.5px; color: #D1D5DB; display: flex; flex-direction: column; gap: 4px; padding-left: 20px;">
+                <li>Mechanical endurance & torque calibration logs</li>
+                <li>Beta feedback summary from canteen vendors</li>
+                <li>Safety audit & certification checklist</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Verified hardware & software integration</span>
+        <span>Path from bench prototype to pilot deployment</span>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 09: BUSINESS MODEL ==================== -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <div>
+          <div class="slide-number">Slide 09 / 13</div>
+          <div class="slide-title">Business Model & Unit Economics</div>
+        </div>
+        <div class="event-badge">Road to APICTA 2026</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="content-card highlight">
+            <h3>Direct Unit BOM (HPP)</h3>
+            <div class="stat-number">IDR 549K</div>
+            <div class="stat-label">~$35.50 USD per Hardware Unit</div>
+            <ul style="margin-top: 10px; font-size: 12px;">
+              <li>ESP32 + MQ-6: IDR 102,000</li>
+              <li>20kg Servo + RTC: IDR 205,000</li>
+              <li>3D Mount + Adapter + Buzzer: IDR 238,780</li>
+              <li>Consumables & testing: IDR 4,000</li>
+            </ul>
+          </div>
+          <div class="content-card">
+            <h3>Pricing & Margin</h3>
+            <div class="stat-number">35.3%</div>
+            <div class="stat-label">Contribution Margin per Unit</div>
+            <ul style="margin-top: 10px; font-size: 12px;">
+              <li><strong>Simulated MSRP:</strong> IDR 850,000 (~$55 USD)</li>
+              <li><strong>Gross Profit:</strong> IDR 300,220 / unit</li>
+              <li><strong>Break-Even Point (BEP):</strong> Only <strong>2 units</strong> required to recoup initial assembly tooling (IDR 458,500).</li>
+            </ul>
+          </div>
+          <div class="content-card">
+            <h3>Revenue Streams</h3>
+            <div style="font-size: 18px; font-weight: 700; color: #FFFFFF; margin-bottom: 6px;">B2B Cluster Sales</div>
+            <ul style="font-size: 12px;">
+              <li><strong>Hardware Sales:</strong> Direct cluster contracts with food court management (10–30 units per contract).</li>
+              <li><strong>SaaS Subscription:</strong> IDR 25K / stall / month for centralized food court dashboard & SMS emergency dispatch.</li>
+              <li><strong>Maintenance & Parts:</strong> Annual sensor recalibration & modular adapter replacements.</li>
+            </ul>
+          </div>
+        </div>
+        <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2); padding: 12px 20px; border-radius: 10px; font-size: 13px; color: #A7F3D0; text-align: center;">
+          <strong>Compelling Customer ROI:</strong> At IDR 850,000, SIGAS represents <strong>less than 6.8%</strong> of the IDR 12.5M average kiosk asset value it safeguards against total destruction.
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Transparent BOM & Pricing Model</span>
+        <span>Low barrier to entry for micro-enterprise safety</span>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 10: IMPACT PLAN ==================== -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <div>
+          <div class="slide-number">Slide 10 / 13</div>
+          <div class="slide-title">Impact Plan</div>
+        </div>
+        <div class="event-badge">Road to APICTA 2026</div>
+      </div>
+      <div class="slide-body" style="display: flex; flex-direction: column; gap: 20px; max-width: 980px;">
+        <h3 style="font-size: 20px; color: var(--secondary); font-weight: 700;">
+          Improve Culinary MSME Fire Safety & Asset Resilience
+        </h3>
+        <p style="font-size: 16px; line-height: 1.7;">
+          <strong>Goal:</strong> Protect vulnerable food micro-entrepreneurs from catastrophic fire disasters by automating mechanical regulator cut-offs and establishing centralized safety monitoring.
+        </p>
+        <div class="content-card highlight" style="padding: 24px;">
+          <strong style="color: #FFFFFF; font-size: 15px; margin-bottom: 12px; display: block;">Target Impact:</strong>
+          <ul style="font-size: 14px; display: flex; flex-direction: column; gap: 10px; padding-left: 20px;">
+            <li><strong>0% unattended off-hours kitchen fires</strong> across all deployed food court clusters and canteens.</li>
+            <li><strong>100% mechanical shut-off reliability</strong> within 15 seconds during gas leak incidents without user intervention.</li>
+            <li><strong>Protect over IDR 12.5M (~$800 USD)</strong> in vulnerable vendor cooking assets and carts per protected stall.</li>
+            <li><strong>Prevent catastrophic fire contagion</strong> from spreading across densely packed commercial market kiosks.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Real impact on micro-vendor sustainability</span>
+        <span>National vocational excellence showcase</span>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 11: ROADMAP & FUTURE ==================== -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <div>
+          <div class="slide-number">Slide 11 / 13</div>
+          <div class="slide-title">Roadmap & Future Direction</div>
+        </div>
+        <div class="event-badge">Road to APICTA 2026</div>
+      </div>
+      <div class="slide-body">
+        <div style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px;">
+          Here’s the development and scalability roadmap for our culinary safety platform:
+        </div>
+        <div class="grid-5">
+          <div class="content-card" style="padding: 18px 16px;">
+            <div style="color: var(--secondary); font-weight: 700; font-size: 12px; margin-bottom: 6px;">0–6 MONTHS</div>
+            <strong style="color: #FFFFFF; font-size: 14px; display: block; margin-bottom: 8px;">Pilot & Validation</strong>
+            <p style="font-size: 12.5px; color: #D1D5DB; line-height: 1.5;">
+              <strong>Goal:</strong> Validate 500-cycle valve wear test, deploy 10 pilot units in Purwokerto canteens, and file national safety patents.
+            </p>
+          </div>
+          <div class="content-card highlight" style="padding: 18px 16px;">
+            <div style="color: var(--primary-light); font-weight: 700; font-size: 12px; margin-bottom: 6px;">6–12 MONTHS</div>
+            <strong style="color: #FFFFFF; font-size: 14px; display: block; margin-bottom: 8px;">Cluster Rollout</strong>
+            <p style="font-size: 12.5px; color: #D1D5DB; line-height: 1.5;">
+              <strong>Goal:</strong> Launch B2B web management portal, partner with local MSME agencies, and produce flame-retardant injection-molded casings.
+            </p>
+          </div>
+          <div class="content-card" style="padding: 18px 16px;">
+            <div style="color: #A855F7; font-weight: 700; font-size: 12px; margin-bottom: 6px;">12–18 MONTHS</div>
+            <strong style="color: #FFFFFF; font-size: 14px; display: block; margin-bottom: 8px;">B2B Scaling</strong>
+            <p style="font-size: 12.5px; color: #D1D5DB; line-height: 1.5;">
+              <strong>Goal:</strong> Scale user base through B2B institutional deals with municipal food courts and integrate NB-IoT for off-grid stalls.
+            </p>
+          </div>
+          <div class="content-card highlight" style="padding: 18px 16px;">
+            <div style="color: var(--warning); font-weight: 700; font-size: 12px; margin-bottom: 6px;">18–24 MONTHS</div>
+            <strong style="color: #FFFFFF; font-size: 14px; display: block; margin-bottom: 8px;">Regional Trust</strong>
+            <p style="font-size: 12.5px; color: #D1D5DB; line-height: 1.5;">
+              <strong>Goal:</strong> Build trust across 5 major culinary metro hubs in Java, grow recurring SaaS revenue, and create a certified safety ecosystem.
+            </p>
+          </div>
+          <div class="content-card" style="padding: 18px 16px;">
+            <div style="color: var(--accent); font-weight: 700; font-size: 12px; margin-bottom: 6px;">2+ YEARS</div>
+            <strong style="color: #FFFFFF; font-size: 14px; display: block; margin-bottom: 8px;">ASEAN Expansion</strong>
+            <p style="font-size: 12.5px; color: #D1D5DB; line-height: 1.5;">
+              <strong>Goal:</strong> Adapt modular mounts for Vietnam, Thailand, and Philippines, becoming the leading culinary IoT safety platform in Southeast Asia.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Strategic 2-Year Growth Horizon</span>
+        <span>From Central Java pilot to ASEAN street market reach</span>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 12: TEAM PROFILE ==================== -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <div>
+          <div class="slide-number">Slide 12 / 13</div>
+          <div class="slide-title">Team Profile & Contact</div>
+        </div>
+        <div class="event-badge">Road to APICTA 2026</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-4">
+          <div class="content-card" style="text-align: center;">
+            <div style="width: 70px; height: 70px; border-radius: 50%; background: rgba(99, 102, 241, 0.2); border: 2px solid var(--primary-light); margin: 0 auto 12px auto; display: flex; align-items: center; justify-content: center; font-size: 24px;">👨‍💻</div>
+            <strong style="color: #FFFFFF; font-size: 14px;">[Team Leader]</strong>
+            <p style="font-size: 12px; color: var(--secondary); margin-top: 2px;">Embedded IoT Engineer</p>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top: 8px;">ESP32 Firmware, Moving Average Algorithm, DS3231 RTC & Hardware Safety.</p>
+          </div>
+          <div class="content-card" style="text-align: center;">
+            <div style="width: 70px; height: 70px; border-radius: 50%; background: rgba(6, 182, 212, 0.2); border: 2px solid var(--secondary); margin: 0 auto 12px auto; display: flex; align-items: center; justify-content: center; font-size: 24px;">📱</div>
+            <strong style="color: #FFFFFF; font-size: 14px;">[Member 2]</strong>
+            <p style="font-size: 12px; color: var(--secondary); margin-top: 2px;">Mobile Software Developer</p>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top: 8px;">Flutter 3 Android App, Firebase Realtime Database & QR Pairing.</p>
+          </div>
+          <div class="content-card" style="text-align: center;">
+            <div style="width: 70px; height: 70px; border-radius: 50%; background: rgba(236, 72, 153, 0.2); border: 2px solid #F472B6; margin: 0 auto 12px auto; display: flex; align-items: center; justify-content: center; font-size: 24px;">⚙️</div>
+            <strong style="color: #FFFFFF; font-size: 14px;">[Member 3]</strong>
+            <p style="font-size: 12px; color: var(--secondary); margin-top: 2px;">Mechanical & CAD Designer</p>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top: 8px;">Non-invasive 3D Regulator Mount, Field MSME Survey & Cost Modeling.</p>
+          </div>
+          <div class="content-card" style="text-align: center;">
+            <div style="width: 70px; height: 70px; border-radius: 50%; background: rgba(16, 185, 129, 0.2); border: 2px solid var(--success); margin: 0 auto 12px auto; display: flex; align-items: center; justify-content: center; font-size: 24px;">🎓</div>
+            <strong style="color: #FFFFFF; font-size: 14px;">[Supervisor Name]</strong>
+            <p style="font-size: 12px; color: var(--secondary); margin-top: 2px;">Faculty Mentor / Advisor</p>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top: 8px;">Vocational Education Department, Applied Engineering Guidance.</p>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: center; gap: 24px; font-size: 13px; color: #D1D5DB; margin-top: 10px;">
+          <span>📧 <strong>project.sigas@gmail.com</strong></span>
+          <span>📞 <strong>+62 8XX-XXXX-XXXX</strong></span>
+          <span>📍 <strong>Purwokerto, Central Java, Indonesia</strong></span>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>SMK Vocational High School Innovation Team &bull; Indonesia</span>
+        <span>Repository: github.com/Hanif-127/sigas-iot</span>
+      </div>
+    </div>
+
+    <!-- ==================== SLIDE 13: REFERENCES ==================== -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <div>
+          <div class="slide-number">Slide 13 / 13</div>
+          <div class="slide-title">References & Technical Literature</div>
+        </div>
+        <div class="event-badge">Road to APICTA 2026</div>
+      </div>
+      <div class="slide-body">
+        <div class="content-card" style="font-size: 12px; line-height: 1.8;">
+          <ul style="gap: 6px;">
+            <li>Amran, A.C., Khairuhisham, K.H.S., Basar, M.F. et al. (2025) <em>‘A Smart IoT Framework for Continuous Monitoring and Proactive Prevention of LPG Gas Leaks in Domestic Environments’</em>, IEEE Xplore. DOI: 10.1109/icsgrc65918.2025.11159687.</li>
+            <li>Kementerian Energi dan Sumber Daya Mineral Republik Indonesia (2020) <em>‘Hindari Kecelakaan Saat Memasak, Jangan Lupa Periksa Selang dan Regulator LPG’</em>, Ditjen Migas ESDM.</li>
+            <li>Mahesh, N., Pradeep, N., Srinithi, K. et al. (2025) <em>‘Smart Gas Leakage Detector with Auto Cut-Off Regulator using IoT’</em>, IEEE ICSCPS. DOI: 10.1109/icscds65426.2025.11166850.</li>
+            <li>National Institute for Occupational Safety and Health (NIOSH) (2019) <em>‘L.P.G.’</em>, NIOSH Pocket Guide to Chemical Hazards. CDC.gov.</li>
+            <li>Occupational Safety and Health Administration (OSHA) (2021) <em>‘Liquefied Petroleum Gas (L.P.G.)’</em>, Occupational Chemical Database.</li>
+            <li>Shaputra, A., Andriani, T., Jaya, A. et al. (2023) <em>‘Rancang bangun alat pendeteksi kebocoran gas LPG berbasis Internet of Things (IoT) dengan penutup katup otomatis menggunakan motor servo’</em>, ALTRON, 2(2).</li>
+            <li>Valencia, V., Purnama, L.P., Tjong, C. et al. (2022) <em>‘Rancang bangun alat pendeteksi kebocoran gas LPG berbasis Internet of Things dengan katup regulator otomatis’</em>, Techne, 21(2).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Standards-compliant citations (Harvard Style)</span>
+        <span>Thank you &bull; Ready for Q&A Session</span>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
