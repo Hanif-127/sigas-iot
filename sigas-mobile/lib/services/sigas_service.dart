@@ -543,8 +543,7 @@ class SigasService extends ChangeNotifier {
 
   void _listenToCurrentUnitTelemetry() {
     _telemetrySubscription?.cancel();
-    // Mode Tamu / Demo: Tetap terisolasi secara lokal agar tidak bentrok dengan alat fisik riil
-    if (_firebaseDb == null || _isGuestMode) return;
+    if (_firebaseDb == null) return;
 
     final unitId = currentUnit.id;
     final ref = _firebaseDb!.ref('devices/$unitId/telemetry');
@@ -627,7 +626,7 @@ class SigasService extends ChangeNotifier {
     _tickerTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       // Hanya jalankan simulasi drift di Mode Tamu / Demo!
       // Jangan membuat data sensor palsu/halu pada akun riil pengguna atau alat fisik!
-      if (!_isGuestMode || _units.isEmpty) return;
+      if (!_isGuestMode || _isFirebaseLive || _units.isEmpty) return;
 
       final unit = currentUnit;
       if (_naturalDriftEnabled && unit.safetyState == SystemSafetyState.normal) {
@@ -718,8 +717,8 @@ class SigasService extends ChangeNotifier {
       );
     }
 
-    // Sinkronisasi Perintah Nyata ke Firebase Realtime Database (Hanya akun asli, jangan ganggu alat fisik di mode demo)
-    if (_firebaseDb != null && !_isGuestMode) {
+    // Sinkronisasi Perintah Nyata ke Firebase Realtime Database
+    if (_firebaseDb != null) {
       final actionStr = (newStatus == ValveStatus.closed) ? 'CLOSE_MANUAL' : 'OPEN_MANUAL';
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'valve_action': actionStr,
@@ -738,7 +737,7 @@ class SigasService extends ChangeNotifier {
     final unit = currentUnit;
     _units[_selectedUnitIndex] = unit.copyWith(isBuzzerMuted: true);
 
-    if (_firebaseDb != null && !_isGuestMode) {
+    if (_firebaseDb != null) {
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'buzzer_mute': true,
         'command_timestamp': ServerValue.timestamp,
@@ -764,7 +763,7 @@ class SigasService extends ChangeNotifier {
       lastUpdated: DateTime.now(),
     );
 
-    if (_firebaseDb != null && !_isGuestMode) {
+    if (_firebaseDb != null) {
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'valve_action': 'OPEN_RESTORE',
         'system_reset': true,
@@ -818,9 +817,9 @@ class SigasService extends ChangeNotifier {
         break;
 
       case 'danger_gas':
-        // Level 1: Auto-Cutoff Seketika (Simulasi 1.479 PPM untuk Demo APICTA)
+        // Level 1: Auto-Cutoff Seketika
         _units[_selectedUnitIndex] = unit.copyWith(
-          gasPpm: 1479.0,
+          gasPpm: 680.0,
           temperature: 34.0,
           safetyState: SystemSafetyState.emergency,
           valveStatus: ValveStatus.closed,
@@ -830,13 +829,13 @@ class SigasService extends ChangeNotifier {
         );
         showToast(
           'Darurat Kebocoran Gas',
-          'Gas pekat 1.479 PPM! Katup servo otomatis diputus (<0.4s) & alarm sirine aktif.',
+          'Gas pekat 680 PPM! Katup servo otomatis diputus (<0.4s) & alarm sirine aktif.',
           type: 'danger',
         );
         _addLog(
           IncidentType.danger,
           'DARURAT — Kebocoran Gas Kritis',
-          'Gas pekat 1.479 PPM terdeteksi! Servo otomatis memutar tuas ke posisi tutup & buzzer aktif.',
+          'Gas pekat 680 PPM terdeteksi! Servo otomatis memutar tuas ke posisi tutup & buzzer aktif.',
           'TERKUNCI TUTUP',
         );
         break;

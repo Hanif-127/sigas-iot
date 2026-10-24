@@ -44,20 +44,13 @@ class _SigasAppState extends State<SigasApp> {
     _authService = AuthService();
     _authService.addListener(_onAuthChanged);
     _isAuthenticated = _authService.isAuthenticated;
-    _sigasService.attachUser(
-      _authService.currentUser?.uid,
-      isGuest: _authService.isGuest,
-    );
   }
 
   void _onAuthChanged() {
-    _sigasService.attachUser(
-      _authService.currentUser?.uid,
-      isGuest: _authService.isGuest,
-    );
-    setState(() {
-      _isAuthenticated = _authService.isAuthenticated;
-    });
+    final newAuth = _authService.isAuthenticated;
+    if (newAuth != _isAuthenticated) {
+      setState(() => _isAuthenticated = newAuth);
+    }
   }
 
   @override

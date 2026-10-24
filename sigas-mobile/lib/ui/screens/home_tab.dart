@@ -40,7 +40,7 @@ class HomeTab extends StatelessWidget {
 
           const SizedBox(height: 14),
 
-          // 3. Circular Gas Gauge 270 Derajat
+          // 5. Circular Gas Gauge 270 Derajat
           CircularGasGauge(
             gasPpm: unit.gasPpm,
             isEmergency: isEmergency,
@@ -49,7 +49,7 @@ class HomeTab extends StatelessWidget {
 
           const SizedBox(height: 14),
 
-          // 4. Sensor Suhu & Kelembapan
+          // 6. Sensor Suhu & Kelembapan
           SensorMetricsRow(
             temperature: unit.temperature,
             humidity: unit.humidity,
@@ -58,7 +58,7 @@ class HomeTab extends StatelessWidget {
 
           const SizedBox(height: 14),
 
-          // 5. Kendali Katup Gas Manual
+          // 7. Kendali Katup Gas Manual
           ValveControlCard(
             valveStatus: unit.valveStatus,
             isEmergency: isEmergency,
@@ -74,14 +74,7 @@ class HomeTab extends StatelessWidget {
             closeTime: unit.closeTime,
           ),
 
-          // KHUSUS MODE TAMU: Panel Uji Coba Skenario Demo Interaktif ditaruh di paling bawah
-          // agar tangkapan layar (screenshot) dashboard utama tetap bersih & otentik
-          if (service.isGuestMode) ...[
-            const SizedBox(height: 16),
-            _buildDemoScenarioBar(context),
-          ],
-
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
         ],
       ),
     );
@@ -266,146 +259,6 @@ class HomeTab extends StatelessWidget {
   }
 
 
-
-  /// Panel Uji Coba Skenario Cepat (Khusus Mode Tamu / Demo Lomba)
-  Widget _buildDemoScenarioBar(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.primarySubtle.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(Icons.science_rounded, size: 14, color: Colors.white),
-              ),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'Mode Demo Interaktif (Akun Tamu)',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(100),
-                ),
-                child: const Text(
-                  'Pratinjau Juri',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryDark,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            child: Row(
-              children: [
-                _buildDemoChip(
-                  label: 'Normal (86 PPM)',
-                  icon: Icons.check_circle_outline_rounded,
-                  color: AppColors.accent,
-                  onTap: () => service.applyScenario('normal'),
-                ),
-                const SizedBox(width: 8),
-                _buildDemoChip(
-                  label: 'Rembesan (275 PPM)',
-                  icon: Icons.warning_amber_rounded,
-                  color: AppColors.warning,
-                  onTap: () => service.applyScenario('warning'),
-                ),
-                const SizedBox(width: 8),
-                _buildDemoChip(
-                  label: 'Bocor Kritis (1.479 PPM)',
-                  icon: Icons.local_fire_department_rounded,
-                  color: AppColors.danger,
-                  onTap: () => service.applyScenario('danger_gas'),
-                ),
-                const SizedBox(width: 8),
-                _buildDemoChip(
-                  label: 'Auto-Lock Jam Tutup',
-                  icon: Icons.lock_clock_rounded,
-                  color: Colors.blueGrey,
-                  onTap: () => service.applyScenario('schedule_lock'),
-                ),
-                const SizedBox(width: 8),
-                _buildDemoChip(
-                  label: 'Reset Aman',
-                  icon: Icons.refresh_rounded,
-                  color: AppColors.primary,
-                  onTap: () => service.resetSystemAfterEmergency(),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDemoChip({
-    required String label,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: color.withValues(alpha: 0.35)),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.08),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: color),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   /// Banner Status Dapur Dinamis (Normal / Darurat)
   Widget _buildStatusBanner(BuildContext context, KitchenUnit unit, bool isEmergency) {

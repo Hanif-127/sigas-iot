@@ -28,8 +28,6 @@ class SettingsTab extends StatelessWidget {
           // Kartu Profil Pengguna & Usaha Kuliner
           if (authService != null) ...[
             _buildUserProfileCard(context),
-            const SizedBox(height: 10),
-            _buildDemoModeSwitcherCard(context),
             const SizedBox(height: 12),
             _buildBusinessInfoCard(context),
             const SizedBox(height: 18),
@@ -661,109 +659,6 @@ class SettingsTab extends StatelessWidget {
                 ),
               ],
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDemoModeSwitcherCard(BuildContext context) {
-    final auth = authService!;
-    final isGuest = auth.isGuest;
-
-    if (isGuest) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: const Color(0xFFEFF6FF),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFBFDBFE)),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.bolt_rounded, color: AppColors.primary, size: 22),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Mode Demo Tamu Aktif ⚡',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Simulasi kebocoran di Beranda aktif tanpa butuh ESP32.',
-                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            TextButton(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                foregroundColor: AppColors.danger,
-              ),
-              onPressed: () => auth.signOut(),
-              child: const Text('Keluar Demo', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF0FDF4),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFBBF7D0)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFDCFCE7),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(Icons.science_rounded, color: Color(0xFF16A34A), size: 20),
-          ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Mode Demo APICTA (Tanpa Alat)',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'Ambil screenshot darurat tanpa nyalakan ESP32.',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF166534)),
-                ),
-              ],
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF16A34A),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () {
-              auth.signInAsGuest();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Beralih ke Mode Demo Tamu. Buka tab Beranda untuk mencoba simulasi!'),
-                  duration: Duration(seconds: 2),
-                ),
-              );
-            },
-            child: const Text('Buka Demo', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
