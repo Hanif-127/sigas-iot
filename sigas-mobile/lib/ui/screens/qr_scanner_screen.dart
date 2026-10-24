@@ -17,7 +17,7 @@ class QrScannerScreen extends StatefulWidget {
   State<QrScannerScreen> createState() => _QrScannerScreenState();
 }
 
-class _QrScannerScreenState extends State<QrScannerScreen> {
+class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingObserver {
   final MobileScannerController _controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
     facing: CameraFacing.back,
@@ -28,7 +28,31 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   bool _isTorchOn = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_controller.value.isInitialized) return;
+    switch (state) {
+      case AppLifecycleState.detached:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        return;
+      case AppLifecycleState.resumed:
+        _controller.start();
+        break;
+      case AppLifecycleState.inactive:
+        _controller.stop();
+        break;
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
   }
@@ -401,6 +425,40 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                   ),
                 ],
               ),
+
+              const SizedBox(height: 12),
+
+              // Chip Isi Cepat Unit Demo U-07
+              InkWell(
+                onTap: () {
+                  setDialogState(() {
+                    idController.text = 'U-07';
+                    pinController.text = '127127';
+                  });
+                },
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySubtle,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.science_rounded, size: 15, color: AppColors.primary),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Coba Unit Demo (ID: U-07 • PIN: 127127)',
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
+                        ),
+                      ),
+                      Icon(Icons.arrow_forward_ios_rounded, size: 11, color: AppColors.primary),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
           actions: [
@@ -492,6 +550,50 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             child: MobileScanner(
               controller: _controller,
               onDetect: _handleBarcode,
+              errorBuilder: (context, error, child) {
+                return Container(
+                  color: Colors.black,
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.videocam_off_rounded, color: Colors.amber, size: 38),
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          'Izin Kamera Belum Aktif',
+                          style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Kamera belum diizinkan atau sedang digunakan aplikasi lain. Anda bisa menyalakan izin kamera atau gunakan tombol Input Manual di bawah.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          onPressed: () => _controller.start(),
+                          icon: const Icon(Icons.refresh_rounded, size: 16),
+                          label: const Text('Coba Lagi / Mulai Kamera', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
 

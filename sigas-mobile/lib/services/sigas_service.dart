@@ -169,16 +169,17 @@ class SigasService extends ChangeNotifier {
                 iconKey: iconKey,
               ));
             } else {
+              final isDemoU07 = (id == 'U-07');
               loadedUnits.add(KitchenUnit(
                 id: id,
                 name: name,
                 category: cat,
-                gasPpm: 0.0,
-                temperature: 0.0,
-                humidity: 0.0,
+                gasPpm: isDemoU07 ? 82.0 : 0.0,
+                temperature: isDemoU07 ? 28.5 : 0.0,
+                humidity: isDemoU07 ? 62.0 : 0.0,
                 valveStatus: ValveStatus.open,
                 safetyState: SystemSafetyState.normal,
-                isConnected: false,
+                isConnected: isDemoU07 ? true : false,
                 lastUpdated: DateTime.now(),
                 pairingPin: pin,
                 iconKey: iconKey,
@@ -218,6 +219,67 @@ class SigasService extends ChangeNotifier {
     // Validasi format PIN
     if (cleanPin.length != 6) {
       return 'PIN keamanan harus 6 digit angka.';
+    }
+
+    // 0. KHUSUS UNIT DEMO U-07 (PIN: 127127)
+    // Berfungsi langsung di akun apa pun tanpa memerlukan perangkat keras ESP32 fisik
+    if (cleanId == 'U-07') {
+      if (cleanPin != '127127') {
+        return 'PIN Keamanan salah! PIN resmi untuk Unit Demo U-07 adalah: 127127';
+      }
+
+      final existingIndex = _units.indexWhere((u) => u.id == 'U-07');
+      final finalName = (customName != null && customName.trim().isNotEmpty)
+          ? customName.trim()
+          : 'Kompor Demo (U-07)';
+
+      final demoUnit = KitchenUnit(
+        id: 'U-07',
+        name: finalName,
+        category: 'Unit Demo • Dapur Simulasi',
+        gasPpm: 82.0,
+        temperature: 28.5,
+        humidity: 62.0,
+        valveStatus: ValveStatus.open,
+        safetyState: SystemSafetyState.normal,
+        pairingPin: '127127',
+        lastUpdated: DateTime.now(),
+        isConnected: true,
+        openTime: '06:00',
+        closeTime: '22:00',
+        iconKey: chosenIcon,
+        isBuzzerMuted: false,
+      );
+
+      if (existingIndex >= 0) {
+        _units[existingIndex] = demoUnit;
+        _selectedUnitIndex = existingIndex;
+      } else {
+        _units.add(demoUnit);
+        _selectedUnitIndex = _units.length - 1;
+      }
+
+      // Simpan ke Firebase Realtime Database jika sedang login akun pengguna
+      if (_firebaseDb != null && _activeUserId != null) {
+        try {
+          await _firebaseDb!.ref('users/$_activeUserId/devices/U-07').set({
+            'id': 'U-07',
+            'name': finalName,
+            'category': 'Unit Demo • Dapur Simulasi',
+            'pin': '127127',
+            'icon_key': chosenIcon,
+            'paired_at': DateTime.now().toIso8601String(),
+          });
+        } catch (_) {}
+      }
+
+      showToast(
+        'Perangkat Demo Terhubung! 🎉',
+        'Unit Demo U-07 berhasil dipasangkan. Anda dapat menguji kendali katup dan sensor langsung di aplikasi.',
+        type: 'success',
+      );
+      notifyListeners();
+      return null;
     }
 
     // 1. Cek Mode Tamu / Demo
@@ -546,6 +608,12 @@ class SigasService extends ChangeNotifier {
     if (_firebaseDb == null) return;
 
     final unitId = currentUnit.id;
+    if (unitId == 'U-07') {
+      _isFirebaseLive = false;
+      notifyListeners();
+      return;
+    }
+
     final ref = _firebaseDb!.ref('devices/$unitId/telemetry');
 
     _telemetrySubscription = ref.onValue.listen((event) {
@@ -624,11 +692,11 @@ class SigasService extends ChangeNotifier {
   /// Timer detak per 1 detik: simulasi fluktuasi sensor halus HANYA di mode tamu/demo
   void _startTelemetryTicker() {
     _tickerTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      // Hanya jalankan simulasi drift di Mode Tamu / Demo!
-      // Jangan membuat data sensor palsu/halu pada akun riil pengguna atau alat fisik!
-      if (!_isGuestMode || _isFirebaseLive || _units.isEmpty) return;
-
+      if (_units.isEmpty) return;
       final unit = currentUnit;
+      final isDemoUnit = _isGuestMode || unit.id == 'U-07';
+      if (!isDemoUnit || _isFirebaseLive) return;
+
       if (_naturalDriftEnabled && unit.safetyState == SystemSafetyState.normal) {
         final rand = Random();
         final gasNoise = (rand.nextDouble() - 0.5) * 3.0;
@@ -718,7 +786,7 @@ class SigasService extends ChangeNotifier {
     }
 
     // Sinkronisasi Perintah Nyata ke Firebase Realtime Database
-    if (_firebaseDb != null) {
+    if (_firebaseDb != null && unit.id != 'U-07') {
       final actionStr = (newStatus == ValveStatus.closed) ? 'CLOSE_MANUAL' : 'OPEN_MANUAL';
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'valve_action': actionStr,
@@ -737,7 +805,7 @@ class SigasService extends ChangeNotifier {
     final unit = currentUnit;
     _units[_selectedUnitIndex] = unit.copyWith(isBuzzerMuted: true);
 
-    if (_firebaseDb != null) {
+    if (_firebaseDb != null && unit.id != 'U-07') {
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'buzzer_mute': true,
         'command_timestamp': ServerValue.timestamp,
@@ -763,7 +831,7 @@ class SigasService extends ChangeNotifier {
       lastUpdated: DateTime.now(),
     );
 
-    if (_firebaseDb != null) {
+    if (_firebaseDb != null && unit.id != 'U-07') {
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'valve_action': 'OPEN_RESTORE',
         'system_reset': true,
