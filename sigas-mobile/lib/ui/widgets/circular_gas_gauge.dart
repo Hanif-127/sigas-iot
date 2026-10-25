@@ -24,20 +24,31 @@ class CircularGasGauge extends StatefulWidget {
 class _CircularGasGaugeState extends State<CircularGasGauge>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
+  late Animation<double> _animation;
+  double _currentPpm = 0;
 
   @override
   void initState() {
     super.initState();
+    _currentPpm = 0;
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    )..forward();
+      duration: const Duration(milliseconds: 700),
+    );
+    _animation = Tween<double>(begin: 0, end: widget.gasPpm).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+    );
+    _controller.forward();
   }
 
   @override
   void didUpdateWidget(covariant CircularGasGauge oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.gasPpm != widget.gasPpm || oldWidget.isConnected != widget.isConnected) {
+      _currentPpm = _animation.value;
+      _animation = Tween<double>(begin: _currentPpm, end: widget.gasPpm).animate(
+        CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+      );
       _controller.forward(from: 0);
     }
   }
@@ -156,10 +167,9 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
 
           // Gauge
           AnimatedBuilder(
-            animation: _controller,
+            animation: _animation,
             builder: (context, _) {
-              final animProgress = Curves.easeOutCubic.transform(_controller.value);
-              final animatedPpm = (ppm * animProgress).round();
+              final animatedPpm = _animation.value.round();
 
               return SizedBox(
                 width: 220,
@@ -171,20 +181,20 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
                     CustomPaint(
                       size: const Size(220, 195),
                       painter: _GaugeGlowPainter(
-                        ppm: ppm,
+                        ppm: animatedPpm,
                         maxPpm: AppConfig.gasGaugeMax.toInt(),
                         glowColor: glowColor,
-                        progress: animProgress,
+                        progress: 1.0,
                       ),
                     ),
                     // Main
                     CustomPaint(
                       size: const Size(220, 195),
                       painter: _GaugePainter(
-                        ppm: ppm,
+                        ppm: animatedPpm,
                         maxPpm: AppConfig.gasGaugeMax.toInt(),
                         activeColor: arcColor,
-                        progress: animProgress,
+                        progress: 1.0,
                       ),
                     ),
                     // Center text

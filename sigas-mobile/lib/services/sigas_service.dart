@@ -689,9 +689,9 @@ class SigasService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Timer detak per 1 detik: simulasi fluktuasi sensor halus HANYA di mode tamu/demo
+  /// Timer detak per 4 detik: simulasi fluktuasi sensor halus & natural (tanpa lonjakan cepat)
   void _startTelemetryTicker() {
-    _tickerTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+    _tickerTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
       if (_units.isEmpty) return;
       final unit = currentUnit;
       final isDemoUnit = _isGuestMode || unit.id == 'U-07';
@@ -699,11 +699,12 @@ class SigasService extends ChangeNotifier {
 
       if (_naturalDriftEnabled && unit.safetyState == SystemSafetyState.normal) {
         final rand = Random();
-        final gasNoise = (rand.nextDouble() - 0.5) * 3.0;
-        final tempNoise = (rand.nextDouble() - 0.5) * 0.15;
+        // Fluktuasi sangat halus (+-0.3 sampai 0.5 PPM), tenang seperti sensor MQ fisik nyata
+        final gasNoise = (rand.nextDouble() - 0.5) * 0.8;
+        final tempNoise = (rand.nextDouble() - 0.5) * 0.08;
 
-        final newGas = (unit.gasPpm + gasNoise).clamp(50.0, 160.0);
-        final newTemp = (unit.temperature + tempNoise).clamp(24.0, 36.0);
+        final newGas = (unit.gasPpm + gasNoise).clamp(78.0, 85.0);
+        final newTemp = (unit.temperature + tempNoise).clamp(28.0, 29.2);
 
         _units[_selectedUnitIndex] = unit.copyWith(
           gasPpm: double.parse(newGas.toStringAsFixed(1)),
