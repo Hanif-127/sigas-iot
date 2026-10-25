@@ -35,18 +35,28 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!_controller.value.isInitialized) return;
     switch (state) {
-      case AppLifecycleState.detached:
-      case AppLifecycleState.hidden:
-      case AppLifecycleState.paused:
-        return;
       case AppLifecycleState.resumed:
-        _controller.start();
+        _restartCamera();
         break;
       case AppLifecycleState.inactive:
+      case AppLifecycleState.paused:
         _controller.stop();
         break;
+      default:
+        break;
+    }
+  }
+
+  Future<void> _restartCamera() async {
+    try {
+      await _controller.stop();
+    } catch (_) {}
+    if (mounted) {
+      try {
+        await _controller.start();
+      } catch (_) {}
+      if (mounted) setState(() {});
     }
   }
 
@@ -551,6 +561,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
               controller: _controller,
               onDetect: _handleBarcode,
               errorBuilder: (context, error, child) {
+                final isPermissionDenied = error.errorCode == MobileScannerErrorCode.permissionDenied;
                 return Container(
                   color: Colors.black,
                   padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -564,18 +575,24 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                             color: Colors.amber.withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.videocam_off_rounded, color: Colors.amber, size: 38),
+                          child: Icon(
+                            isPermissionDenied ? Icons.no_photography_rounded : Icons.videocam_off_rounded,
+                            color: Colors.amber,
+                            size: 38,
+                          ),
                         ),
                         const SizedBox(height: 14),
-                        const Text(
-                          'Izin Kamera Belum Aktif',
-                          style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                        Text(
+                          isPermissionDenied ? 'Izin Kamera Belum Diaktifkan' : 'Menghubungkan Kamera...',
+                          style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Kamera belum diizinkan atau sedang digunakan aplikasi lain. Anda bisa menyalakan izin kamera atau gunakan tombol Input Manual di bawah.',
+                        Text(
+                          isPermissionDenied
+                              ? 'Aktifkan izin kamera di Pengaturan HP untuk memindai QR, atau gunakan tombol Input Manual di bawah.'
+                              : 'Kamera sedang diinisialisasi atau mengalami kendala (${error.errorCode.name}). Ketuk tombol coba lagi di bawah.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                          style: const TextStyle(color: Colors.white70, fontSize: 11.5),
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
@@ -585,7 +602,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
-                          onPressed: () => _controller.start(),
+                          onPressed: _restartCamera,
                           icon: const Icon(Icons.refresh_rounded, size: 16),
                           label: const Text('Coba Lagi / Mulai Kamera', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                         ),

@@ -689,6 +689,10 @@ class SigasService extends ChangeNotifier {
     notifyListeners();
   }
 
+  int _driftStepCount = 0;
+  static const List<double> _tempOffsets = [0.0, -0.1, 0.0, 0.1, 0.0, -0.1, 0.0, 0.1];
+  static const List<double> _humOffsets = [0.0, -0.2, 0.1, -0.1, 0.2, 0.0, -0.2, 0.1];
+
   /// Timer detak per 4 detik: simulasi fluktuasi sensor halus & natural (tanpa lonjakan cepat)
   void _startTelemetryTicker() {
     _tickerTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
@@ -698,17 +702,26 @@ class SigasService extends ChangeNotifier {
       if (!isDemoUnit || _isFirebaseLive) return;
 
       if (_naturalDriftEnabled && unit.safetyState == SystemSafetyState.normal) {
+        _driftStepCount++;
         final rand = Random();
-        // Fluktuasi sangat halus (+-0.3 sampai 0.5 PPM), tenang seperti sensor MQ fisik nyata
-        final gasNoise = (rand.nextDouble() - 0.5) * 0.8;
-        final tempNoise = (rand.nextDouble() - 0.5) * 0.08;
+        // Fluktuasi gas PPM sangat halus (+-0.2 sampai 0.4 PPM)
+        final gasNoise = (rand.nextDouble() - 0.5) * 0.5;
+        final newGas = (unit.gasPpm + gasNoise).clamp(79.0, 84.5);
 
-        final newGas = (unit.gasPpm + gasNoise).clamp(78.0, 85.0);
-        final newTemp = (unit.temperature + tempNoise).clamp(28.0, 29.2);
+        // Suhu & kelembaban berganti halus dan natural per 4 detik
+        // (misal 28.5 -> 28.4 -> 28.5 -> 28.6)
+        final baseTemp = 28.5;
+        final tempOffset = _tempOffsets[_driftStepCount % _tempOffsets.length];
+        final newTemp = baseTemp + tempOffset;
+
+        final baseHum = 62.0;
+        final humOffset = _humOffsets[_driftStepCount % _humOffsets.length];
+        final newHum = baseHum + humOffset;
 
         _units[_selectedUnitIndex] = unit.copyWith(
           gasPpm: double.parse(newGas.toStringAsFixed(1)),
           temperature: double.parse(newTemp.toStringAsFixed(1)),
+          humidity: double.parse(newHum.toStringAsFixed(1)),
           lastUpdated: DateTime.now(),
         );
       }
