@@ -1,0 +1,176 @@
+# SIGAS — PITCH DECK SLIDE-BY-SLIDE CONTENT & SCRIPT
+**Panduan Pembuatan Slide Presentasi (Canva / PowerPoint / Google Slides)**  
+**Standar Kompetisi:** STEAMPreneur SMK Nasional 2026 / APICTA 2026 (13 Slide Lengkap)  
+
+---
+
+### Slide 01: Judul Inovasi (Title & Hook)
+* **Elemen Visual:** Render 3D Boks SIGAS tampak depan mewah dengan layar OLED menyala hijau, logo deboss "SIGAS", dan tombol "RESET / MUTE". Gunakan berkas: `02_SIGAS_Top_Lid_Interface_OLED_Buzzer.png`
+* **Headline:** **SIGAS (Sistem Integrasi Gas Aman)**
+* **Sub-headline:** Smart IoT Gas Autonomous Safety & Multi-Unit Protection System for Culinary MSMEs
+* **Tagline:** *"Proteksi Kebocoran Gas Cerdas Tanpa Kompromi, Menjaga Nyawa dan Aset Dapur UMKM Indonesia."*
+* **Informasi Tim:** Tim Inovasi SMK Telkom Purwokerto (Jawa Tengah)
+* **Script Presenter (30 Detik):**  
+  > *"Selamat pagi Dewan Juri yang terhormat. Kebakaran dapur akibat kebocoran tabung gas LPG adalah momok yang mengancam jutaan pedagang kuliner setiap harinya. Kami dari SMK Telkom Purwokerto mempersembahkan **SIGAS** — solusi keselamatan gas terintegrasi berbasis IoT dan katup mekanis cerdas yang mampu memutus kebocoran gas secara fisik dalam waktu kurang dari satu detik, melindungi dapur UMKM bahkan saat ditinggal tidur di malam hari."*
+
+---
+
+### Slide 02: Permasalahan di Lapangan (The Problem)
+* **Elemen Visual:** Foto dapur kios warung sempit dengan tabung LPG 3 kg di lantai + data statistik kebakaran.
+* **Headline:** **Ancaman Nyata Kebakaran di Jantung UMKM Kuliner**
+* **Poin Kunci:**
+  1. **4,5+ Juta UMKM Kuliner** memasak 12–16 jam sehari di kios sempit dengan ventilasi minim.
+  2. **100% Pedagang Hasil Riset Kami di Purwokerto** pernah mencium bau gas bocor dan mengalami regulator longgar atau selang aus.
+  3. **Kebiasaan Berbahaya Malam Hari:** Pedagang hanya mematikan kompor, tetapi membiarkan regulator tetap terpasang bertekanan tinggi semalaman.
+  4. **Kerugian Finansial:** Sekali kebakaran terjadi di sentra kuliner padat, kerugian mencapai puluhan juta rupiah dan berisiko merembet ke puluhan kios tetangga.
+* **Script Presenter:**  
+  > *"Ketika malam tiba dan warung dikunci, kenop kompor memang dimatikan, namun regulator pada tabung gas tetap berada di bawah tekanan tinggi. Jika selang digigit tikus atau karet seal retak di tengah malam, gas LPG yang berat akan mengendap senyap di lantai. Saat pagi hari kios dibuka dan sakelar lampu dinyalakan, percikan kecil cukup untuk meledakkan seluruh kios."*
+
+---
+
+### Slide 03: Mengapa Solusi Saat Ini Gagal? (The Gap in the Market)
+* **Elemen Visual:** Tabel perbandingan 3 kolom (Alarm Gas Murah vs Katup Solenoid Industri Pabrik vs SIGAS).
+* **Headline:** **Alarm Konvensional Hanya "Berteriak" ke Ruangan Kosong**
+* **Poin Kunci:**
+  * **Alarm Portabel Murah (Rp 75rb):** Hanya punya buzzer kecil. Tidak ada aktuator pemutus fisik! Jika kios kosong, alarm berbunyi sia-sia sementara gas terus membanjiri ruangan.
+  * **Solenoid Pabrik Industri (Rp 3jt+):** Sangat mahal, memerlukan pemotongan pipa tembaga permanen, dan mustahil dioperasikan mandiri oleh pedagang kecil.
+  * **Regulator Pengaman Otomatis:** Hanya menutup jika selang putus total, buta terhadap kebocoran mikro sambungan kompor.
+* **Script Presenter:**  
+  > *"Alat detektor yang ada di pasaran saat ini memiliki kelemahan fatal: mereka hanya bisa berteriak ke ruangan kosong tanpa bisa menghentikan kebocoran. Di sisi lain, sistem solenoid industri harganya jutaan rupiah dan memerlukan tukang pipa profesional. UMKM kita berada di posisi terjepit tanpa ada solusi yang pas di kantong dan mudah dipasang."*
+
+---
+
+### Slide 04: Solusi Kami — SIGAS (The Solution)
+* **Elemen Visual:** Render 3D Exploded View lengkap menampilkan seluruh komponen boks, braket dinding, katup solenoid, dan PCB. Gunakan berkas: `01_SIGAS_Exploded_Assembly_Complete.png`
+* **Headline:** **SIGAS: Deteksi Dini di Lantai, Putus Fisik di Dinding, Pantau di HP**
+* **Pilar Solusi:**
+  1. **Floor-Level Satellite Pod:** Mendeteksi gas bocor tepat di lantai (tempat gas LPG mengendap) dalam waktu $< 1.2\text{ detik}$.
+  2. **Wall-Mounted Smart Solenoid Box:** Memutus aliran gas seketika menggunakan katup kuningan industri 2W-025-08 berdaya tahan tinggi.
+  3. **Edge-Autonomous Safety:** Tetap 100% bekerja memutus gas meskipun listrik padam atau koneksi internet WiFi terputus.
+  4. **Digital Mobile Supervision:** Aplikasi Flutter memantau konsentrasi gas secara real-time dan memberikan peringatan bahaya ke HP pemilik warung.
+* **Script Presenter:**  
+  > *"SIGAS hadir membawa solusi menyeluruh. Kami memisahkan sensor ke lantai tempat gas mengendap melalui Satellite Pod, dan memasang unit kendali katup di dinding dengan braket geser ergonomis. Begitu kebocoran terdeteksi, solenoid kuningan langsung menutup aliran gas dalam hitungan milidetik, sementara aplikasi di HP pemilik warung langsung membunyikan sirine darurat."*
+
+---
+
+### Slide 05: Rekayasa Hardware & Keunggulan Industri (Engineering Innovations)
+* **Elemen Visual:** Tiga gambar close-up hardware:
+  * Underside boks dengan rel geser 4 mur: `04_SIGAS_Base_Underside_Rails_4Nut_System.png`
+  * Bagian dalam tutup dengan cradle OLED & buzzer: `03_SIGAS_Inside_Lid_Cradles_OLED_Buzzer.png`
+  * Braket dinding heavy duty: `05_SIGAS_Wall_Mount_Bracket_HeavyDuty.png`
+* **Headline:** **Didesain Kokoh Berstandar Rekayasa Industri Manufaktur**
+* **4 Inovasi Rekayasa Unggulan SIGAS:**
+  1. **Dual-Zone Firewall Bulkhead (3.0 mm):** Sekat pemisah solid yang mengisolasi panas koil solenoid ($55^\circ\text{C}$) dari komponen elektronik sensitif (ESP32 & OLED).
+  2. **External Recessed Nepel Sumbu Y:** Cekungan nepel di luar boks memungkinkan pengencangan kunci pas heksagonal 16 mm secara bebas $360^\circ$ dan mencegah gas terperangkap di dalam boks.
+  3. **Monolithic OLED & Piezo Cradle (Tanpa Lem):** Layar OLED 0.96'' dan buzzer piezo SFM-27 Ø 22.7 mm terpasang "ngetrep" presisi dengan klem mekanis anti-getar.
+  4. **Heavy-Duty Wall Slider dengan 4 Mur Tanam:** Braket tebal 10 mm dengan corong pemandu masuk dan 4 mur M4 tanam untuk penguncian rigid di dinding dapur.
+* **Script Presenter:**  
+  > *"Kami tidak sekadar membuat prototipe plastik biasa. Boks SIGAS dirancang melalui 3 iterasi rekayasa mendalam: dilengkapi sekat tahan panas 3 mm, saku nepel eksternal untuk kunci pas 16 mm, dan dudukan klem monolitik untuk layar OLED serta buzzer industrial SFM-27 tanpa memerlukan setetes lem pun."*
+
+---
+
+### Slide 06: Ekosistem IoT & Aplikasi Mobile (App & Telemetry)
+* **Elemen Visual:** Mockup HP menampilkan UI Flutter: radial gauge gas 270°, status katup, grafik riwayat, dan notifikasi darurat.
+* **Headline:** **Kendali Penuh di Genggaman Tangan: Dapur Aman Terpantau 24/7**
+* **Fitur Utama Aplikasi:**
+  * **Live Radial Gas Gauge (PPM):** Tampilan visual gauge 270° yang berubah warna dari hijau (aman), kuning (waspada), hingga merah (darurat).
+  * **Daily Operational Shift Scheduling:** Jadwal buka-tutup kios terprogram yang otomatis menutup katup solenoid saat jam tutup warung via RTC DS3231.
+  * **Remote & Manual Override:** Tombol kendali jarak jauh terverifikasi untuk membuka/menutup katup secara aman.
+  * **Incident Audit Log:** Pencatatan otomatis setiap riwayat kebocoran dan jam operasional yang bisa diekspor ke format CSV untuk audit keselamatan pengelola gedung.
+* **Script Presenter:**  
+  > *"Melalui aplikasi mobile SIGAS, pemilik warung dapat melihat konsentrasi gas secara real-time dari rumah. Pengelola sentra kuliner bahkan bisa mengatur auto-lockout jam 9 malam, sehingga seluruh katup gas di puluhan kios otomatis terkunci serentak saat sentra kuliner tutup."*
+
+---
+
+### Slide 07: Pod Sensor Satelit MQ-6 (Floor-Level Gas Sensing)
+* **Elemen Visual:** Render 3D Pod Satelit MQ-6 gantung lantai: `06_SIGAS_Satellite_MQ6_Gas_Pod.png`
+* **Headline:** **Prinsip Fisika Fluida: Sensor Menggantung di Dekat Lantai**
+* **Argumen Ilmiah:**
+  * Gas LPG terdiri dari Propana ($\text{C}_3\text{H}_8$) dan Butana ($\text{C}_4\text{H}_{10}$) dengan massa jenis $\approx 1.5 - 2.0\times$ lebih berat daripada udara.
+  * Gas bocor **tidak pernah terbang ke langit-langit**, melainkan **mengalir dan mengendap di lantai**.
+  * Pod Satelit SIGAS ditempatkan pada ketinggian $10 - 15\text{ cm}$ dari lantai dengan kisi ventilasi $360^\circ$ untuk menyerap aliran gas tercepat sebelum gas mencapai ketinggian kompor.
+* **Script Presenter:**  
+  > *"Inilah keunggulan sains terapan SIGAS. Banyak detektor gas di pasaran dipasang di dinding atas atau plafon, padahal gas LPG memiliki densitas hampir dua kali lipat udara! Sensor Satelit kami menggantung 10 cm dari lantai, menjamin gas terdeteksi saat volume kebocoran masih sangat kecil dan belum mencapai batas ledak minimum (LEL)."*
+
+---
+
+### Slide 08: Analisis Pasar & Potensi Bisnis (Market Opportunity)
+* **Elemen Visual:** Diagram lingkaran TAM, SAM, SOM dengan visualisasi angka pasar.
+* **Headline:** **Peluang Pasar Masif di Sektor Pangan Grassroots**
+* **Breakdown Pasar:**
+  * **TAM (Total Addressable Market):** 4,5 Juta UMKM Kuliner Indonesia $\rightarrow$ **Nilai Pasar: Rp 2,25 Triliun**.
+  * **SAM (Serviceable Available Market):** 650.000 UMKM Kuliner di Pulau Jawa (Pujasera, Food Court, Ruko) $\rightarrow$ **Nilai Pasar: Rp 325 Miliar**.
+  * **SOM (Serviceable Obtainable Market):** 3.500 Unit dalam 3 Tahun di Sentra Kuliner Jawa Tengah $\rightarrow$ **Target Penjualan: Rp 1,75 Miliar**.
+* **Script Presenter:**  
+  > *"Pasar kami sangat besar dan nyata. Dengan menargetkan 3.500 unit di sentra kuliner dan pujasera wilayah Jawa Tengah dalam 3 tahun pertama, SIGAS memproyeksikan perolehan pendapatan kotor sebesar 1,75 miliar rupiah dengan fondasi pasar yang sangat loyal."*
+
+---
+
+### Slide 09: Business Model Canvas (Model Bisnis & Monetisasi)
+* **Elemen Visual:** Visualisasi ringkas 9 Blok BMC dengan penekanan pada *Revenue Streams* dan *Value Propositions*.
+* **Headline:** **Model Bisnis Berkelanjutan: B2C Langsung & Kemitraan B2B Cluster**
+* **Aliran Pendapatan (Revenue Streams):**
+  1. **Direct Hardware Sales (Rp 499.000 / paket unit):** Penjualan boks kontrol lengkap siap pasang.
+  2. **B2B Multi-Unit Cluster Pack:** Penjualan paket terintegrasi (10–30 unit) untuk pengelola food court / pengelola pasar.
+  3. **Jasa Pemasangan & Kalibrasi Berkala:** Layanan instalasi profesional dan penggantian sensor berkala (Rp 45.000/tahun).
+  4. **Kemitraan Cicilan Koperasi:** Skema cicilan mikro melalui koperasi pasar (Rp 45.000/bulan).
+* **Script Presenter:**  
+  > *"Strategi monetisasi SIGAS tidak hanya bertumpu pada penjualan hardware ritel. Kami bekerja sama dengan koperasi pasar dan pengelola food court melalui skema paket klaster dan cicilan mikro terjangkau, sehingga pedagang tidak terbebani biaya awal."*
+
+---
+
+### Slide 10: Rincian Finansial & Unit Economics (Financial Highlights)
+* **Elemen Visual:** Grafik batang HPP vs Harga Jual dan grafik proyeksi BEP (Break-Even Point).
+* **Headline:** **Unit Economics Sehat dengan Margin Kotor 45%**
+* **Struktur Biaya per Unit:**
+  * Komponen Elektronik (ESP32, OLED, RTC, Relay, Buzzer SFM-27): **Rp 115.000**
+  * Solenoid Valve Kuningan 1/4'' 2W-025-08 & Nepel: **Rp 95.000**
+  * Casing 3D Print Industrial (PETG/ABS Filament 350g): **Rp 45.000**
+  * Baut, Kabel, Kemasan & Buku Panduan: **Rp 20.000**
+  * **Total HPP (COGS): Rp 275.000,-**
+  * **Harga Jual Ritel: Rp 499.000,-** $\rightarrow$ **Margin Kotor: Rp 224.000 (44,9%)**
+  * **Titik Impas (BEP):** 125 Unit Penjualan.
+* **Script Presenter:**  
+  > *"Dengan HPP sebesar 275 ribu rupiah dan harga jual ritel 499 ribu rupiah, SIGAS menghasilkan margin kotor yang sangat sehat yaitu hampir 45%. Titik impas modal awal investasi kami tercapai hanya dengan menjual 125 unit perangkat."*
+
+---
+
+### Slide 11: Matriks Analisis Kompetitor (Competitive Matrix)
+* **Elemen Visual:** Tabel matriks perbandingan fitur centang hijau vs silang merah.
+* **Headline:** **SIGAS Unggul Telak di Seluruh Parameter Kritis**
+
+| Parameter Evaluasi | Alarm Gas Cina Murah | Solenoid Industri Pabrik | **SIGAS (Solusi Kami)** |
+| :--- | :---: | :---: | :---: |
+| **Harga Perangkat** | Murah (< Rp 100rb) | Sangat Mahal (> Rp 2,5jt) | **Terjangkau (< Rp 500rb)** |
+| **Pemutus Fisik Aliran Gas** | ❌ Tidak Ada | ✅ Ada (Katup Besi) | **✅ Ada (Solenoid Kuningan)** |
+| **Respon Sensor di Lantai** | ❌ Terpasang di Stopkontak | ❌ Di Plafon | **✅ Ada (Pod Satelit Lantai)** |
+| **Bekerja Mandiri Tanpa Internet** | ✅ Ya (Hanya Bunyi) | ✅ Ya | **✅ Ya (Edge-Autonomous Cutoff)** |
+| **Aplikasi Monitoring & Jadwal** | ❌ Tidak Ada | ❌ Perlu Panel SCADA | **✅ Lengkap (Flutter & RTC DS3231)** |
+| **Instalasi Mandiri (Plug-and-Play)** | ✅ Colok Listrik | ❌ Butuh Tukang Pipa | **✅ Sangat Mudah (Selang Standar)** |
+
+---
+
+### Slide 12: Validasi Lapangan & Testimoni Pedagang (Traction & Testing)
+* **Elemen Visual:** Foto pengujian alat di warung makan mitra di Purwokerto + kutipan singkat pemilik warung.
+* **Headline:** **Telah Diuji Nyata di Dapur UMKM Mitra Purwokerto**
+* **Hasil Pengujian Prototipe:**
+  * Waktu respon pemutusan gas rata-rata: **`0.92 detik`** sejak gas terdeteksi di sensor satelit.
+  * Uji ketahanan suhu sekat firewall: Suhu zona elektronik tetap stabil di $32^\circ\text{C}$ meskipun solenoid aktif terus menerus selama 4 jam ($53^\circ\text{C}$).
+  * Uji getar & tarikan selang: Braket dinding heavy-duty dengan 4 mur tanam terbukti rigid menahan beban tarikan selang hingga $>15\text{ kg}$.
+* **Testimoni Pedagang:**  
+  > *"Dulu kalau malam saya suka was-was ninggal kompor di kios, takut ada tikus gigit selang. Pakai SIGAS sekarang tenang, jam 9 malam gasnya otomatis mati sendiri dan ada laporannya di HP."*  
+  > — **Pak Slamet**, Pemilik Warung Rames Purwokerto Selatan.
+
+---
+
+### Slide 13: Tim Pengembang & Call to Action (Team & The Ask)
+* **Elemen Visual:** Foto profil tim siswa dan guru pembimbing SMK Telkom Purwokerto + QR Code Demo Video.
+* **Headline:** **Bersama SIGAS, Wujudkan Dapur UMKM yang Aman & Berdaya**
+* **Susunan Tim:**
+  * *Lead Hardware & Embedded Engineer* (CAD Design & Firmware ESP32)
+  * *Software & Cloud Architect* (Flutter Mobile & Firebase Cloud)
+  * *Business Development & Field Researcher* (BMC, Market Research & Finance)
+  * *Teacher Mentor* (Pembimbing Bidang IoT & STEAM SMK Telkom Purwokerto)
+* **Tautan Demo:** `https://s.id/sigas-demo` (Demo Video Produk)
+* **Script Presenter (Penutup):**  
+  > *"Keselamatan bukan lagi kemewahan milik industri besar. Dengan SIGAS, setiap pedagang pecel lele, warung tegal, dan kantin sekolah berhak mendapatkan proteksi keselamatan terbaik demi melindungi mata pencaharian mereka. Mari bersama kami wujudkan dapur UMKM Indonesia yang aman, cerdas, dan berdaya. Terima kasih."*

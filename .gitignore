@@ -28,6 +28,7 @@ desktop.ini
 *.tmp
 *.bak
 *.orig
+~$*
 
 # --- Flutter / Dart Specifics (sigas-mobile) ---
 sigas-mobile/.dart_tool/
