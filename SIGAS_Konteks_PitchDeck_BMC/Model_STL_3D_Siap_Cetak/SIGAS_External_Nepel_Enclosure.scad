@@ -21,8 +21,8 @@ $fn = 60; // Resolusi silinder halus
 // ==============================================================================
 box_w       = 165.0;  // Lebar total boks (Kiri: Ruang Gas 48mm, Kanan: Ruang PCB 108mm)
 box_d       = 88.0;   // Kedalaman total boks (Sumbu Y: Arah Aliran Gas)
-base_h      = 44.0;   // Tinggi bodi bawah
-lid_h       = 18.5;   // Tinggi tutup atas (+2.5mm headroom koil/mur & kabel OLED/Buzzer -> total 62.5 mm)
+base_h      = 66.5;   // Tinggi bodi bawah (menampung balok 19.1mm + leher 3mm + koil 36mm = 58.1mm di atas lantai 3mm)
+lid_h       = 18.5;   // Tinggi tutup atas (total boks 85.0 mm -> plafon dalam Z=82.0 mm, bebas 3.5 mm di atas mur kubah 75.5mm!)
 wall_t      = 3.0;    // Ketebalan dinding solid industrial (3.0 mm seragam)
 floor_t     = 3.0;    // Ketebalan lantai bawah (3.0 mm seragam)
 lid_top_t   = 3.0;    // Ketebalan plafon tutup atas (3.0 mm seragam)
@@ -35,41 +35,47 @@ partition_x = wall_t + gas_bay_w; // Sekat mulai di X = 3.0 + 48.0 = 51.0 mm (te
 elec_bay_w  = box_w - partition_x - partition_t - wall_t; // Lebar rongga elektronik = 165 - 51 - 3 - 3 = 108.0 mm
 
 // ==============================================================================
-// 2. PARAMETER KATUP SOLENOID 2W-025-08 (DATA JANGKA SORONG)
+// 2. PARAMETER KATUP SOLENOID 2W-025-08 & NOZLE KUNINGAN 13.5MM (DATA FOTO & JANGKA SORONG)
 // ==============================================================================
-sol_block_x   = 28.55; // Lebar balok kuningan (Sumbu X)
-sol_block_y   = 37.15; // Panjang balok kuningan searah aliran (Sumbu Y)
-sol_block_z   = 9.90;  // Tinggi dasar balok kuningan (Sumbu Z)
-sol_coil_dia  = 41.80; // Diameter silinder koil hitam (41.79 mm)
-sol_coil_h    = 36.00; // Tinggi koil hitam
-sol_coil_nut_h= 6.00;  // Tinggi mur pengunci atas koil
+sol_total_h     = 75.50; // Tinggi total solenoid dari dasar kaki house mur ke puncak mur kubah atas (75.5 mm)
+sol_washer_t    = 1.00;  // Tebal ring atas di bawah mur kubah (*tebal ring 1mm an)
+sol_block_x     = 28.55; // Lebar balok kuningan (Sumbu X)
+sol_block_y     = 37.10; // Panjang balok kuningan searah aliran (Sumbu Y: 37.1 mm)
+sol_block_body_z= 18.10; // Tinggi bodi samping balok kuningan (18.1 mm)
+sol_boss_foot_z = 1.00;  // Tonjolan kaki house mur di bawah balok (19.1 - 18.1 = 1.0 mm)
+sol_block_z     = 19.10; // Tinggi total balok kuningan termasuk kaki house mur bawah (19.1 mm)
+sol_neck_h      = 3.00;  // Tinggi leher kuningan di antara balok 19.1mm & koil hitam 36mm
+sol_coil_dia    = 41.80; // Diameter silinder koil hitam (41.79 mm)
+sol_coil_h      = 36.00; // Tinggi koil hitam (36.0 mm)
+sol_coil_nut_h  = 16.40; // Tinggi mur pengunci kubah (acorn nut) di atas ring 1mm (19.1+3.0+36.0+1.0+16.4 = 75.5 mm)
 
 // Titik Pusat Katup Solenoid di Ruang Kiri
 sol_cx = wall_t + gas_bay_w / 2 + 1.2; // X = 28.2 mm (simetris di tengah bukaan kunci pas 9.2..47.2)
 sol_cy = box_d / 2;                    // Y = 44.0 mm (tengah sumbu Y)
 
-// Lubang Baut Pengikat di Bawah Balok (Diagonal 34.5 mm, dY = 28.0 mm, dX = 20.16 mm)
-// House mur kuningan Ø 7.85 mm sejajar rata alas -> bertumpu di atas lubang Ø 5.0 mm dengan countersink rata M4/M5
-sol_hole_dx   = 20.16; // Bentang baut sumbu X
-sol_hole_dy   = 28.00; // Bentang baut sumbu Y
-sol_boss_od   = 7.85;  // Diameter luar dudukan / house mur kuningan (sejajar alas balok)
+// Lubang Baut Pengikat di Bawah Balok (Diagonal As-ke-As = 30.8 mm, dY = 23.1 mm, dX = sqrt(30.8^2 - 23.1^2) = 20.37 mm)
+// House mur kuningan Ø 7.85 mm bertumpu di atas lubang Ø 5.0 mm dengan countersink rata M4/M5 di Z = 0
+sol_hole_diag = 30.80; // Jarak diagonal antar titik pusat lubang baut bawah (30.8 mm)
+sol_hole_dy   = 23.10; // Bentang baut searah aliran sumbu Y (23.1 mm)
+sol_hole_dx   = 20.37; // Bentang baut melintang sumbu X (sqrt(30.8^2 - 23.1^2) = 20.372 mm)
+sol_boss_od   = 7.85;  // Diameter luar dudukan / house mur kuningan
 sol_hole_dia  = 5.00;  // Lubang tembus baut M4 / M5 (Ø 5.0 mm, kepala countersink tenggelam rata di Z = 0)
 
-// Nepel Kuningan Selang Gas (Data Jangka Sorong)
+// Nepel / Nozle Kuningan Selang Gas (Drat G1/4" = 12mm ke Nozle Duri Ø 13.5 mm)
 nepel_hex_af  = 16.00; // Ukuran kunci pas heksagonal (16 mm)
 nepel_hex_diag= nepel_hex_af / cos(30); // Diagonal ujung sudut hex = 18.48 mm
-nepel_hex_len = 6.50;  // Panjang bagian hex
-nepel_barb_od = 13.50; // Diameter luar duri selang (13.5 mm)
-nepel_ext_len = 26.14; // Panjang duri selang dari hex ke ujung (26.14 mm)
-nepel_center_z= floor_t + 9.5;  // Ketinggian as lubang nepel (12.5 mm dari alas)
+nepel_hex_len = 6.45;  // Tebal bahu hex di luar balok 37.1mm (37.1 + 2*6.45 = 50.0mm sejajar dinding Y=19..69!)
+nepel_barb_od = 13.50; // Diameter luar duri nozle kuningan (13.5 mm)
+nepel_ext_len = 23.10; // Panjang duri nozle kuningan yang menonjol dari muka hex ke ujung (23.1 mm)
+nepel_center_z= floor_t + sol_boss_foot_z + sol_block_body_z/2; // Ketinggian as lubang G1/4" (3.0 + 1.0 + 9.05 = 13.05 mm)
 
 // Dinding Ruang Gas Bertingkat Sejajar Muka Hex & Zona Kunci Pas Terbuka (Wrench Bay)
-gas_y0        = 19.0;  // Dinding luar depan Ruang Gas SEJAJAR muka luar hex (18.925 mm)
-gas_y1        = 69.0;  // Dinding luar belakang Ruang Gas SEJAJAR muka luar hex (69.075 mm)
+gas_y0        = 19.0;  // Dinding luar depan Ruang Gas SEJAJAR muka luar hex (44.0 - 25.0 = 19.0 mm)
+gas_y1        = 69.0;  // Dinding luar belakang Ruang Gas SEJAJAR muka luar hex (44.0 + 25.0 = 69.0 mm)
 wrench_x0     = 9.2;   // Batas kiri bukaan kunci pas 16mm (bebas boss kiri X=0.8..9.2)
 wrench_x1     = 47.2;  // Batas kanan bukaan kunci pas 16mm (lebar bersih 38.0 mm!)
 floor_relief_y= 22.8;  // Batas takik lantai di bawah hex (Y=19.0..22.8 bebas rahang kunci bawah!)
-visor_arch_z  = 25.5;  // Tepi bawah visor Tutup Atas (aman 3.76 mm di atas puncak hex Z=21.74)
+visor_arch_z  = 26.2;  // Tepi bawah visor Tutup Atas (aman ~4 mm di atas puncak hex Z=22.29 mm)
 
 // Parameter Rel Penjepit Vertikal & Klip Pengunci Penutup Solenoid (Slide-Rail & Click-Lock)
 rail_front_lip_t = 1.1;  // Tebal bibir pengapit luar rel (sejajar dinding luar Y=19.0 / Y=69.0)
@@ -77,7 +83,7 @@ rail_slot_w      = 2.4;  // Lebar celah buka saluran rel (Y=20.1..22.5 & 65.5..6
 rail_back_lip_t  = 1.8;  // Tebal bibir pengapit dalam rel (menjepit dari sisi koil)
 rail_lip_in_x    = 3.0;  // Panjang bibir pengapit menonjol ke dalam celah (X=9.2..12.2 & 44.2..47.2)
 rail_slot_in_x   = 0.3;  // Kedalaman alur ekstra masuk ke pilar dasar (ujung alur X=8.9 & 47.5)
-rail_z0          = 23.6; // Ketinggian alas tumpuan dasar rel (terbuka ke atas di Z=44.0 mm)
+rail_z0          = 24.2; // Ketinggian alas tumpuan dasar rel (~2 mm di atas puncak hex Z=22.29 mm)
 
 // ==============================================================================
 // 3. PARAMETER PCB UTAMA (DATA JANGKA SORONG 72.10 x 93.00 mm) & KONTROL
@@ -276,13 +282,13 @@ module sigas_base_y_nepel() {
                     cylinder(d=boss_od, h=base_h - floor_t + 0.5);
             }
             
-            // C. Dinding Sekat Samping Pengapit Balok Kuningan (Tinggi tepat sebatas balok 9.9 mm agar bebas koil Ø 41.8 mm!)
-            // Ditempatkan di Y=25.9..28.2 & Y=59.8..62.1; berhenti di Z = 12.6 mm (>4.5 mm celah aman koil hitam!)
+            // C. Dinding Sekat Samping Pengapit Balok Kuningan (Tinggi 17.6 mm sebatas balok 19.1 mm agar bebas koil Ø 41.8 mm!)
+            // Ditempatkan di Y=25.9..28.2 & Y=59.8..62.1; berhenti di Z = 20.1 mm (>5.0 mm celah aman di bawah koil hitam Z=25.1!)
             for (sy_b = [25.9, box_d - 28.2]) {
                 translate([wrench_x0 - 0.8, sy_b, floor_t - 0.5])
-                    cube([13.8 - (wrench_x0 - 0.8), 2.3, sol_block_z + 0.2]);
+                    cube([13.8 - (wrench_x0 - 0.8), 2.3, sol_block_z - 1.5]);
                 translate([42.6, sy_b, floor_t - 0.5])
-                    cube([(partition_x + 0.5) - 42.6, 2.3, sol_block_z + 0.2]);
+                    cube([(partition_x + 0.5) - 42.6, 2.3, sol_block_z - 1.5]);
             }
                 
             // D. 4 Tiang Spacer M3 PCB Pertinak 9.2 x 7.0 cm (Tinggi 15.0 mm / 1.5 cm, Pitch 68.0 x 58.0 mm)
@@ -489,12 +495,12 @@ module sigas_base_y_nepel() {
             linear_extrude(height = 1.0)
             text("SENSOR", size=2.5, font="Arial:style=Bold", halign="center", valign="center");
 
-        // 8. Celah Kabel & Terminal Koil Solenoid di Sekat Pemisah (Lebar 16 mm x Alas Z=28.0 agar bebas mentok!)
-        translate([partition_x - 1, sol_cy - 8, 28.0])
-            cube([partition_t + 2, 16.0, base_h - 26.0]);
+        // 8. Celah Kabel & Terminal Koil Solenoid di Sekat Pemisah (Lebar 16 mm x Alas Z=30.0 agar pas kabel koil Z=35mm!)
+        translate([partition_x - 1, sol_cy - 8, 30.0])
+            cube([partition_t + 2, 16.0, base_h - 28.0]);
             
         // 9. Ventilasi Drain Gas Lantai di Bawah Solenoid
-        for (vy = [-14.5, 14.5]) {
+        for (vy = [-15.0, 15.0]) {
             translate([sol_cx, sol_cy + vy, -1])
                 cylinder(d=6.5, h=floor_t + 3);
         }
@@ -548,10 +554,10 @@ module sigas_base_y_nepel() {
 // 8. MODUL: TUTUP ATAS (TOP LID ENCLOSURE - INTEGRATED OLED CRADLE)
 // ==============================================================================
 module sigas_lid_y_nepel() {
-    ceiling_z = lid_h - lid_top_t; // Z = 16 - 3 = 13.0 mm
+    ceiling_z = lid_h - lid_top_t; // Z = 18.5 - 3 = 15.5 mm
     cradle_wall_t = 1.8;
     cradle_h = 4.2;
-    visor_leg_drop = 19.8; // Turun ke Z_asm = 24.2 mm (clears tumpuan dasar 23.8 mm sebesar 0.4 mm)
+    visor_leg_drop = base_h - (rail_z0 + 0.6); // Turun ke Z_asm = 24.8 mm (clears tumpuan dasar 24.4 mm sebesar 0.4 mm)
     visor_clr      = 0.20; // Celah slip-fit presisi pada rel pengapit & jendela
     tongue_t       = rail_slot_w - 0.55; // 1.85 mm masuk leluasa diapit saluran rel 2.40 mm (lebih aman koil!)
     
@@ -609,20 +615,20 @@ module sigas_lid_y_nepel() {
                             translate([tx0, y_tongue, -visor_leg_drop])
                                 cube([tw, tongue_t, visor_leg_drop + 0.5]);
 
-                            // Gigi Pengunci Rel Klip Pegas (Ramp masuk bawah + pengait 45° atas bebas support!)
+                            // Gigi Pengunci Rel Klip Pegas (Ramp masuk bawah + pengait 45° atas di Z_asm = 28.4..32.8 mm!)
                             tx_lk = (lr == -1) ? (wrench_x0 + 0.55) : (wrench_x1 - 2.25);
                             hull() {
-                                translate([tx_lk, min(y_tooth_in, y_tooth_in), -16.4])
+                                translate([tx_lk, min(y_tooth_in, y_tooth_in), -visor_leg_drop + 3.4])
                                     cube([1.7, 0.2, 4.6]);
-                                translate([tx_lk, min(y_tooth_pk, y_tooth_in), -15.0])
+                                translate([tx_lk, min(y_tooth_pk, y_tooth_in), -visor_leg_drop + 4.8])
                                     cube([1.7, abs(y_tooth_pk - y_tooth_in) + 0.1, 2.0]);
                             }
                         }
                     }
-                    // 3. Celah Lengan Pegas Vertikal 0.75mm x Panjang 14.8mm (Lengan lentur saat ngeslide & ngeklik!)
+                    // 3. Celah Lengan Pegas Vertikal 0.75mm x Panjang 16.5mm di Ujung Bawah Visor (Lentur saat ngeklik!)
                     for (fx = [wrench_x0 + rail_lip_in_x + 0.5, wrench_x1 - rail_lip_in_x - 1.25]) {
                         translate([fx, gas_y0 - 2, -visor_leg_drop - 0.5])
-                            cube([0.75, gas_y1 - gas_y0 + 4, visor_leg_drop - 4.5]);
+                            cube([0.75, gas_y1 - gas_y0 + 4, 16.5]);
                     }
                 }
             }
@@ -979,7 +985,7 @@ module sigas_universal_bracket() {
         }
 
         // 5. Lubang Terusan Ventilasi Drain Gas di Bawah Solenoid (Ø 6.5 mm, lantai braket tetap solid 5.0 mm!)
-        for (vy = [-14.5, 14.5]) {
+        for (vy = [-15.0, 15.0]) {
             translate([sol_cx, sol_cy + vy, -1])
                 cylinder(d=6.5, h=cradle_floor_t + 2);
         }
@@ -1063,28 +1069,45 @@ module sigas_buzzer_back_bracket() {
 // 11. VISUALISASI REALISTIS KOMPONEN (MODE = 0)
 // ==============================================================================
 module solenoid_2w025_assembly_y() {
+    coil_z0 = sol_block_z + sol_neck_h; // 19.1 + 3.0 = 22.1 mm dari alas kaki house mur
+    // 1. Balok Kuningan 37.1 x 28.55 x 18.1 mm + 2 House Mur Diagonal Menonjol 1.0 mm ke Bawah (Total 19.1 mm)
     color([0.85, 0.72, 0.25]) {
-        translate([-sol_block_x/2, -sol_block_y/2, 0])
-            cube([sol_block_x, sol_block_y, sol_block_z]);
+        translate([-sol_block_x/2, -sol_block_y/2, sol_boss_foot_z])
+            cube([sol_block_x, sol_block_y, sol_block_body_z]);
+        // 2 House Mur Diagonal Bawah (Diagonal 30.8 mm: dY = 23.1 mm, dX = 20.37 mm)
+        for (s_sign = [-1, 1]) {
+            translate([s_sign * sol_hole_dx/2, -s_sign * sol_hole_dy/2, 0])
+                cylinder(d=sol_boss_od, h=sol_block_z);
+        }
+        // Leher kuningan di bawah koil (3.0 mm)
         translate([0, 0, sol_block_z])
-            cylinder(d1=29.0, d2=26.0, h=3.0);
+            cylinder(d1=29.0, d2=26.0, h=sol_neck_h + 0.5);
     }
+    // 2. Koil Hitam Ø 41.80 x 36.0 mm + Grommet Kabel
     color([0.14, 0.14, 0.17]) {
-        translate([0, 0, sol_block_z])
+        translate([0, 0, coil_z0])
             cylinder(d=sol_coil_dia, h=sol_coil_h);
-        translate([sol_coil_dia/2 - 4, -6, sol_block_z + 20])
+        translate([sol_coil_dia/2 - 4, -6, coil_z0 + 8])
             cube([6, 12, 12]);
     }
+    // 3. Kabel Merah & Hitam Koil
     color([0.85, 0.15, 0.15])
-        translate([sol_coil_dia/2 + 4, -2.5, sol_block_z + 25])
+        translate([sol_coil_dia/2 + 4, -2.5, coil_z0 + 13])
         rotate([0, 90, 0]) cylinder(d=1.6, h=10, center=true);
     color([0.1, 0.1, 0.1])
-        translate([sol_coil_dia/2 + 4, 2.5, sol_block_z + 25])
+        translate([sol_coil_dia/2 + 4, 2.5, coil_z0 + 13])
         rotate([0, 90, 0]) cylinder(d=1.6, h=10, center=true);
+    // 4. Ring Atas (~1.0 mm) + Mur Hex & Kubah Acorn Nut (Puncak Z_lokal = 75.50 mm!)
     color([0.78, 0.80, 0.84]) {
-        translate([0, 0, sol_block_z + sol_coil_h]) cylinder(d=20.0, h=1.2);
-        translate([0, 0, sol_block_z + sol_coil_h]) cylinder(d=10.5, h=sol_coil_nut_h + 1.0);
+        translate([0, 0, coil_z0 + sol_coil_h])
+            cylinder(d=20.0, h=sol_washer_t);
+        translate([0, 0, coil_z0 + sol_coil_h + sol_washer_t]) {
+            cylinder(d=14.0, h=6.5, $fn=6);
+            translate([0, 0, 6.5]) cylinder(d=11.0, h=5.0);
+            translate([0, 0, 11.5]) scale([1, 1, 0.89]) sphere(d=11.0);
+        }
     }
+    // 5. Sepasang Nozle Kuningan Ø 13.5 mm x Panjang Duri 23.1 mm (Terpasang pada Drat G1/4" = 12mm)
     for (side = [-1, 1]) {
         translate([0, side * (sol_block_y/2), nepel_center_z - floor_t])
         rotate([side == 1 ? -90 : 90, 0, 0]) {
@@ -1094,8 +1117,8 @@ module solenoid_2w025_assembly_y() {
                     difference() {
                         union() {
                             cylinder(d=11.5, h=nepel_ext_len);
-                            for (rz = [5.0, 12.0, 19.0]) {
-                                translate([0, 0, rz]) cylinder(d1=nepel_barb_od, d2=11.4, h=4.5);
+                            for (rz = [3.5, 9.8, 16.1]) {
+                                translate([0, 0, rz]) cylinder(d1=nepel_barb_od, d2=11.4, h=4.2);
                             }
                         }
                         translate([0, 0, -1]) cylinder(d=8.0, h=nepel_ext_len + 3);
@@ -1349,16 +1372,16 @@ if (MODE == 0) {
     translate([gx12_x, 0, gx12_z])
         gx12_3pin_aviation_socket_realistic();
     
-    // 3. Tutup Atas (Terangkat +52mm Exploded View) + Modul Rotary Timer KY-040 + Sensor DHT22
-    translate([0, 0, base_h + 52])
+    // 3. Tutup Atas (Terangkat +62mm Exploded View) + Modul Rotary Timer KY-040 + Sensor DHT22
+    translate([0, 0, base_h + 62])
         color([0.28, 0.36, 0.48, 0.88]) sigas_lid_y_nepel();
-    translate([ky_cx, ky_cy, base_h + 52 + lid_h - lid_top_t])
+    translate([ky_cx, ky_cy, base_h + 62 + lid_h - lid_top_t])
         ky040_rotary_encoder_realistic();
-    translate([dht_cx, dht_cy, base_h + 52 + lid_h - 1.80 - 14.0])
+    translate([dht_cx, dht_cy, base_h + 62 + lid_h - 1.80 - 14.0])
         dht22_sensor_realistic();
         
     // 4. Modul Layar OLED 0.96" + Tutup Belakang OLED
-    translate([oled_cx - oled_pocket_w/2 + 0.2, oled_cy - oled_pocket_h/2 + 0.2, base_h + 52 + lid_h - lid_top_t - 2.8]) {
+    translate([oled_cx - oled_pocket_w/2 + 0.2, oled_cy - oled_pocket_h/2 + 0.2, base_h + 62 + lid_h - lid_top_t - 2.8]) {
         // Layar Kaca OLED & PCB Biru
         color([0.1, 0.4, 0.8]) cube([27.0, 27.0, 1.6]);
         color([0.05, 0.05, 0.05]) translate([0, (27.0 - 15.55)/2, 1.6]) cube([27.0, 15.55, 1.2]);
@@ -1376,7 +1399,7 @@ if (MODE == 0) {
         sigas_assembled_pcb_realistic();
         
     // 7. Modul Buzzer Sirine Industrial Ø 22.7 mm Realistis + Klem Belakang
-    translate([buzzer_cx, buzzer_cy, base_h + 52 + lid_h - lid_top_t - buzzer_body_h - 6.0]) {
+    translate([buzzer_cx, buzzer_cy, base_h + 62 + lid_h - lid_top_t - buzzer_body_h - 6.0]) {
         color([0.15, 0.15, 0.15]) {
             cylinder(d=buzzer_body_dia, h=buzzer_body_h);
             hull() {

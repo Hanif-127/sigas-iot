@@ -89,12 +89,12 @@ flowchart LR
 * **Keuntungan:** Leher hex kuningan `16 mm` (diagonal `18,48 mm`) dan seluruh klem selang berada tepat di muka terbuka. Kunci pas mekanik bebas menggigit seluruh bidang hex dan berputar leluasa tanpa terhalang dinding terowongan, sementara kebocoran selang langsung terbuang ke udara bebas.
 
 #### 2. Tutup Visor Arched Ber-Rel C-Channel & Klip Pegas Otomatis (`Slide-Rail Click-Lock`)
-* Bagian depan & belakang penutup koil solenoid pada Tutup Atas dilengkapi *visor* ber-arch `45°` (`Z >= 25,5 mm`, bebas di atas puncak hex `21,74 mm` tanpa perlu support cetak) dengan sepasang lidah rel tipis (`1,85 mm`) berlengan pegas klik.
+* Bagian depan & belakang penutup koil solenoid pada Tutup Atas dilengkapi *visor* ber-arch `45°` (`Z >= 24,8 mm`, bebas di atas puncak hex `22,29 mm` tanpa perlu support cetak) dengan sepasang lidah rel tipis (`1,85 mm`) berlengan pegas klik.
 * Saat Tutup diturunkan dari atas (`-Z`), lidah kanan-kiri masuk diapit saluran C-channel Base (`2,40 mm`) dan mengklik masuk ke jendela pengunci luar (`Z = 28,4..32,8 mm`) sebelum diperkuat 4 baut M3 sudut.
-* Tinggi tutup ditambah ke **`18,5 mm`** (total boks tertutup **`62,5 mm`**) untuk menjamin *headroom* aman **`3,60 mm`** di atas mur pengunci atas koil solenoid.
+* Tinggi bodi bawah disesuaikan ke **`66,5 mm`** dan tutup **`18,5 mm`** (total boks tertutup **`85,0 mm`**, plafon dalam `Z = 82,0 mm`) untuk menjamin *headroom* aman **`3,50 mm`** di atas puncak mur kubah (*acorn nut* + ring `1 mm`) katup solenoid yang memiliki tinggi total aktual **`75,5 mm`**.
 
-#### 3. Sekat Pemisah Solid 3.0 mm (*Firewall Bulkhead*) & Validasi Dimensi Jangka Sorong
-* Ruang boks dibagi dua zona terisolasi (Zona Gas `48,0 mm` vs Zona Elektronik `108,0 mm`) oleh sekat solid **`3,0 mm`** dengan celah U-notch kabel & terminal koil **`16,0 × 16,0 mm`** (`Z >= 28,0 mm`), penahan samping balok kuningan dibatasi sebatas balok (`Z <= 12,6 mm`, bebas `> 4,5 mm` dari koil `Ø 41,80 mm`), dan 2 lubang baut diagonal bawah lantai **`5,0 × 6,0 mm` *countersunk* rata `Z = 0`** sehingga *house mur* kuningan `Ø 7,85 mm` bertumpu rata kokoh.
+#### 3. Sekat Pemisah Solid 3.0 mm (*Firewall Bulkhead*) & Validasi Dimensi Aktual Solenoid + Nozle `13,5 mm`
+* Ruang boks dibagi dua zona terisolasi (Zona Gas `48,0 mm` vs Zona Elektronik `108,0 mm`) oleh sekat solid **`3,0 mm`** dengan celah U-notch kabel & terminal koil **`16,0 mm`** (`Z >= 30,0 mm`), penahan samping balok kuningan disesuaikan dengan tinggi aktual balok **`19,1 mm` (`18,1 mm` bodi + `1,0 mm` kaki *house mur*)**, drat **`G1/4" (12 mm)`** dengan **nozle kuningan `Ø 13,5 mm` sepanjang `23,1 mm`** dari muka hex `16 mm`, serta **2 lubang baut diagonal bawah lantai berjarak as-ke-as `30,8 mm` (`dY = 23,1 mm`, `dX = 20,37 mm`)** *countersunk* rata `Z = 0` untuk *house mur* `Ø 7,85 mm`.
 
 #### 4. Jendela Layar OLED 0.96" Flush & Klem Belakang Snap-Fit (Bebas Lem)
 * **Jendela Tembus Penuh:** Bukaan kaca OLED berukuran presisi **`27,00 mm x 15,55 mm`** menembus rata (*flush*) tanpa saku menjorok yang menimbun debu minyak.
@@ -119,11 +119,11 @@ flowchart LR
 | Komponen / Fitur | Ukuran Aktual (mm) | Toleransi & Keterangan |
 | :--- | :---: | :--- |
 | **Lebar Luar Boks Total ($X$)** | **`165.0 mm`** | Ruang Gas (48 mm) + Sekat (3 mm) + Ruang PCB (108 mm) + Dinding |
-| **Kedalaman Luar Boks ($Y$)** | **`88.0 mm` / `50.0 mm` (Zona Gas)** | Bertingkat: Zona PCB `Y=0..88`, Zona Gas Hex-Sejajar `Y=19..69` |
-| **Tinggi Bodi Bawah ($Z$)** | **`44.0 mm`** | Menampung solenoid 2W-025-08 & PCB; rel C-channel visor `Z=23,6..44` |
-| **Tinggi Tutup Atas ($Z$)** | **`18.5 mm`** | Total tinggi boks tertutup = **`62.5 mm`** (*headroom* mur koil `3,6 mm`) |
-| **Ketebalan Seluruh Dinding** | **`3.0 mm`** | Dinding luar, lantai, sekat tengah (`+ U-notch 16×16`), plafon seragam `3.0 mm` |
-| **Lubang Baut & Drain Solenoid** | **`5.0 × 6.0 mm` & `Ø 6.5 mm`** | *Countersink* rata `Z=0` (`Ø 8.8 mm`) untuk house mur `Ø 7.85 mm` sejajar |
+| **Kedalaman Luar Boks ($Y$)** | **`88.0 mm` / `50.0 mm` (Zona Gas)** | Bertingkat: Zona PCB `Y=0..88`, Zona Gas Hex-Sejajar `Y=19..69` (balok `37,1 mm` + 2 hex `6,45 mm`; nozle `Ø 13,5 × 23,1 mm`) |
+| **Tinggi Bodi Bawah ($Z$)** | **`66.5 mm`** | Menampung solenoid 2W-025-08 (`tinggi total 75,5 mm`: balok `19,1/18,1 mm` + leher `3 mm` + koil `36 mm` + ring `1 mm` + mur kubah) & PCB; rel visor `Z=24,2..66,5` |
+| **Tinggi Tutup Atas ($Z$)** | **`18.5 mm`** | Total tinggi boks tertutup = **`85.0 mm`** (plafon dalam `Z=82,0 mm`, *headroom* aman `3,5 mm` di atas puncak solenoid `78,5 mm`) |
+| **Ketebalan Seluruh Dinding** | **`3.0 mm`** | Dinding luar, lantai, sekat tengah (`+ U-notch Z>=30`), plafon seragam `3.0 mm` |
+| **Lubang Baut & Drain Solenoid** | **`Diagonal 30.8 mm (23.1 × 20.37 mm)`** | 2 slot `5.0 × 6.0 mm` *countersunk* rata `Z=0` (`Ø 8.8 mm`) untuk house mur `Ø 7.85 mm` + 2 drain `Ø 6.5 mm` |
 | **Radius Sudut Membulat Luar** | **`R 5.0 mm`** | 4 Tiang baut M3 konsentris sudut bertingkat + pin interlocking |
 | **Jendela Layar OLED 0.96"** | **`27.00 x 15.55 mm`** | Through-cut lurus tembus rata tanpa selaput sisa |
 | **Jendela & Dudukan DHT22 (Atas)** | **`14.30 x 19.00 mm`** | Posisi `(X=71,5, Y=39,0)`, kantong `15,70 × 20,40 mm` bezel `1,80 mm`, *shelf* pilot M2.5/M3 + snap `45°` + celah pin `-Y` + teks `"DHT22"` |
