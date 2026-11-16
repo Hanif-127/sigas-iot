@@ -124,7 +124,7 @@ sensor_port_w  = 20.0;          // Lebar slot harness kabel
 sensor_port_h  = 8.5;
 
 // ==============================================================================
-// 4. PARAMETER ANTARMUKA TUTUP ATAS (OLED, TOMBOL, BUZZER)
+// 4. PARAMETER ANTARMUKA TUTUP ATAS (OLED, ROTARY TIMER KY-040, BUZZER) & TOMBOL SAMPING
 // ==============================================================================
 oled_cx        = partition_x + partition_t + elec_bay_w/2; // Tengah ruang elektronik (X = 108.0 mm)
 oled_cy        = 35.0;   // Y tengah OLED
@@ -134,7 +134,17 @@ oled_pocket_w  = 28.2;   // Lebar rongga tumpuan penahan PCB OLED
 oled_pocket_h  = 28.0;   // Panjang rongga tumpuan penahan PCB OLED
 oled_pocket_dp = 3.2;    // Kedalaman kantong dudukan OLED (PCB 1.6mm + kaca 1.4mm)
 
-btn_hole_dia   = 12.30;  // Diameter lubang sakelar push button (12.30 mm spesifik)
+// Parameter Modul Rotary Encoder Switch KY-040 di Tutup Atas (Interactive Cooking Timer)
+ky_cx          = 106.0;  // Titik pusat poros putar KY-040 di bawah layar OLED
+ky_cy          = 64.5;   // Y poros KY-040 (memberi celah lega >5mm di belakang kabel OLED!)
+ky_bush_dia    = 7.30;   // Lubang tembus drat M7 x 0.75 mm KY-040 (OD 6.8-7.0 mm + clearance)
+ky_pcb_w       = 19.40;  // Lebar rongga ngetrep PCB KY-040 (aktual 18.8-19.0 mm)
+ky_body_sq     = 13.60;  // Rongga persegi anti-putar bodi metal encoder (aktual 12.5 x 13.2 mm)
+
+// Parameter Tombol Sakelar Override / Mute di Dinding Samping Kanan (+X = 165.0 mm)
+btn_hole_dia   = 12.30;  // Diameter lubang sakelar push button logam (12.30 mm spesifik)
+btn_side_y     = 44.0;   // Tengah sumbu Y dinding kanan (simetris)
+btn_side_z     = 29.5;   // Tinggi Z=29.5 mm (18mm di atas bibir braket Z=11.5 & 19mm di atas PCB!)
 
 // Parameter Buzzer Sirine Industri (SFM-27 Piezo Buzzer Ø 22.7 mm)
 buzzer_body_dia  = 22.7;  // Diameter silinder bodi buzzer (22.7 mm)
@@ -458,6 +468,28 @@ module sigas_base_y_nepel() {
                     cube([0.6, side_klep_y1 - side_klep_y0, 0.05]);
             }
         }
+
+        // 12. Lubang Sakelar Push Button 12.30 mm ("OVERRIDE / MUTE") di Dinding Samping Kanan (+X = 165.0 mm)
+        // Dilengkapi puncak teardrop 45° anti-support & chamfer bibir luar rapi (18mm di atas braket!)
+        translate([box_w - wall_t - 1.5, btn_side_y, btn_side_z]) {
+            rotate([0, 90, 0]) {
+                cylinder(d=btn_hole_dia, h=wall_t + 3.0);
+                // Puncak teardrop 45° di titik atas (-X pada sistem rotasi = +Z dunia) agar cetak 100% bebas support
+                hull() {
+                    cylinder(d=btn_hole_dia, h=wall_t + 3.0);
+                    translate([-btn_hole_dia/2 - 0.5, 0, 0])
+                        cylinder(d=1.2, h=wall_t + 3.0);
+                }
+                // Chamfer bibir luar dinding kanan (X = 164.0 .. 165.8)
+                translate([0, 0, wall_t + 0.5])
+                    cylinder(d1=btn_hole_dia, d2=btn_hole_dia + 3.2, h=1.4);
+            }
+        }
+        // Label "OVERRIDE" Debossed di Dinding Samping Kanan di Atas Tombol (Z = 39.5 mm)
+        translate([box_w - 0.6, btn_side_y, btn_side_z + 10.2])
+            rotate([90, 0, 90])
+            linear_extrude(height = 1.0)
+            text("OVERRIDE", size=2.5, font="Arial:style=Bold", halign="center", valign="center");
     }
 }
 
@@ -585,6 +617,30 @@ module sigas_lid_y_nepel() {
                         cube([buzzer_cradle_od/2 + 2.0, 7.0, buzzer_cradle_h + 1.0]);
                 }
             }
+
+            // F. Dudukan Ngetrep Anti-Putar Modul Rotary Encoder KY-040 (Smart Cooking Timer)
+            // Mengunci bodi persegi metal (13.6 mm) & sudut belakang PCB (19.4 mm) sambil membebaskan jalur kabel OLED!
+            translate([ky_cx, ky_cy, 0]) {
+                // 1. Kerah Persegi Pengunci Bodi Metal Encoder (Z = ceiling_z - 5.0 .. ceiling_z)
+                translate([0, 0, ceiling_z - 5.0])
+                difference() {
+                    translate([-ky_body_sq/2 - 1.8, -ky_body_sq/2 - 1.8, 0])
+                        rounded_box(ky_body_sq + 3.6, ky_body_sq + 3.6, 5.1, 1.5);
+                    translate([-ky_body_sq/2, -ky_body_sq/2, -0.5])
+                        cube([ky_body_sq, ky_body_sq, 6.0]);
+                    // Buka sisi -X untuk jalur kaki solder pin header
+                    translate([-ky_body_sq/2 - 2.5, -ky_body_sq/2 + 1.2, -0.5])
+                        cube([3.0, ky_body_sq - 2.4, 6.0]);
+                }
+                // 2. Penjepit Sudut Belakang PCB KY-040 (Bentang Dalam Y = 19.4 mm, X = +2.5 .. +9.7 mm, Tinggi 7.6 mm)
+                for (sy = [-ky_pcb_w/2 - 1.8, ky_pcb_w/2]) {
+                    translate([2.5, sy, ceiling_z - 7.6])
+                        cube([7.2, 1.8, 7.7]);
+                }
+                // Dinding stopper belakang PCB (+X = +9.7 mm)
+                translate([9.7, -ky_pcb_w/2 - 1.8, ceiling_z - 7.6])
+                    cube([1.8, ky_pcb_w + 3.6, 7.7]);
+            }
         }
         
         // --- PROSES PEMOTONGAN LUBANG PADA TUTUP ---
@@ -616,11 +672,19 @@ module sigas_lid_y_nepel() {
                 cylinder(d=1.8, h=cradle_h + 2);
         }
         
-        // 5. Lubang Tombol Sakelar Push Button 12.30 mm
-        translate([oled_cx, cy1 + 54.0, -2]) {
-            cylinder(d=btn_hole_dia, h=lid_h + 10);
-            translate([0, 0, lid_h - 1.2])
-                cylinder(d=btn_hole_dia + 3.5, h=2.0); // Chamfer bibir luar rapi
+        // 5. Lubang Poros Drat M7 Modul Rotary Encoder KY-040 (Ø 7.30 mm) + Skala Dial Timer di Atas Tutup
+        translate([ky_cx, ky_cy, 0]) {
+            translate([0, 0, -2])
+                cylinder(d=ky_bush_dia, h=lid_h + 10);
+            // Ceruk tipis 0.5 mm di plafon dalam agar drat M7 menonjol keluar 4.5 mm untuk mur pengunci
+            translate([0, 0, ceiling_z - 0.5])
+                cylinder(d=12.4, h=1.0);
+            // 12 Garis Indeks Skala Putar Timer (Radius 9.2 .. 11.2 mm di luar kenop Ø 15 mm)
+            for (a = [0 : 30 : 330]) {
+                rotate([0, 0, a])
+                translate([9.2, -0.4, lid_h - 0.5])
+                    cube([2.0, 0.8, 1.0]);
+            }
         }
         
         // 6. Kisi Akustik Buzzer Sirine Industri (Ø 22.7 mm pada X = buzzer_cx, Y = buzzer_cy)
@@ -652,10 +716,10 @@ module sigas_lid_y_nepel() {
             linear_extrude(height = 1.0)
             text("SIGAS", size=6.5, font="Arial:style=Bold", halign="center", valign="center");
             
-        // 9. Label Tombol Multi-Aksi "RESET / MUTE" Debossed 0.6mm (Menggantikan "OVERRIDE")
-        translate([oled_cx, cy1 + 64.0, lid_h - 0.6])
+        // 9. Label Kenop Putar "TIMER MASAK" Debossed 0.6mm di Bawah Dial KY-040
+        translate([ky_cx, ky_cy + 14.2, lid_h - 0.6])
             linear_extrude(height = 1.0)
-            text("RESET / MUTE", size=2.6, font="Arial:style=Bold", halign="center", valign="center");
+            text("TIMER MASAK", size=2.5, font="Arial:style=Bold", halign="center", valign="center");
     }
 }
 
@@ -976,6 +1040,58 @@ module suction_cup_40mm_realistic() {
         cylinder(d=suction_nut_dia, h=5.0);
 }
 
+// Modul Visual Realistis Rotary Encoder Switch KY-040 + Kenop Putar Timer (Titik Z=0 pada permukaan bawah plafon lid)
+module ky040_rotary_encoder_realistic() {
+    // 1. PCB Hitam KY-040 (26.2 x 18.8 x 1.6 mm) di bawah bodi metal encoder
+    color([0.10, 0.11, 0.13])
+        translate([-16.7, -9.4, -8.1])
+        cube([26.2, 18.8, 1.6]);
+    // 2. Bodi Persegi Metal Encoder (12.6 x 13.2 x 6.5 mm)
+    color([0.78, 0.80, 0.83])
+        translate([-6.3, -6.6, -6.5])
+        cube([12.6, 13.2, 6.5]);
+    // 3. Leher Drat M7 x 7.0 mm + Mur Hex Pengunci M7 di Atas Tutup + Poros Putar Ø 6.0 mm
+    color([0.82, 0.84, 0.88]) {
+        cylinder(d=6.8, h=7.0);
+        translate([0, 0, lid_top_t - 0.4])
+            cylinder(d=11.0, h=2.0, $fn=6);
+        cylinder(d=6.0, h=16.5);
+    }
+    // 4. Kenop Topi Putar Timer Masakan (Ø 15.0 mm x 16.5 mm) + Garis Indikator Putih
+    color([0.16, 0.18, 0.22])
+        translate([0, 0, lid_top_t + 2.0]) {
+            cylinder(d=15.0, h=14.5);
+            cylinder(d1=16.2, d2=15.0, h=2.5);
+        }
+    color([0.95, 0.75, 0.20])
+        translate([0, 2.0, lid_top_t + 16.2])
+        cube([1.4, 5.0, 0.8], center=true);
+    // 5. 5 Pin Header Siku (CLK, DT, SW, +, GND) mengarah ke -X
+    color([0.85, 0.75, 0.25])
+        for (py = [-5.08, -2.54, 0, 2.54, 5.08]) {
+            translate([-22.0, py, -7.3])
+                rotate([0, 90, 0])
+                cylinder(d=0.65, h=6.5);
+        }
+}
+
+// Modul Visual Realistis Sakelar Push Button Logam 12 mm ("OVERRIDE / MUTE") di Dinding Samping Kanan
+module side_override_button_realistic() {
+    rotate([0, 90, 0]) {
+        // Bodi ulir dalam M12 & mur belakang
+        color([0.75, 0.78, 0.82]) {
+            translate([0, 0, -11.0]) cylinder(d=11.8, h=11.0);
+            translate([0, 0, -5.5]) cylinder(d=16.5, h=2.2, $fn=6);
+            // Bibir bezel luar stainless
+            cylinder(d1=14.8, d2=13.6, h=2.2);
+        }
+        // Kancing tekan merah-metalik darurat
+        color([0.85, 0.20, 0.20])
+            translate([0, 0, 1.2])
+            cylinder(d=9.2, h=1.8);
+    }
+}
+
 // ==============================================================================
 // 12. KONTROL TAMPILAN RENDERING (NUMERIK)
 // ==============================================================================
@@ -1003,12 +1119,16 @@ if (MODE == 0) {
         }
     }
         
-    // 2. Bodi Bawah (Alas Z=0 rata - Bisa langsung ke dinding/kayu atau masuk ke Braket Suction)
+    // 2. Bodi Bawah + Sakelar Override Samping Kanan
     color([0.22, 0.28, 0.38]) sigas_base_y_nepel();
+    translate([box_w, btn_side_y, btn_side_z])
+        side_override_button_realistic();
     
-    // 3. Tutup Atas (Terangkat +52mm Exploded View)
+    // 3. Tutup Atas (Terangkat +52mm Exploded View) + Modul Rotary Timer KY-040
     translate([0, 0, base_h + 52])
         color([0.28, 0.36, 0.48, 0.88]) sigas_lid_y_nepel();
+    translate([ky_cx, ky_cy, base_h + 52 + lid_h - lid_top_t])
+        ky040_rotary_encoder_realistic();
         
     // 4. Modul Layar OLED 0.96" + Tutup Belakang OLED
     translate([oled_cx - oled_pocket_w/2 + 0.2, oled_cy - oled_pocket_h/2 + 0.2, base_h + 52 + lid_h - lid_top_t - 2.8]) {
@@ -1087,10 +1207,18 @@ else if (MODE == 7) {
         }
     }
     color([0.22, 0.28, 0.38]) sigas_base_y_nepel();
+    translate([box_w, btn_side_y, btn_side_z])
+        side_override_button_realistic();
     translate([0, 0, base_h])
         color([0.28, 0.36, 0.48, 0.94]) sigas_lid_y_nepel();
+    translate([ky_cx, ky_cy, base_h + lid_h - lid_top_t])
+        ky040_rotary_encoder_realistic();
     translate([sol_cx, sol_cy, floor_t])
         solenoid_2w025_assembly_y();
     translate([pcb_x0, pcb_y0, floor_t + pcb_post_h])
         sigas_assembled_pcb_realistic();
+}
+else if (MODE == 8) {
+    // Tampilan Tutup Atas Tegak Normal (Untuk Pratinjau Muka Atas)
+    sigas_lid_y_nepel();
 }

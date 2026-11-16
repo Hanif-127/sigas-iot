@@ -21,7 +21,8 @@ Tabel berikut adalah rincian biaya komponen nyata (*real purchasing cost*) per 1
 | 7 | **Modul Layar OLED 0.96'' I2C SSD1306** (128x64 Pixel, Biru/Putih, 4-Pin) | 1 pcs | Rp 20.000 | Rp 20.000 | Toko Elektronik Display |
 | 8 | **Modul RTC DS3231 I2C + Baterai CR2032** (Jam presisi tinggi dengan osilator TCXO) | 1 pcs | Rp 15.000 | Rp 15.000 | Toko Modul Mikrokontroler |
 | 9 | **Active Piezo Siren SFM-27 Ø 22.7 mm 12V** (Suara keras $>95\text{ dB}$, continuous beep) | 1 pcs | Rp 10.000 | Rp 10.000 | Distributor Alarm Elektronik |
-| 10 | **Tombol Sakelar Push Button Logam 12 mm Momentary** (Stainless steel flush) | 1 pcs | Rp 7.000 | Rp 7.000 | Toko Sakelar Elektronik |
+| 10 | **Tombol Sakelar Push Button Logam 12 mm Momentary** (Dipasang di dinding samping kanan — Override/Mute) | 1 pcs | Rp 7.000 | Rp 7.000 | Toko Sakelar Elektronik |
+| 10B | **Modul Rotary Encoder Switch KY-040 + Knob Topi** (Dipasang di tutup atas — Interactive Cooking Timer) | 1 pcs | Rp 8.000 | Rp 8.000 | Toko Modul Arduino / IoT |
 | 11 | **DC Step-Down Buck Converter LM2596 / Mini360** (Konversi 12V ke 5V 2A untuk ESP32) | 1 pcs | Rp 8.000 | Rp 8.000 | Toko Modul Daya |
 | 12 | **DC Power Jack Female 5.5 x 2.1 mm** (Input daya dari adaptor 12V) | 1 pcs | Rp 2.000 | Rp 2.000 | Toko Komponen Pasif |
 | **C. Casing & Aksesori Mekanis 3D Printing** | | | | | |
@@ -60,12 +61,13 @@ Semua pinout dirancang agar tidak tumpang tindih dan kompatibel dengan mikrokont
 | `MQ-6 AOUT` | `GPIO 34` (ADC1 Channel 6) | Input sinyal analog konsentrasi gas LPG (aman saat WiFi aktif) |
 | `DHT22 DATA` | `GPIO 27` | Sensor suhu & kelembaban lingkungan dapur |
 
-### C. Aktuator & Kontrol Antarmuka Tutup
+### C. Aktuator, Rotary Cooking Timer (KY-040) & Tombol Override Samping
 | Perangkat | Pin Komponen | Pin ESP32 (`config.h`) | Keterangan Sirkuit |
 | :--- | :---: | :---: | :--- |
 | **Relay Ch 1 (Sirine Buzzer 12V)** | `IN1` | `GPIO 18` | Pemicu *Active LOW* membunyikan Piezo SFM-27 ($>95\text{ dB}$) |
 | **Relay Ch 2 (Solenoid 12V NC)** | `IN2` | `GPIO 19` | Pemicu *Active LOW* membuka katup solenoid 12V (`HIGH` = tutup putus gas) |
-| **Push Button RESET / MUTE** | `Kaki 1 / Kaki 2` | `GPIO 4` / `GND` | *Active-LOW* (`INPUT_PULLUP`): `<2.5s` mute, `2.5-8s` toggle katup, `>8s` AP portal |
+| **Rotary Encoder KY-040 (Atas)** | `CLK / DT / SW` | `GPIO 25 / 26 / 32` | Putar: Set durasi timer masak | Klik `SW`: Start/Pause/Reset Timer |
+| **Push Button OVERRIDE (Samping)** | `Kaki 1 / Kaki 2` | `GPIO 4` / `GND` | *Active-LOW* (`INPUT_PULLUP`): `<2.5s` mute, `2.5-8s` toggle katup, `>8s` AP portal |
 
 ---
 
