@@ -48,6 +48,9 @@ sol_neck_h      = 3.00;  // Tinggi leher kuningan di antara balok 19.1mm & koil 
 sol_coil_dia    = 41.80; // Diameter silinder koil hitam (41.79 mm)
 sol_coil_h      = 36.00; // Tinggi koil hitam (36.0 mm)
 sol_coil_nut_h  = 16.40; // Tinggi mur pengunci kubah (acorn nut) di atas ring 1mm (19.1+3.0+36.0+1.0+16.4 = 75.5 mm)
+sol_cable_from_top = 26.50; // Jarak dari permukaan atas tabung hitam koil ke titik tengah kabel (26.5 mm)
+sol_cable_dia   = 8.50;  // Diameter karet grommet kabel keluar dari tabung koil hitam (8.5 mm)
+sol_slot_w      = 9.20;  // Lebar celah lubang kabel di sekat pemisah (9.2 mm sesuai permintaan)
 
 // Titik Pusat Katup Solenoid di Ruang Kiri
 sol_cx = wall_t + gas_bay_w / 2 + 1.2; // X = 28.2 mm (simetris di tengah bukaan kunci pas 9.2..47.2)
@@ -495,9 +498,19 @@ module sigas_base_y_nepel() {
             linear_extrude(height = 1.0)
             text("SENSOR", size=2.5, font="Arial:style=Bold", halign="center", valign="center");
 
-        // 8. Celah Kabel & Terminal Koil Solenoid di Sekat Pemisah (Lebar 16 mm x Alas Z=30.0 agar pas kabel koil Z=35mm!)
-        translate([partition_x - 1, sol_cy - 8, 30.0])
-            cube([partition_t + 2, 16.0, base_h - 28.0]);
+        // 8. Celah Kabel Koil Solenoid di Sekat Pemisah (Lebar 9.2 mm, pusat grommet Ø 8.5 mm berada 26.5 mm dari atas tabung koil!)
+        // Puncak tabung koil = floor_t (3.0) + sol_block_z (19.1) + sol_neck_h (3.0) + sol_coil_h (36.0) = 61.10 mm
+        // Titik tengah kabel = 61.10 - 26.50 = 34.60 mm (dasar lengkung U-slot Ø 9.2 mm berada di Z = 34.60 - 4.60 = 30.00 mm)
+        sol_cable_cz = floor_t + sol_block_z + sol_neck_h + sol_coil_h - sol_cable_from_top; // Z = 34.60 mm
+        translate([partition_x - 1, sol_cy, 0]) {
+            hull() {
+                translate([0, 0, sol_cable_cz])
+                    rotate([0, 90, 0])
+                    cylinder(d=sol_slot_w, h=partition_t + 2);
+                translate([0, -sol_slot_w/2, base_h + 1])
+                    cube([partition_t + 2, sol_slot_w, 1.0]);
+            }
+        }
             
         // 9. Ventilasi Drain Gas Lantai di Bawah Solenoid
         for (vy = [-15.0, 15.0]) {
@@ -1083,20 +1096,26 @@ module solenoid_2w025_assembly_y() {
         translate([0, 0, sol_block_z])
             cylinder(d1=29.0, d2=26.0, h=sol_neck_h + 0.5);
     }
-    // 2. Koil Hitam Ø 41.80 x 36.0 mm + Grommet Kabel
+    // 2. Koil Hitam Ø 41.80 x 36.0 mm + Grommet Kabel Bulat Ø 8.5 mm (26.5 mm dari atas tabung koil!)
+    cable_cz_local = coil_z0 + sol_coil_h - sol_cable_from_top; // 22.1 + 36.0 - 26.5 = 31.60 mm (Z_world = 34.60 mm)
     color([0.14, 0.14, 0.17]) {
         translate([0, 0, coil_z0])
             cylinder(d=sol_coil_dia, h=sol_coil_h);
-        translate([sol_coil_dia/2 - 4, -6, coil_z0 + 8])
-            cube([6, 12, 12]);
+        // Karet Grommet Bulat Ø 8.5 mm menonjol dari dinding tabung koil hitam menuju celah sekat 9.2 mm
+        translate([sol_coil_dia/2 - 2.5, 0, cable_cz_local])
+            rotate([0, 90, 0])
+            cylinder(d=sol_cable_dia, h=6.5);
+        translate([sol_coil_dia/2 + 2.2, 0, cable_cz_local])
+            rotate([0, 90, 0])
+            cylinder(d1=sol_cable_dia, d2=6.8, h=2.5);
     }
-    // 3. Kabel Merah & Hitam Koil
+    // 3. Kabel Merah & Hitam Koil (Keluar dari titik tengah grommet Z_lokal = 31.60 mm)
     color([0.85, 0.15, 0.15])
-        translate([sol_coil_dia/2 + 4, -2.5, coil_z0 + 13])
-        rotate([0, 90, 0]) cylinder(d=1.6, h=10, center=true);
-    color([0.1, 0.1, 0.1])
-        translate([sol_coil_dia/2 + 4, 2.5, coil_z0 + 13])
-        rotate([0, 90, 0]) cylinder(d=1.6, h=10, center=true);
+        translate([sol_coil_dia/2 + 6.5, -1.6, cable_cz_local])
+        rotate([0, 90, 0]) cylinder(d=2.0, h=9.0, center=true);
+    color([0.12, 0.12, 0.14])
+        translate([sol_coil_dia/2 + 6.5, 1.6, cable_cz_local])
+        rotate([0, 90, 0]) cylinder(d=2.0, h=9.0, center=true);
     // 4. Ring Atas (~1.0 mm) + Mur Hex & Kubah Acorn Nut (Puncak Z_lokal = 75.50 mm!)
     color([0.78, 0.80, 0.84]) {
         translate([0, 0, coil_z0 + sol_coil_h])
@@ -1130,32 +1149,193 @@ module solenoid_2w025_assembly_y() {
 }
 
 module sigas_assembled_pcb_realistic() {
+    // 1. Papan PCB Bolong Pertinak 92.0 x 70.0 x 1.6 mm (Profil Bertingkat Asli + 4 Lubang M3 68x58 mm)
     difference() {
-        color([0.65, 0.42, 0.22]) cube([pcb_w, pcb_d, pcb_t]);
-        // 4 Lubang sekrup M3 (Ø 3.0 mm pada offset aktual 3.35mm x 5.20mm, pitch 68.0 x 58.0 mm)
+        color([0.64, 0.40, 0.20])
+        union() {
+            // Area matriks utama (X = 0 .. 75.5 mm, Y = 0 .. 70.0 mm)
+            cube([75.5, pcb_d, pcb_t]);
+            // Lidah tab kanan bertingkat (X = 75.0 .. 92.0 mm, Y = 5.5 .. 64.5 mm sesuai foto asli)
+            translate([75.0, 5.5, 0])
+                cube([pcb_w - 75.0, pcb_d - 11.0, pcb_t]);
+        }
+        // 4 Lubang sekrup M3 (Ø 3.0 mm pada X = 3.35 & 71.35 mm, Y = 6.00 & 64.00 mm)
         for (sx = [0, pcb_mount_dx]) {
             for (sy = [0, pcb_mount_dy]) {
                 translate([pcb_hole_off_x + sx, pcb_hole_off_y + sy, -0.5])
                     cylinder(d=pcb_hole_dia, h=pcb_t + 1.0);
             }
         }
-    }
-    // Strip Pin Konektor Emas di Sisi Kanan PCB Pertinak (Simetris terhadap pusat Y PCB!)
-    color([0.90, 0.75, 0.24])
-        for (gy = [-24.0 : 3.2 : 24.0]) {
-            translate([pcb_hole_off_x + pcb_mount_dx + 4.5, pcb_d/2 + gy - 0.9, pcb_t - 0.1])
-                cube([14.5, 1.8, 0.2]);
-        }
-    translate([6.5, pcb_d/2 - 10.25, pcb_t]) color([0.1, 0.65, 0.25]) cube([10.0, 20.5, 10.0]);
-    translate([18.5, pcb_d/2 - 22.0, pcb_t]) {
-        color([0.12, 0.12, 0.14]) cube([36.0, 44.0, 1.6]);
-        for (rx = [2.0, 18.5]) {
-            color([0.05, 0.45, 0.85]) translate([rx, 12.5, 1.6]) cube([15.5, 19.0, 15.0]);
+        // Gerigi setengah-lubang di sepanjang tepi potong kiri (X = 0) sesuai foto
+        for (py = [9.5 : 2.54 : 60.5]) {
+            translate([0, py, -0.5])
+                cylinder(d=1.3, h=pcb_t + 1.0, $fn=16);
         }
     }
-    translate([56.0, pcb_d/2 - 22.0, pcb_t]) {
-        color([0.08, 0.08, 0.10]) cube([26.0, 44.0, 1.6]);
-        color([0.78, 0.80, 0.84]) translate([4.0, 13.0, 1.6]) cube([16.0, 18.0, 3.0]);
+
+    // 2. 4 Baut Pengunci M3 Perak di Keempat Sudut Spacer PCB
+    color([0.82, 0.84, 0.88])
+    for (sx = [0, pcb_mount_dx]) {
+        for (sy = [0, pcb_mount_dy]) {
+            translate([pcb_hole_off_x + sx, pcb_hole_off_y + sy, pcb_t])
+                cylinder(d=5.4, h=2.0, $fn=24);
+        }
+    }
+
+    // 3. ESP32 DevKit V1 30-Pin (Kiri: X = 5.5 .. 33.5 mm, Y = 5.5 .. 57.0 mm, di atas Soket Header)
+    translate([5.5, 5.5, pcb_t]) {
+        // 2 Baris Soket Header Female Hitam 15-Pin
+        color([0.10, 0.10, 0.12]) {
+            translate([1.2, 5.0, 0]) cube([2.5, 39.0, 8.5]);
+            translate([24.3, 5.0, 0]) cube([2.5, 39.0, 8.5]);
+        }
+        // Papan PCB Hitam ESP32 DevKit V1 (28.0 x 51.5 x 1.6 mm)
+        translate([0, 0, 8.5]) {
+            color([0.08, 0.09, 0.11])
+                rounded_box(28.0, 51.5, 1.6, 1.5);
+            // Baris Pin Emas Solder (2 x 15 pin)
+            color([0.90, 0.76, 0.25])
+            for (i = [0 : 14]) {
+                for (px = [2.0, 26.0]) {
+                    translate([px, 6.2 + i * 2.54, 1.6])
+                        cylinder(d=1.1, h=0.8, $fn=12);
+                }
+            }
+            // Kaleng Pelindung RF Perak ESP-WROOM-32 (18.0 x 19.2 x 3.2 mm) + Antena PCB
+            color([0.82, 0.84, 0.87])
+                translate([5.0, 25.0, 1.6])
+                cube([18.0, 19.2, 3.2]);
+            color([0.75, 0.62, 0.22])
+                translate([6.0, 45.0, 1.6])
+                cube([16.0, 5.2, 0.2]);
+            // Konektor Micro-USB Perak di Ujung Depan (-Y)
+            color([0.80, 0.82, 0.86])
+                translate([10.2, -1.2, 1.6])
+                cube([7.6, 5.6, 2.8]);
+            // 2 Tombol Taktil EN & BOOT (Kiri & Kanan Micro-USB)
+            for (bx = [3.6, 20.4]) {
+                color([0.75, 0.77, 0.80]) translate([bx, 1.2, 1.6]) cube([4.0, 3.2, 1.4]);
+                color([0.12, 0.12, 0.14]) translate([bx + 2.0, 2.8, 3.0]) cylinder(d=2.0, h=0.8, $fn=16);
+            }
+            // Chip UART CP2102, Regulator AMS1117 & Kapasitor SMD Kuning
+            color([0.14, 0.15, 0.18]) {
+                translate([11.5, 8.0, 1.6]) cube([5.0, 5.0, 0.9]);
+                translate([5.5, 15.0, 1.6]) cube([6.5, 3.6, 1.5]);
+            }
+            color([0.92, 0.72, 0.18])
+                translate([19.0, 10.5, 1.6]) cube([3.2, 2.0, 1.4]);
+        }
+    }
+
+    // 4. Modul Relay 2-Channel 5V SONGLE (Tengah: X = 35.0 .. 73.5 mm, Y = 6.5 .. 57.5 mm, di atas 4 Standoff)
+    translate([35.0, 6.5, pcb_t]) {
+        // 4 Tiang Standoff Hex Perak (Tinggi 5.5 mm) + 4 Sekrup Sudut Perak
+        color([0.80, 0.82, 0.86])
+        for (rx = [2.8, 35.7]) {
+            for (ry = [2.8, 48.2]) {
+                translate([rx, ry, 0]) cylinder(d=5.8, h=5.5, $fn=6);
+                translate([rx, ry, 5.5 + 1.6]) cylinder(d=5.2, h=1.8, $fn=24);
+            }
+        }
+        // Papan PCB Hitam Modul Relay 2-Ch (38.5 x 51.0 x 1.6 mm)
+        translate([0, 0, 5.5]) {
+            color([0.09, 0.10, 0.12])
+                rounded_box(38.5, 51.0, 1.6, 1.5);
+            // 2 Kotak Relay Biru SONGLE SRD-05VDC-SL-C (15.6 x 19.0 x 15.8 mm)
+            color([0.10, 0.50, 0.88]) {
+                translate([2.2, 18.0, 1.6]) cube([15.8, 19.5, 15.8]);
+                translate([20.5, 18.0, 1.6]) cube([15.8, 19.5, 15.8]);
+            }
+            // Terminal Block Sekrup 6-Pin Biru di Belakang (+Y = 38.2 .. 46.2 mm) + 6 Kepala Sekrup Perak
+            color([0.08, 0.42, 0.78])
+                translate([3.2, 38.2, 1.6])
+                cube([32.0, 8.0, 10.5]);
+            color([0.82, 0.84, 0.88])
+            for (i = [0 : 5]) {
+                translate([6.0 + i * 5.3, 42.2, 12.1])
+                    cylinder(d=3.8, h=0.8, $fn=20);
+            }
+            // 2 Optocoupler PC817 Hitam + 2 Dioda Merah + Jumper JD-VCC + Soket JST-XH Putih 4-Pin di Depan (-Y)
+            color([0.14, 0.15, 0.18]) {
+                translate([11.0, 7.5, 1.6]) cube([6.5, 4.6, 2.2]);
+                translate([21.0, 7.5, 1.6]) cube([6.5, 4.6, 2.2]);
+                translate([8.0, 1.5, 1.6]) cube([5.2, 2.6, 6.0]); // Jumper JD-VCC
+            }
+            color([0.85, 0.22, 0.15]) {
+                translate([6.5, 13.5, 1.6]) cube([3.2, 1.6, 1.4]);
+                translate([28.5, 13.5, 1.6]) cube([3.2, 1.6, 1.4]);
+            }
+            // Konektor JST-XH Putih 4-Pin Input Relay + Lengkung Kabel Kuning/Biru/Hitam/Merah
+            color([0.94, 0.94, 0.92])
+                translate([17.5, 1.2, 1.6])
+                cube([12.5, 5.8, 6.5]);
+        }
+        // Busur Kabel Sinyal Input Relay (Kuning, Biru, Hitam, Merah) masuk ke PCB di depan
+        for (wi = [0 : 3]) {
+            wcols = [[0.95, 0.80, 0.12], [0.12, 0.38, 0.88], [0.12, 0.12, 0.14], [0.88, 0.16, 0.16]];
+            color(wcols[wi])
+            hull() {
+                translate([19.2 + wi * 2.54, 3.5, 5.5 + 6.5]) sphere(d=1.7, $fn=12);
+                translate([18.0 + wi * 2.2, -2.5, 4.5]) sphere(d=1.7, $fn=12);
+                translate([19.0 + wi * 2.2, 1.5, 1.0]) sphere(d=1.7, $fn=12);
+            }
+        }
+    }
+
+    // 5. Terminal Block Hijau 4-Pin di Lidah Kanan (X = 75.2 .. 85.2 mm, Y = 33.0 .. 53.5 mm) + Label "G|12|G|12"
+    translate([75.2, 33.0, pcb_t]) {
+        color([0.18, 0.62, 0.28])
+            cube([10.0, 20.5, 10.8]);
+        // 4 Sekrup Perak Terminal Hijau
+        color([0.82, 0.84, 0.88])
+        for (ti = [0 : 3]) {
+            translate([5.0, 2.8 + ti * 5.0, 10.8])
+                cylinder(d=3.8, h=0.7, $fn=20);
+        }
+        // Stiker Label Putih "G | 12 | G | 12" di Tepi Kanan
+        color([0.95, 0.95, 0.93])
+            translate([10.2, 0.5, 0.1])
+            cube([4.8, 19.5, 0.4]);
+    }
+
+    // 6. Kabel Jumper Daya Merah Melengkung dari Terminal Hijau ke Terminal Relay Biru (Sesuai Foto!)
+    color([0.88, 0.14, 0.16]) {
+        hull() {
+            translate([80.0, 51.0, pcb_t + 9.5]) sphere(d=2.3, $fn=14);
+            translate([74.0, 55.5, pcb_t + 14.0]) sphere(d=2.3, $fn=14);
+        }
+        hull() {
+            translate([74.0, 55.5, pcb_t + 14.0]) sphere(d=2.3, $fn=14);
+            translate([62.0, 50.0, pcb_t + 14.0]) sphere(d=2.3, $fn=14);
+        }
+        hull() {
+            translate([62.0, 50.0, pcb_t + 14.0]) sphere(d=2.3, $fn=14);
+            translate([51.0, 48.5, pcb_t + 13.0]) sphere(d=2.3, $fn=14);
+        }
+    }
+
+    // 7. Modul RTC DS3231 Tegak + Dudukan Baterai Koin CR2032 Hitam/Perak & 3 Soket JST-XH Putih di Sisi Belakang (+Y)
+    // Soket JST-XH Putih 1 (OLED 4-Pin), 2 (MQ-6), 3 (DHT22) beserta Label Kertas Putih
+    color([0.94, 0.94, 0.92]) {
+        translate([8.0, 58.2, pcb_t]) cube([11.5, 5.8, 7.0]);   // JST OLED
+        translate([41.0, 58.2, pcb_t]) cube([9.5, 5.8, 7.0]);   // JST MQ-6
+        translate([52.5, 58.2, pcb_t]) cube([9.5, 5.8, 7.0]);   // JST DHT22
+        // Strip Label Kertas Putih di Tepi Belakang (+Y = 64.5 .. 69.2 mm)
+        translate([7.5, 64.8, pcb_t]) cube([56.0, 4.4, 0.4]);
+    }
+    // Modul RTC DS3231 Tegak (X = 21.0 .. 39.5 mm, Y = 58.5 mm) + Baterai Koin CR2032 Ø 20 mm
+    translate([21.0, 58.5, pcb_t]) {
+        color([0.10, 0.10, 0.12])
+            translate([2.0, -1.2, 0]) cube([14.5, 2.5, 7.5]); // Soket Header RTC
+        // PCB Biru Tua RTC DS3231 Tegak
+        color([0.12, 0.22, 0.48])
+            translate([0, 1.2, 4.0]) cube([18.5, 1.6, 22.0]);
+        // Rumah Baterai Koin Hitam Ø 20.5 mm + Koin Perak CR2032 menghadap belakang/atas
+        translate([9.25, 2.8, 14.5])
+        rotate([-90, 0, 0]) {
+            color([0.12, 0.12, 0.14]) cylinder(d=20.5, h=3.2, $fn=40);
+            color([0.84, 0.86, 0.90]) translate([0, 0, 0.8]) cylinder(d=18.5, h=2.6, $fn=40);
+        }
     }
 }
 
@@ -1477,4 +1657,28 @@ else if (MODE == 7) {
 else if (MODE == 8) {
     // Tampilan Tutup Atas Tegak Normal (Untuk Pratinjau Muka Atas)
     sigas_lid_y_nepel();
+}
+else if (MODE == 9) {
+    // Tampilan Dalam Terbuka Tanpa Tutup Atas (Memperlihatkan Detail PCB Pertinak, Relay, ESP32, RTC & Celah Kabel 9.2mm)
+    translate([0, 0, -cradle_floor_t]) {
+        color([0.18, 0.22, 0.30]) sigas_universal_bracket();
+        for (side = [-1, 1]) {
+            wx_stud = (side == -1) ? -wing_stud_offset : (box_w + wing_stud_offset);
+            wy_list = (side == -1) ? wing_y_L : wing_y_R;
+            for (wy = wy_list) {
+                translate([wx_stud, wy, 0]) suction_cup_40mm_realistic();
+            }
+        }
+    }
+    color([0.22, 0.28, 0.38]) sigas_base_y_nepel();
+    translate([box_w, btn_side_y, btn_side_z])
+        side_override_button_realistic();
+    translate([dc_jack_x, 0, dc_jack_z])
+        dc_barrel_socket_12v_realistic();
+    translate([gx12_x, 0, gx12_z])
+        gx12_3pin_aviation_socket_realistic();
+    translate([sol_cx, sol_cy, floor_t])
+        solenoid_2w025_assembly_y();
+    translate([pcb_x0, pcb_y0, floor_t + pcb_post_h])
+        sigas_assembled_pcb_realistic();
 }

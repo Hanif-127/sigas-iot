@@ -94,7 +94,7 @@ flowchart LR
 * Tinggi bodi bawah disesuaikan ke **`66,5 mm`** dan tutup **`18,5 mm`** (total boks tertutup **`85,0 mm`**, plafon dalam `Z = 82,0 mm`) untuk menjamin *headroom* aman **`3,50 mm`** di atas puncak mur kubah (*acorn nut* + ring `1 mm`) katup solenoid yang memiliki tinggi total aktual **`75,5 mm`**.
 
 #### 3. Sekat Pemisah Solid 3.0 mm (*Firewall Bulkhead*) & Validasi Dimensi Aktual Solenoid + Nozle `13,5 mm`
-* Ruang boks dibagi dua zona terisolasi (Zona Gas `48,0 mm` vs Zona Elektronik `108,0 mm`) oleh sekat solid **`3,0 mm`** dengan celah U-notch kabel & terminal koil **`16,0 mm`** (`Z >= 30,0 mm`), penahan samping balok kuningan disesuaikan dengan tinggi aktual balok **`19,1 mm` (`18,1 mm` bodi + `1,0 mm` kaki *house mur*)**, drat **`G1/4" (12 mm)`** dengan **nozle kuningan `Ø 13,5 mm` sepanjang `23,1 mm`** dari muka hex `16 mm`, serta **2 lubang baut diagonal bawah lantai berjarak as-ke-as `30,8 mm` (`dY = 23,1 mm`, `dX = 20,37 mm`)** *countersunk* rata `Z = 0` untuk *house mur* `Ø 7,85 mm`.
+* Ruang boks dibagi dua zona terisolasi (Zona Gas `48,0 mm` vs Zona Elektronik `108,0 mm`) oleh sekat solid **`3,0 mm`** dengan **celah U-slot kabel koil selebar `9,2 mm`** (pas untuk grommet kabel **`Ø 8,5 mm`** yang titik tengahnya berada **`26,5 mm` dari puncak tabung hitam koil** pada `Z = 34,6 mm`, dasar lengkung di `Z = 30,0 mm`), penahan samping balok kuningan disesuaikan dengan tinggi aktual balok **`19,1 mm` (`18,1 mm` bodi + `1,0 mm` kaki *house mur*)**, drat **`G1/4" (12 mm)`** dengan **nozle kuningan `Ø 13,5 mm` sepanjang `23,1 mm`** dari muka hex `16 mm`, serta **2 lubang baut diagonal bawah lantai berjarak as-ke-as `30,8 mm` (`dY = 23,1 mm`, `dX = 20,37 mm`)** *countersunk* rata `Z = 0` untuk *house mur* `Ø 7,85 mm`.
 
 #### 4. Jendela Layar OLED 0.96" Flush & Klem Belakang Snap-Fit (Bebas Lem)
 * **Jendela Tembus Penuh:** Bukaan kaca OLED berukuran presisi **`27,00 mm x 15,55 mm`** menembus rata (*flush*) tanpa saku menjorok yang menimbun debu minyak.
@@ -122,7 +122,7 @@ flowchart LR
 | **Kedalaman Luar Boks ($Y$)** | **`88.0 mm` / `50.0 mm` (Zona Gas)** | Bertingkat: Zona PCB `Y=0..88`, Zona Gas Hex-Sejajar `Y=19..69` (balok `37,1 mm` + 2 hex `6,45 mm`; nozle `Ø 13,5 × 23,1 mm`) |
 | **Tinggi Bodi Bawah ($Z$)** | **`66.5 mm`** | Menampung solenoid 2W-025-08 (`tinggi total 75,5 mm`: balok `19,1/18,1 mm` + leher `3 mm` + koil `36 mm` + ring `1 mm` + mur kubah) & PCB; rel visor `Z=24,2..66,5` |
 | **Tinggi Tutup Atas ($Z$)** | **`18.5 mm`** | Total tinggi boks tertutup = **`85.0 mm`** (plafon dalam `Z=82,0 mm`, *headroom* aman `3,5 mm` di atas puncak solenoid `78,5 mm`) |
-| **Ketebalan Seluruh Dinding** | **`3.0 mm`** | Dinding luar, lantai, sekat tengah (`+ U-notch Z>=30`), plafon seragam `3.0 mm` |
+| **Ketebalan Seluruh Dinding** | **`3.0 mm`** | Dinding luar, lantai, sekat tengah (`+ U-slot kabel 9,2 mm` untuk grommet `Ø 8,5 mm` di `26,5 mm` dari atas koil), plafon seragam `3.0 mm` |
 | **Lubang Baut & Drain Solenoid** | **`Diagonal 30.8 mm (23.1 × 20.37 mm)`** | 2 slot `5.0 × 6.0 mm` *countersunk* rata `Z=0` (`Ø 8.8 mm`) untuk house mur `Ø 7.85 mm` + 2 drain `Ø 6.5 mm` |
 | **Radius Sudut Membulat Luar** | **`R 5.0 mm`** | 4 Tiang baut M3 konsentris sudut bertingkat + pin interlocking |
 | **Jendela Layar OLED 0.96"** | **`27.00 x 15.55 mm`** | Through-cut lurus tembus rata tanpa selaput sisa |
