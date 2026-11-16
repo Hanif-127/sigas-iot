@@ -175,3 +175,11 @@
 * **Tautan Demo:** `https://s.id/sigas-demo` (Demo Video Produk)
 * **Script Presenter (Penutup):**  
   > *"Keselamatan bukan lagi kemewahan milik industri besar. Dengan SIGAS, setiap pedagang pecel lele, warung tegal, dan kantin sekolah berhak mendapatkan proteksi keselamatan terbaik demi melindungi mata pencaharian mereka. Mari bersama kami wujudkan dapur UMKM Indonesia yang aman, cerdas, dan berdaya. Terima kasih."*
+
+---
+
+## Lampiran Strategis Pitch Deck (Lihat Berkas Terpisah)
+* Untuk **Analisa Permasalahan *Unattended Cooking* (NFPA), Fitur Baru Interactive Rotary Cooking Timer (KY-040 di Atas + Tombol Override di Samping), serta Tameng Ilmiah Q&A Juri (Kasus Kebocoran di Bawah Regulator / Hukum Segitiga Api & Lock-Up Pressure SNI 7369:2012)**, baca selengkapnya di:
+  👉 [`06_MATERI_PITCHDECK_PERMASALAHAN_TIMER_DAN_QA_JURI.md`](./06_MATERI_PITCHDECK_PERMASALAHAN_TIMER_DAN_QA_JURI.md)
+* Untuk **Analisa Ekspansi BMC 3-Tier, Penerapan di Dapur MBG (2.500–3.000 porsi/hari), UMKM Olahan Pangan (Selai, Dodol, Pasteurisasi Susu, Pabrik Tahu-Tempe, Bakery), & Skalabilitas Katup Pipa Industri**, baca selengkapnya di:
+  👉 [`07_ANALISA_BMC_SKALABILITAS_UMKM_KOMPLEKS_DAN_INDUSTRI.md`](./07_ANALISA_BMC_SKALABILITAS_UMKM_KOMPLEKS_DAN_INDUSTRI.md)

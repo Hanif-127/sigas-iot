@@ -42,20 +42,22 @@ SIGAS membagi target konsumen menjadi dua tingkatan (*B2C Direct* dan *B2B Clust
 * **Karakteristik:** Memasak menggunakan tabung LPG 3 kg selama 10–14 jam setiap hari, ruang dapur sempit (ukuran kios $2 \times 3\text{ meter}$), memiliki kebiasaan membiarkan regulator terpasang bertekanan di malam hari.
 * **Pain Points:** Takut kebakaran saat warung ditinggal tutup, takut selang digigit tikus, cemas dengan karet seal tabung yang sering bocor dan mendesis.
 
-### B. Decision Makers / Paying Entities — Segmen Korporasi & Pengelola B2B (Cluster Management)
-* **Pengelola Sentra Kuliner & Pujasera Terpadu:** Pengelola sentra UMKM kuliner perkotaan yang menaungi 20 hingga 50 kios dalam satu atap bersama.
-* **Pengelola Kantin Sekolah / Perguruan Tinggi:** Institusi pendidikan yang wajib menegakkan standar keselamatan kerja (K3) di area kantin sekolah.
-* **Pengelola Cloud Kitchen & Dapur Bersama:** Bisnis dapur sewa modern yang memerlukan audit log keselamatan real-time untuk asuransi properti.
-* **Kebutuhan:** Mencegah satu kios meledak yang dapat menghancurkan seluruh fasilitas sentra kuliner, menurunkan premi asuransi kebakaran gedung.
+### B. Decision Makers / Paying Entities — Segmen B2B Produksi Pangan, Dapur MBG & Kawasan Industri
+* **Dapur Satuan Pelayanan Pemenuhan Gizi (SPPG) — Program Makan Bergizi Gratis (MBG):** Memasak 2.500–3.000 porsi/hari mulai pukul 02.00 dini hari; membutuhkan *Rotary Batch Timer* anti-lupa dan pengawasan kebocoran multi-tungku.
+* **UMKM Produksi & Pengolahan Pangan Kompleks:** Produsen selai buah, dodol/jenang, gula aren/semut, pasteurisasi susu LTLT (30 menit presisi), pabrik tahu-tempe (rawan *foam boil-over flameout*), perebusan kaldu bakso 4–8 jam, *roastery* kopi, dan *bakery deck oven*.
+* **Pengelola Sentra Kuliner, Pujasera, Cloud Kitchen & Kantin Sekolah/Kampus:** Menaungi 20–50 kios dalam satu atap bersama dan membutuhkan *RTC Night Auto-Lockout* serta audit log keselamatan K3 untuk menekan risiko kebakaran & premi asuransi.
+*(Lihat analisa lengkap skalabilitas UMKM kompleks & industri besar di [`07_ANALISA_BMC_SKALABILITAS_UMKM_KOMPLEKS_DAN_INDUSTRI.md`](./07_ANALISA_BMC_SKALABILITAS_UMKM_KOMPLEKS_DAN_INDUSTRI.md)).*
 
 ---
 
 ## 2. Value Propositions (Proporsi Nilai)
 Mengapa konsumen harus memilih SIGAS dibandingkan solusi lain?
 
-1. **Physical Auto-Cutoff $< 1.0\text{ Detik}$ (Bukan Sekadar Alarm Berisik):**
-   Berbeda dengan alarm pasar yang hanya berbunyi tanpa aksi, SIGAS menggunakan katup solenoid kuningan padat 2W-025-08 yang memutus suplai gas secara fisik seketika.
-2. **Floor-Level Satellite Sensing (Akurat Sesuai Sains Gas):**
+1. **Physical Auto-Cutoff $< 0,2\text{ Detik}$ & Pemutus Segitiga Api ($1.400^\circ\text{C}$):**
+   Katup solenoid kuningan padat 2W-025-08 memutus suplai gas secara fisik seketika saat bocor atau *flameout*, sekaligus langsung memadamkan api kompor aktif ($1.400^\circ\text{C}$) dan mengunci *lock-up pressure* ($\le 41\text{ mbar}$ SNI 7369:2012) bahkan ketika rembesan berasal dari karet seal bawah regulator.
+2. **Interactive Rotary Batch Cooking Timer (KY-040 — *Safety + Daily Productivity*):**
+   Kenop putar interaktif di permukaan atas boks untuk menyetel timer masakan (1 menit – 8 jam) yang otomatis mematikan kompor saat waktu habis (`00:00`), mencegah lupa mematikan kompor (*unattended cooking / boil-dry*) dan mencegah adonan selai/dodol/susu/roti hangus.
+3. **Floor-Level Satellite Sensing (Akurat Sesuai Sains Gas):**
    Sensor satelit MQ-6 ditempatkan di dekat lantai (ketinggian 10–15 cm) karena gas LPG lebih berat daripada udara, mendeteksi akumulasi kebocoran jauh sebelum gas naik ke permukaan sumber api.
 3. **Edge-Autonomous Safety (Mandiri Tanpa Ketergantungan Internet):**
    Sistem interlock pemutusan gas 100% diproses di mikrokontroler lokal ESP32. Jika WiFi kios mati atau kuota internet habis, katup tetap bekerja memutus gas.

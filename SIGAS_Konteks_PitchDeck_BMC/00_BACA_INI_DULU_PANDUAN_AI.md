@@ -22,6 +22,8 @@ SIGAS_Konteks_PitchDeck_BMC/
 ├── 03_BUSINESS_MODEL_CANVAS_BMC.md           <-- Penjelasan rinci 9 blok BMC berbasis data lapangan
 ├── 04_EVOLUSI_DAN_REKAYASA_HARDWARE_SIGAS.md  <-- Kisah evolusi rekayasa: Mengapa & bagaimana hardware berevolusi
 ├── 05_SPEK_TEKNIS_DAN_BOM_RAB.md             <-- Bill of Materials (BOM), HPP, harga jual, pinout & dimensi
+├── 06_MATERI_PITCHDECK_PERMASALAHAN_TIMER_DAN_QA_JURI.md  <-- Analisa masalah (Unattended Cooking), Smart Timer KY-040 & Tameng Ilmiah Q&A Juri
+├── 07_ANALISA_BMC_SKALABILITAS_UMKM_KOMPLEKS_DAN_INDUSTRI.md <-- Ekspansi BMC 3-Tier, Dapur MBG, UMKM Olahan Pangan & Skalabilitas Pipa Industri
 │
 ├── Aset_Gambar_Desain_Terbaru/               <-- Render 3D definisi tinggi V3.0 siap disisipkan ke slide
 │   ├── 01_SIGAS_Exploded_Assembly_V3.png
@@ -32,7 +34,8 @@ SIGAS_Konteks_PitchDeck_BMC/
 │   ├── 06_SIGAS_Satellite_MQ6_Pod_DualMount.png
 │   ├── 07_Buzzer_SFM27_Technical_Drawing.png
 │   ├── 08_SIGAS_Bracket_Bayonet_Klep_Closeup.png
-│   └── 09_SIGAS_HexSejajar_SlideRail_Closeup.png
+│   ├── 09_SIGAS_HexSejajar_SlideRail_Closeup.png
+│   └── 10_KY040_Rotary_Encoder_SmartTimer.jpg
 │
 ├── Model_STL_3D_Siap_Cetak/                  <-- Berkas STL terverifikasi 100% 2-manifold siap 3D print
 │   ├── SIGAS_Base_External_Nepel.stl
@@ -62,8 +65,8 @@ SIGAS_Konteks_PitchDeck_BMC/
 | **Institusi** | SMK Telkom Purwokerto (Jawa Tengah) |
 | **Kompetisi** | STEAMPreneur SMK Nasional 2026 & Seleksi APICTA 2026 |
 | **Kategori** | Applied IoT, Hardware Innovation & MSME Safety Technology |
-| **Masalah Inti** | Kebakaran kios UMKM kuliner akibat kebocoran gas LPG 3 kg di malam hari saat kios tutup dan regulator tetap bertekanan. Sensor konvensional hanya bunyi alarm tanpa memutus gas secara fisik. |
-| **Solusi SIGAS** | Sistem katup pemutus otomatis berbasis solenoid kuningan industrial + pod sensor satelit gantung di lantai + dashboard pemantau mobile Flutter & cloud Firebase. Waktu respon cut-off $< 1.2\text{ detik}$. |
+| **Masalah Inti** | 1. **Lupa Mematikan Kompor (*Unattended Cooking* — Penyebab #1 Kebakaran Dapur NFPA >40%):** Rebusan air/kaldu kering (*boil-dry* $>380^\circ\text{C}$) & kegagalan *batch* masak UMKM (selai/dodol/susu/roti gosong).<br>2. **Kebocoran Gas & *Boil-Over Flameout*:** Kebocoran selang/regulator malam hari & api kompor mati tersiram luapan rebusan sementara gas terus mengucur. Sensor biasa hanya berbunyi tanpa memutus gas. |
+| **Solusi SIGAS (3-in-1)** | 1. **Interactive Rotary Cooking Timer (KY-040 di Atas + Override di Samping):** Putar durasi masak $\rightarrow$ waktu habis (`00:00`), katup solenoid otomatis memutus gas & mematikan kompor.<br>2. **Autonomous Floor-Level Gas Cutoff ($<0,2\text{ detik}$):** Pod sensor MQ-6 di lantai + katup solenoid kuningan 2W-025-08.<br>3. **RTC DS3231 Night Auto-Lockout & Cloud Flutter:** Kunci otomatis jam tutup toko & pantau multi-unit. |
 | **Keunggulan Desain Terkini (V3.0)** | 1. **Dinding Gas Bertingkat Hex-Sejajar & Rel Klik Visor:** Muka dinding depan-belakang ruang gas (`Y = 19..69 mm`) sejajar rata dengan muka luar hex kuningan `16 mm`, dilengkapi zona kunci pas terbuka `38,0 mm` (`360°` leluasa diputar) dan visor tutup ber-rel C-channel dengan klip pegas pengunci.<br>2. **Validasi Dimensi & Isolasi Solid 3.0mm:** Sekat pemisah `3.0 mm` + U-notch kabel koil `16×16 mm`, *headroom* mur koil `3,6 mm` (`tinggi boks 62,5 mm`), dan lubang baut solenoid diagonal `5,0 × 6,0 mm` *countersunk* rata `Z = 0` untuk house mur `Ø 7,85 mm` sejajar.<br>3. **1 Braket Tunggal Universal Quick-Release (8-Point Load Sharing):** Satu `SIGAS_Universal_Bracket.stl` berpelat punggung datar solid `5.0 mm` & `8` rusuk sayap untuk **lantai (4 suction cup Ø 40 mm M4)** maupun **dinding/kayu (copot kop baut -> sekrup langsung)**. Mengunci lurus via **4 menara pin tirus tertutup (soket kedap)** + **2 klep klik samping cepat-lepas** dalam 1 detik.<br>4. **Cradle OLED & Buzzer Monolitik:** Dudukan ngetrep tanpa lem untuk OLED 0.96" SSD1306 dan Buzzer Piezo SFM-27 Ø 22.7 mm. |
 | **Target Pasar** | 4.5+ Juta UMKM Kuliner Indonesia, Pengelola Sentra Kuliner / Food Court, Kantin Sekolah / Kampus. |
 | **Estimasi HPP / Jual** | HPP Manufaktur: $\approx \text{Rp } 275.000$ — Harga Jual: $\text{Rp } 450.000$ - $\text{Rp } 499.000$ (Margin kotor $40-45\%$). |
