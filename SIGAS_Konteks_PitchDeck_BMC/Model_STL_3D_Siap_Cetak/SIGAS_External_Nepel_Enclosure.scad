@@ -9,8 +9,9 @@
 // 2. Zona Kunci Pas Terbuka Lebar (Wrench Bay 38.0 mm: X = 9.2 .. 47.2 mm):
 //    - Kunci pas 16 mm leluasa menjepit seluruh bidang hex & berputar bebas tanpa mentok
 //    - Tutup Atas dilengkapi Visor Pelindung Atas ber-arch rapi di atas hex (Z >= 25.5 mm)
-// 3. Semua fitur Electronics Bay, OLED 0.96", Tombol, Buzzer SFM-27, & Braket Tunggal
-//    Quick-Release Suction Cup / Dinding tetap 100% identik dengan desain final!
+// 3. Antarmuka Industrial Lengkap: OLED 0.96", Rotary Timer KY-040 (Atas), Tombol Override (Samping),
+//    Soket Barel 12V DC M8x1 & Soket Aviation Plug 3-Pin 12mm GX12-3 PnP Sensor Gas (Depan), Buzzer SFM-27,
+//    & 1 Braket Tunggal Quick-Release Suction Cup / Dinding!
 // ==============================================================================
 
 $fn = 60; // Resolusi silinder halus
@@ -113,13 +114,19 @@ pcb_y0         = (box_d - pcb_d) / 2;             // Y = (88.0 - 72.10) / 2 = 7.
 pcb_mount_dx   = pcb_w - 9.0; // 84.0 mm
 pcb_mount_dy   = pcb_d - 9.0; // 63.1 mm
 
-// Parameter Soket Barel DC 12V (2.1 x 5.5 mm Panel-Mount M8x1) di Dinding Depan (-Y, Area 1)
-// Menutup jendela lama ESP32; daya utama 12V masuk lewat soket barel M8x1 (OD drat 8.0mm, flat anti-putar 7.0mm, kepala Ø 10.0x3.8mm)
-dc_jack_x      = 112.0;  // Posisi X di Area 1 dinding depan (di antara modul Relay & ESP32, ruang belakang kosong >22mm!)
+// Parameter Soket Barel DC 12V (2.1 x 5.5 mm M8x1) & Soket Aviation Plug 3-Pin 12mm (GX12-3) di Dinding Depan (-Y)
+// Daya utama 12V masuk lewat soket barel M8x1 (X=112.0), dan kabel Pod Sensor Gas MQ-6 PnP lepas-pasang lewat GX12-3 (X=80.0)!
+dc_jack_x      = 112.0;  // Posisi X soket 12V DC di dinding depan (di antara modul Relay & ESP32)
 dc_jack_z      = 27.5;   // Ketinggian Z=27.5 mm (16mm di atas bibir braket & 17mm di atas permukaan PCB!)
 dc_jack_dia    = 8.35;   // Diameter lubang ulir M8x1 (8.0 mm + 0.35 mm clearance)
-dc_jack_flat   = 7.45;   // Jarak antar bidang rata anti-putar (7.0 mm + 0.45 mm clearance, sekaligus jembatan bebas support!)
+dc_jack_flat   = 7.45;   // Jarak antar bidang rata anti-putar (7.0 mm + 0.45 mm clearance, bebas support!)
 dc_flange_dia  = 10.0;   // Diameter kepala luar soket DC (10.0 mm x tebal 3.8 mm)
+
+gx12_x         = 80.0;   // Posisi X soket Aviation Plug GX12-3 di kiri soket 12V DC (ruang dalam kosong >22mm!)
+gx12_z         = 27.5;   // Sejajar horizontal (Z=27.5 mm) dengan soket 12V DC
+gx12_dia       = 12.35;  // Diameter lubang ulir M12 GX12-3 (12.0 mm + 0.35 mm clearance)
+gx12_flat      = 11.45;  // Bidang rata D-flat anti-putar GX12-3 (11.0 mm + 0.45 mm clearance, jembatan atas bebas support!)
+gx12_flange_dia= 15.2;   // Diameter cincin bahu luar GX12-3 (15.0 mm)
 
 // ==============================================================================
 // 4. PARAMETER ANTARMUKA TUTUP ATAS (OLED, ROTARY TIMER KY-040, BUZZER) & TOMBOL SAMPING
@@ -428,8 +435,7 @@ module sigas_base_y_nepel() {
             }
         }
 
-        // 6 & 7. Lubang Soket Barel DC 12V (2.1 x 5.5 mm, Drat M8x1 Double-Flat Anti-Putar) di Area 1 Dinding Depan (-Y)
-        // Jendela persegi ESP32 lama ditutup penuh; digantikan lubang M8x1 (Ø 8.35 x flat 7.45 mm) yang presisi & bebas support!
+        // 6. Lubang Soket Barel DC 12V (2.1 x 5.5 mm, Drat M8x1 Double-Flat Anti-Putar) di Area 1 Dinding Depan (-Y)
         translate([dc_jack_x, 0, dc_jack_z]) {
             rotate([-90, 0, 0]) {
                 // Lubang tembus M8x1 dengan 2 bidang rata atas-bawah (7.45 mm) anti-putar & bebas support
@@ -445,10 +451,31 @@ module sigas_base_y_nepel() {
             }
         }
         // Label "12V DC" Debossed di Atas Soket Barel pada Dinding Depan (-Y = 0)
-        translate([dc_jack_x, 0.6, dc_jack_z + 7.8])
+        translate([dc_jack_x, 0.6, dc_jack_z + 9.2])
             rotate([90, 0, 0])
             linear_extrude(height = 1.0)
             text("12V DC", size=2.5, font="Arial:style=Bold", halign="center", valign="center");
+
+        // 7. Lubang Soket Aviation Plug 3-Pin 12mm (GX12-3 PnP Sensor Gas) di Kiri Soket 12V DC Dinding Depan (-Y)
+        // Dilengkapi bidang rata D-flat anti-putar (12.35 x 11.45 mm) yang presisi & 100% bebas support!
+        translate([gx12_x, 0, gx12_z]) {
+            rotate([-90, 0, 0]) {
+                intersection() {
+                    translate([0, 0, -1.5])
+                        cylinder(d=gx12_dia, h=wall_t + 3.0);
+                    translate([0, 0, wall_t/2])
+                        cube([gx12_dia + 2.0, gx12_flat, wall_t + 4.0], center=true);
+                }
+                // Ceruk tipis penuntun bahu heksagonal/flange GX12-3 (Ø 15.5 mm sedalam 0.35 mm)
+                translate([0, 0, -1.0])
+                    cylinder(d=gx12_flange_dia + 0.4, h=1.35);
+            }
+        }
+        // Label "SENSOR" Debossed di Atas Soket Aviation Plug GX12-3 (Sejajar Z dengan "12V DC")
+        translate([gx12_x, 0.6, gx12_z + 9.2])
+            rotate([90, 0, 0])
+            linear_extrude(height = 1.0)
+            text("SENSOR", size=2.5, font="Arial:style=Bold", halign="center", valign="center");
 
         // 8. Celah Kabel & Terminal Koil Solenoid di Sekat Pemisah (Lebar 16 mm x Alas Z=28.0 agar bebas mentok!)
         translate([partition_x - 1, sol_cy - 8, 28.0])
@@ -1131,6 +1158,43 @@ module dc_barrel_socket_12v_realistic() {
     }
 }
 
+// Modul Visual Realistis Soket Panel Aviation Plug 3-Pin 12mm (GX12-3 Male Chassis Socket, Panjang Total 20 mm)
+module gx12_3pin_aviation_socket_realistic() {
+    rotate([-90, 0, 0]) {
+        // 1. Bodi Logam Nickel-Plated GX12-3: Ulir Depan Ø 12 mm + Bahu Hex Luar Ø 15.2 mm + Ulir Panel Dalam
+        color([0.78, 0.80, 0.84]) {
+            // Bahu heksagonal penahan di muka luar dinding
+            translate([0, 0, -2.2])
+                cylinder(d=15.4, h=2.2, $fn=6);
+            // Leher ulir pengunci plug luar (Ø 12.0 mm, menonjol ke luar 7.5 mm)
+            difference() {
+                translate([0, 0, -7.8])
+                    cylinder(d=12.0, h=5.8);
+                translate([0, 0, -8.2])
+                    cylinder(d=9.4, h=6.5);
+            }
+            // Leher ulir panel M12 menembus dinding ke dalam (Z_lokal = 0 .. 7.5 mm)
+            cylinder(d=11.9, h=7.5);
+            // Mur Hex M12 Pengunci Dalam Dinding
+            translate([0, 0, wall_t])
+                cylinder(d=15.0, h=2.2, $fn=6);
+        }
+        // 2. Insulator Bakelit Hitam Dalam & Luar
+        color([0.12, 0.13, 0.15]) {
+            translate([0, 0, -6.5])
+                cylinder(d=9.4, h=15.0);
+        }
+        // 3. 3 Pin Kontak Logam GX12-3 (Depan & Terminal Solder Belakang, Total Panjang 20 mm)
+        color([0.86, 0.88, 0.92]) {
+            for (a = [30, 150, 270]) {
+                rotate([0, 0, a])
+                translate([2.6, 0, -7.2])
+                    cylinder(d=1.5, h=19.2);
+            }
+        }
+    }
+}
+
 // ==============================================================================
 // 12. KONTROL TAMPILAN RENDERING (NUMERIK)
 // ==============================================================================
@@ -1158,12 +1222,14 @@ if (MODE == 0) {
         }
     }
         
-    // 2. Bodi Bawah + Sakelar Override Samping Kanan + Soket Barel 12V DC Depan
+    // 2. Bodi Bawah + Sakelar Override Samping + Soket Barel 12V DC & Aviation Plug GX12-3 Depan
     color([0.22, 0.28, 0.38]) sigas_base_y_nepel();
     translate([box_w, btn_side_y, btn_side_z])
         side_override_button_realistic();
     translate([dc_jack_x, 0, dc_jack_z])
         dc_barrel_socket_12v_realistic();
+    translate([gx12_x, 0, gx12_z])
+        gx12_3pin_aviation_socket_realistic();
     
     // 3. Tutup Atas (Terangkat +52mm Exploded View) + Modul Rotary Timer KY-040
     translate([0, 0, base_h + 52])
@@ -1252,6 +1318,8 @@ else if (MODE == 7) {
         side_override_button_realistic();
     translate([dc_jack_x, 0, dc_jack_z])
         dc_barrel_socket_12v_realistic();
+    translate([gx12_x, 0, gx12_z])
+        gx12_3pin_aviation_socket_realistic();
     translate([0, 0, base_h])
         color([0.28, 0.36, 0.48, 0.94]) sigas_lid_y_nepel();
     translate([ky_cx, ky_cy, base_h + lid_h - lid_top_t])

@@ -24,7 +24,8 @@ Tabel berikut adalah rincian biaya komponen nyata (*real purchasing cost*) per 1
 | 10 | **Tombol Sakelar Push Button Logam 12 mm Momentary** (Dipasang di dinding samping kanan — Override/Mute) | 1 pcs | Rp 7.000 | Rp 7.000 | Toko Sakelar Elektronik |
 | 10B | **Modul Rotary Encoder Switch KY-040 + Knob Topi** (Dipasang di tutup atas — Interactive Cooking Timer) | 1 pcs | Rp 8.000 | Rp 8.000 | Toko Modul Arduino / IoT |
 | 11 | **DC Step-Down Buck Converter LM2596 / Mini360** (Konversi 12V ke 5V 2A untuk ESP32) | 1 pcs | Rp 8.000 | Rp 8.000 | Toko Modul Daya |
-| 12 | **DC Power Jack Female 5.5 x 2.1 mm** (Input daya dari adaptor 12V) | 1 pcs | Rp 2.000 | Rp 2.000 | Toko Komponen Pasif |
+| 12 | **DC Power Jack Female Gold 2.1 x 5.5 mm (M8×1 Panel Mount)** (Input daya 12V di dinding depan) | 1 pcs | Rp 3.500 | Rp 3.500 | Toko Komponen Pasif |
+| 12B | **Konektor Aviation Plug 3-Pin 12 mm (GX12-3 Male-Female Set)** (Konektor logam ulir PnP lepas-pasang kabel sensor gas) | 1 set | Rp 8.000 | Rp 8.000 | Toko Konektor Industri |
 | **C. Casing & Aksesori Mekanis 3D Printing** | | | | | |
 | 13 | **Bahan Filamen 3D Printing PETG Solid (350 gram)** (Bodi boks, tutup, braket, clamp) | 350 g | Rp 100.000 / kg | Rp 35.000 | Brand Lokal (eSun / Sunlu PETG) |
 | 14 | **Paket Baut & Mur Logam** (4 Mur M4, 4 Baut M4x16mm, 4 Baut M3x25/30mm tutup, 2 Baut M4/M5 countersunk solenoid, 4 Baut M2.5x8mm) | 1 set | Rp 5.000 | Rp 5.000 | Toko Baut Mur Teknik |
