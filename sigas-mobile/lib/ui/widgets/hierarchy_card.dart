@@ -104,9 +104,9 @@ class HierarchyCard extends StatelessWidget {
           const SizedBox(height: 8),
           _HierarchyLevelCard(
             levelNumber: '2',
-            badgeText: 'AUTO-LOCK $closeTime',
-            title: 'Penguncian Jam Tutup',
-            subtitle: 'Katup terkunci otomatis via RTC DS3231.',
+            badgeText: 'AUTO-LOCK $closeTime & TIMER',
+            title: 'Penguncian Jadwal & Timer Masak',
+            subtitle: 'Katup terkunci otomatis via RTC DS3231 & Rotary KY-040.',
             icon: Icons.lock_clock_rounded,
             iconColor: AppColors.primaryAccent,
             isActive: currentState == SystemSafetyState.scheduled,

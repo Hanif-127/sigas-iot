@@ -16,15 +16,32 @@ class ScheduleTab extends StatefulWidget {
 class _ScheduleTabState extends State<ScheduleTab> {
   String _openTime = '06:00';
   String _closeTime = '21:00';
-  final List<String> _daysOfWeek = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
+  int _draftTimerSeconds = 900; // Default preset: 15 menit (900 detik)
   final List<String> _dayNames = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
   final Set<int> _selectedDayIndices = {0, 1, 2, 3, 4}; // Senin - Jumat
+
+  static const List<Map<String, dynamic>> _timerPresets = [
+    {'label': '15 Detik (Demo)', 'sec': 15},
+    {'label': '5 Menit (Rebus)', 'sec': 300},
+    {'label': '15 Menit (Kukus)', 'sec': 900},
+    {'label': '30 Menit (Kaldu)', 'sec': 1800},
+    {'label': '60 Menit (Ungkep)', 'sec': 3600},
+  ];
 
   @override
   void initState() {
     super.initState();
     _openTime = widget.service.currentUnit.openTime;
     _closeTime = widget.service.currentUnit.closeTime;
+    if (widget.service.currentUnit.timerRemainingSec > 0) {
+      _draftTimerSeconds = widget.service.currentUnit.timerRemainingSec;
+    }
+  }
+
+  String _formatDurationMMSS(int totalSeconds) {
+    final m = (totalSeconds ~/ 60).toString().padLeft(2, '0');
+    final s = (totalSeconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
   }
 
   Future<void> _pickTime({required bool isOpenTime}) async {
@@ -67,8 +84,13 @@ class _ScheduleTabState extends State<ScheduleTab> {
   }
 
   void _saveSchedule() {
-    final selectedDays = _selectedDayIndices.map((idx) => _daysOfWeek[idx]).toList();
-    widget.service.saveOperatingHours(_openTime, _closeTime, selectedDays);
+    final selectedDays = _selectedDayIndices.map((idx) => _dayNames[idx]).toList();
+    widget.service.saveOperatingHours(
+      _openTime,
+      _closeTime,
+      selectedDays,
+      enabled: widget.service.currentUnit.scheduleEnabled,
+    );
   }
 
   @override
@@ -103,7 +125,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Hubungkan unit pengaman gas di tab Beranda untuk mulai mengaktifkan fitur jadwal buka-tutup dan auto-lock regulator otomatis.',
+                'Hubungkan unit pengaman gas di tab Beranda untuk mulai mengaktifkan fitur Timer Masak KY-040 dan jadwal auto-lock regulator otomatis.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
@@ -117,7 +139,13 @@ class _ScheduleTabState extends State<ScheduleTab> {
       );
     }
 
+    final unit = widget.service.currentUnit;
     final schedules = widget.service.schedules;
+    final int displayedSec = (unit.timerActive || unit.timerRemainingSec > 0)
+        ? unit.timerRemainingSec
+        : _draftTimerSeconds;
+    final int targetSec = (unit.timerTargetSec > 0) ? unit.timerTargetSec : _draftTimerSeconds;
+    final double progress = targetSec > 0 ? (displayedSec / targetSec).clamp(0.0, 1.0) : 0.0;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -125,9 +153,11 @@ class _ScheduleTabState extends State<ScheduleTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Section Label
+          // =================================================================
+          // BAGIAN 1: SMART COOKING TIMER (SINKRON ROTARY ENCODER KY-040)
+          // =================================================================
           const Text(
-            'JADWAL BUKA & TUTUP DAPUR',
+            'SMART TIMER MASAK (ROTARY KY-040 & APP)',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
@@ -135,8 +165,346 @@ class _ScheduleTabState extends State<ScheduleTab> {
               color: AppColors.textMuted,
             ),
           ),
-
           const SizedBox(height: 10),
+
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: unit.timerExpired
+                    ? AppColors.warning
+                    : (unit.timerActive ? AppColors.primary : AppColors.border),
+                width: (unit.timerActive || unit.timerExpired) ? 1.5 : 1.0,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header Timer Card
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: unit.timerActive
+                            ? AppColors.primary.withValues(alpha: 0.15)
+                            : AppColors.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        Icons.timer_rounded,
+                        color: unit.timerActive ? AppColors.primaryAccent : AppColors.textSecondary,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Timer Cut-Off Kompor Otomatis',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            unit.timerExpired
+                                ? 'Selesai Masak (00:00) • Katup Solenoid Ditutup'
+                                : (unit.timerActive
+                                    ? (unit.timerPaused ? 'Dijeda Sementara' : 'Sedang Menghitung Mundur...')
+                                    : 'Sinkron 2 Arah dengan Knop Fisik KY-040'),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: unit.timerExpired
+                                  ? AppColors.warning
+                                  : (unit.timerActive ? AppColors.primaryAccent : AppColors.textSecondary),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: unit.timerActive
+                            ? AppColors.primary.withValues(alpha: 0.15)
+                            : AppColors.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        unit.timerExpired
+                            ? 'CUT-OFF'
+                            : (unit.timerActive ? (unit.timerPaused ? 'JEDA' : 'AKTIF') : 'SIAGA'),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          color: unit.timerExpired
+                              ? AppColors.warning
+                              : (unit.timerActive ? AppColors.primaryAccent : AppColors.textMuted),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 16),
+
+                // Digital Countdown Display + Stepper Buttons
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _buildStepButton(
+                            label: '-1m',
+                            onTap: () {
+                              if (unit.timerActive || unit.timerRemainingSec > 0) {
+                                widget.service.adjustCookingTimerSeconds(-60);
+                              } else {
+                                setState(() {
+                                  _draftTimerSeconds = (_draftTimerSeconds - 60).clamp(15, 10800);
+                                });
+                              }
+                            },
+                          ),
+                          Column(
+                            children: [
+                              Text(
+                                _formatDurationMMSS(displayedSec),
+                                style: TextStyle(
+                                  fontSize: 34,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.5,
+                                  color: unit.timerActive
+                                      ? AppColors.primaryAccent
+                                      : AppColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                unit.timerActive
+                                    ? 'Otomatis Tutup Katup saat 00:00'
+                                    : 'Putar Knop KY-040 atau Pilih Durasi',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                          _buildStepButton(
+                            label: '+1m',
+                            onTap: () {
+                              if (unit.timerActive || unit.timerRemainingSec > 0) {
+                                widget.service.adjustCookingTimerSeconds(60);
+                              } else {
+                                setState(() {
+                                  _draftTimerSeconds = (_draftTimerSeconds + 60).clamp(15, 10800);
+                                });
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                      if (unit.timerActive) ...[
+                        const SizedBox(height: 12),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 6,
+                            backgroundColor: AppColors.border,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              unit.timerPaused ? AppColors.warning : AppColors.primaryAccent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // Preset Durasi Cepat
+                const Text(
+                  'Preset Cepat Dapur UMKM',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _timerPresets.map((preset) {
+                    final int sec = preset['sec'] as int;
+                    final bool isSelected = displayedSec == sec;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () {
+                        setState(() {
+                          _draftTimerSeconds = sec;
+                        });
+                        if (unit.timerActive) {
+                          widget.service.startCookingTimer(sec);
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: isSelected ? AppColors.primary : AppColors.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isSelected ? AppColors.primary : AppColors.border,
+                          ),
+                        ),
+                        child: Text(
+                          preset['label'] as String,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: isSelected ? Colors.white : AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+
+                const SizedBox(height: 14),
+
+                // Tombol Kontrol Timer (Mulai / Jeda / Batal)
+                if (!unit.timerActive)
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      onPressed: () {
+                        final startSec = unit.timerRemainingSec > 0
+                            ? unit.timerRemainingSec
+                            : _draftTimerSeconds;
+                        widget.service.startCookingTimer(startSec);
+                      },
+                      icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                      label: Text(
+                        'Mulai Timer (${_formatDurationMMSS(displayedSec)}) & Buka Katup',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: unit.timerPaused ? AppColors.primary : AppColors.warning,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                          onPressed: () => widget.service.pauseOrResumeCookingTimer(),
+                          icon: Icon(
+                            unit.timerPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            unit.timerPaused ? 'Lanjutkan' : 'Jeda Timer',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.danger,
+                            side: const BorderSide(color: AppColors.danger),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                          onPressed: () => widget.service.cancelCookingTimer(),
+                          icon: const Icon(Icons.stop_circle_outlined, size: 18),
+                          label: const Text(
+                            'Reset 00:00',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // =================================================================
+          // BAGIAN 2: JADWAL OPERASIONAL BUKA & TUTUP DAPUR (RTC DS3231)
+          // =================================================================
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'JADWAL BUKA & TUTUP DAPUR (RTC)',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                  color: AppColors.textMuted,
+                ),
+              ),
+              Row(
+                children: [
+                  Text(
+                    unit.scheduleEnabled ? 'Auto-Lock Aktif' : 'Nonaktif',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: unit.scheduleEnabled ? AppColors.primaryAccent : AppColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Switch(
+                    value: unit.scheduleEnabled,
+                    activeThumbColor: AppColors.primaryAccent,
+                    onChanged: (val) => widget.service.toggleScheduleEnabled(val),
+                  ),
+                ],
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 6),
 
           // Daftar Jadwal Aktif
           ...schedules.map((item) => _buildScheduleCard(item)),
@@ -224,7 +592,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                 const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: List.generate(_daysOfWeek.length, (idx) {
+                  children: List.generate(_dayNames.length, (idx) {
                     final isSelected = _selectedDayIndices.contains(idx);
                     return InkWell(
                       borderRadius: BorderRadius.circular(10),
@@ -277,7 +645,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                     ),
                     onPressed: _saveSchedule,
                     icon: const Icon(Icons.save_rounded, size: 18),
-                    label: const Text('Simpan Pengaturan Jadwal', style: TextStyle(fontWeight: FontWeight.bold)),
+                    label: const Text('Simpan & Sinkronkan ke RTC', style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],
@@ -301,7 +669,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Perangkat SIGAS otomatis memutus aliran gas di luar jam operasional toko berdasarkan waktu akurat RTC DS3231 agar dapur aman saat ditinggal malam hari.',
+                    'Timer Masak tersinkronisasi penuh dengan knop fisik Rotary Encoder KY-040 di kotak alat. Saat hitung mundur mencapai 00:00 atau melewati jam tutup toko RTC DS3231, katup solenoid otomatis memutus aliran gas.',
                     style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
@@ -315,6 +683,29 @@ class _ScheduleTabState extends State<ScheduleTab> {
 
           const SizedBox(height: 24),
         ],
+      ),
+    );
+  }
+
+  Widget _buildStepButton({required String label, required VoidCallback onTap}) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
+          ),
+        ),
       ),
     );
   }

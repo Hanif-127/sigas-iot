@@ -31,6 +31,13 @@ class KitchenUnit {
   final String openTime;  // e.g. "06:00"
   final String closeTime; // e.g. "21:00"
   final List<String> activeDays; // e.g. ["S", "S", "R", "K", "J"]
+  final bool scheduleEnabled;
+  final bool timerActive;
+  final bool timerPaused;
+  final int timerRemainingSec;
+  final int timerTargetSec;
+  final bool timerExpired;
+  final bool manualOverrideClosed;
   final DateTime lastUpdated;
   final String? lastLatency;
   final String pairingPin; // PIN Keamanan 6 Digit untuk pairing perangkat
@@ -51,11 +58,25 @@ class KitchenUnit {
     this.openTime = '06:00',
     this.closeTime = '21:00',
     this.activeDays = const ['S', 'S', 'R', 'K', 'J'],
+    this.scheduleEnabled = true,
+    this.timerActive = false,
+    this.timerPaused = false,
+    this.timerRemainingSec = 0,
+    this.timerTargetSec = 0,
+    this.timerExpired = false,
+    this.manualOverrideClosed = false,
     required this.lastUpdated,
     this.lastLatency = '0.32s',
     this.pairingPin = '123456',
     this.iconKey = 'stove',
   });
+
+  /// Format sisa waktu timer menjadi MM:SS
+  String get formattedTimer {
+    final m = (timerRemainingSec ~/ 60).toString().padLeft(2, '0');
+    final s = (timerRemainingSec % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
 
   /// Ikon representatif untuk perangkat
   IconData get iconData {
@@ -101,6 +122,13 @@ class KitchenUnit {
     String? openTime,
     String? closeTime,
     List<String>? activeDays,
+    bool? scheduleEnabled,
+    bool? timerActive,
+    bool? timerPaused,
+    int? timerRemainingSec,
+    int? timerTargetSec,
+    bool? timerExpired,
+    bool? manualOverrideClosed,
     DateTime? lastUpdated,
     String? lastLatency,
     String? pairingPin,
@@ -121,6 +149,13 @@ class KitchenUnit {
       openTime: openTime ?? this.openTime,
       closeTime: closeTime ?? this.closeTime,
       activeDays: activeDays ?? this.activeDays,
+      scheduleEnabled: scheduleEnabled ?? this.scheduleEnabled,
+      timerActive: timerActive ?? this.timerActive,
+      timerPaused: timerPaused ?? this.timerPaused,
+      timerRemainingSec: timerRemainingSec ?? this.timerRemainingSec,
+      timerTargetSec: timerTargetSec ?? this.timerTargetSec,
+      timerExpired: timerExpired ?? this.timerExpired,
+      manualOverrideClosed: manualOverrideClosed ?? this.manualOverrideClosed,
       lastUpdated: lastUpdated ?? this.lastUpdated,
       lastLatency: lastLatency ?? this.lastLatency,
       pairingPin: pairingPin ?? this.pairingPin,

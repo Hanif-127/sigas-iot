@@ -47,5 +47,32 @@ void main() {
       expect(log.type, IncidentType.danger);
       expect(log.valveStatus, 'TERKUNCI TUTUP');
     });
+
+    test('Smart Cooking Timer & Thermal Protection state in KitchenUnit', () {
+      final baseUnit = KitchenUnit(
+        id: 'U-01',
+        name: 'Warung Rames',
+        category: 'Kompor Wok',
+        gasPpm: 82.0,
+        temperature: 56.5,
+        humidity: 60.0,
+        valveStatus: ValveStatus.open,
+        safetyState: SystemSafetyState.normal,
+        timerActive: true,
+        timerRemainingSec: 905,
+        timerTargetSec: 905,
+        lastUpdated: DateTime.now(),
+      );
+
+      expect(baseUnit.isTempEmergency, true);
+      expect(baseUnit.formattedTimer, '15:05');
+
+      final pausedUnit = baseUnit.copyWith(
+        timerPaused: true,
+        timerRemainingSec: 15,
+      );
+      expect(pausedUnit.timerPaused, true);
+      expect(pausedUnit.formattedTimer, '00:15');
+    });
   });
 }

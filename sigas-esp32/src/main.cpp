@@ -67,10 +67,11 @@
 // ============================================================================
 enum SystemState {
   STATE_NORMAL,           // Dapur aman, jam operasional, katup solenoid TERBUKA
-  STATE_WARNING,          // Rembesan gas 200-399 PPM, katup buka, chirp waspada
-  STATE_EMERGENCY,        // Gas bocor >= 400 PPM, katup DIPUTUS INSTAN (<0.2s), sirine ON
+  STATE_WARNING,          // Rembesan gas 200-399 PPM atau suhu >= 45C, katup buka, chirp waspada
+  STATE_EMERGENCY,        // Gas bocor >= 400 PPM atau suhu >= 55C, katup DIPUTUS INSTAN (<0.2s), sirine ON
   STATE_SCHEDULED_LOCK,   // Di luar jam buka toko (Malam), katup TERKUNCI OTOMATIS
   STATE_MANUAL_OVERRIDE,  // Katup diputus manual oleh operator via tombol / remote HP
+  STATE_TIMER_LOCK,       // Timer masak selesai (00:00), katup DIPUTUS OTOMATIS & alarm selesai
   STATE_CONFIG_PORTAL     // Mode Web Server Hotspot Access Point (192.168.4.1)
 };
 
@@ -97,6 +98,7 @@ bool valveIsOpen = false;
 bool buzzerIsActive = false;
 bool isBuzzerMuted = false;
 bool manualOverrideActive = false;
+bool scheduleManualOverrideOpen = false;
 bool configPortalActive = false;
 
 bool oledFound = false;
@@ -118,6 +120,25 @@ int scheduleOpenMinute = 0;
 int scheduleCloseHour = 21;
 int scheduleCloseMinute = 0;
 bool scheduleEnabled = true;
+uint8_t scheduleActiveDaysMask = 0x7F; // Bit 0=Minggu .. Bit 6=Sabtu (Default: 7 hari aktif)
+
+// Variabel Smart Cooking Timer (Rotary Encoder KY-040 & Aplikasi Mobile)
+volatile int32_t rotaryStepDelta = 0;
+volatile uint8_t rotaryPrevState = 0x03;
+volatile int8_t rotaryAccum = 0;
+int timerTargetSec = 0;
+int timerRemainingSec = 0;
+bool timerActive = false;
+bool timerPaused = false;
+bool timerExpiredLock = false;
+unsigned long timerLastTickMillis = 0;
+unsigned long timerAlarmStartMillis = 0;
+unsigned long rotaryOverlayUntilMillis = 0;
+unsigned long lastRotaryStepMillis = 0;
+bool rotaryBtnWasPressed = false;
+unsigned long rotaryBtnPressStart = 0;
+bool rotaryLongPressHandled = false;
+unsigned long nonBlockingBeepUntilMillis = 0;
 
 // Variabel Sensor Gas MQ-6 & Filter Moving Average
 float gasSamples[MOVING_AVG_WINDOW_SIZE];
@@ -167,7 +188,12 @@ void calibrateMQ6(bool forceRecalibrate);
 
 void setSolenoid(bool open);
 void setBuzzer(bool active);
+void triggerShortBeep(unsigned long durationMs);
 void soundBuzzerAlarm();
+
+void IRAM_ATTR onRotaryISR();
+void handleRotaryEncoder();
+void updateCookingTimer();
 
 void evaluateSafetyLogic(const DateTime& now);
 void handleButton();
@@ -209,8 +235,16 @@ void setup() {
   Serial.println("  Hardware: ESP32 DevKit V1 + Solenoid 12V NC     ");
   Serial.println("==================================================");
 
-  // 2. Inisialisasi Pin Tombol Fisik (INPUT_PULLUP)
+  // 2. Inisialisasi Pin Tombol Fisik & Rotary Encoder KY-040 (INPUT_PULLUP)
   pinMode(PIN_BUTTON, INPUT_PULLUP);
+  pinMode(PIN_ROTARY_CLK, INPUT_PULLUP);
+  pinMode(PIN_ROTARY_DT, INPUT_PULLUP);
+  pinMode(PIN_ROTARY_SW, INPUT_PULLUP);
+
+  rotaryPrevState = ((digitalRead(PIN_ROTARY_CLK) << 1) | digitalRead(PIN_ROTARY_DT)) & 0x03;
+  attachInterrupt(digitalPinToInterrupt(PIN_ROTARY_CLK), onRotaryISR, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(PIN_ROTARY_DT), onRotaryISR, CHANGE);
+  Serial.println("  [V] Rotary Encoder KY-040 (Smart Timer Masak) Siap.");
 
   // 3. Inisialisasi ADC Sensor Gas MQ-6
   analogSetAttenuation(ADC_11db);
@@ -288,8 +322,12 @@ void setup() {
 void loop() {
   unsigned long nowMillis = millis();
 
-  // 1. Tangani Tombol Fisik Multi-Fungsi (Deteksi Durasi Tekan)
+  // 1. Tangani Tombol Fisik Multi-Fungsi & Knop Rotary Encoder KY-040
   handleButton();
+  if (!configPortalActive) {
+    handleRotaryEncoder();
+    updateCookingTimer();
+  }
 
   // 2. Jika Berada dalam Mode AP Web Config Portal, Layani Klien Web & DNS Captive
   if (configPortalActive) {
@@ -612,16 +650,45 @@ void setBuzzer(bool active) {
   digitalWrite(PIN_RELAY_BUZZER, active ? RELAY_ACTIVE : RELAY_INACTIVE);
 }
 
+void triggerShortBeep(unsigned long durationMs) {
+  if (isBuzzerMuted) return;
+  nonBlockingBeepUntilMillis = millis() + durationMs;
+  digitalWrite(PIN_RELAY_BUZZER, RELAY_ACTIVE);
+}
+
 void soundBuzzerAlarm() {
+  unsigned long now = millis();
+
+  // 1. Bip pendek non-blocking (umpan balik tombol/rotary/waspada)
+  if (nonBlockingBeepUntilMillis > 0) {
+    if (now < nonBlockingBeepUntilMillis && !isBuzzerMuted) {
+      digitalWrite(PIN_RELAY_BUZZER, RELAY_ACTIVE);
+      return;
+    } else {
+      nonBlockingBeepUntilMillis = 0;
+      if (!buzzerIsActive) {
+        digitalWrite(PIN_RELAY_BUZZER, RELAY_INACTIVE);
+      }
+    }
+  }
+
+  // 2. Pola Nada Selesai Masak (Triple-Beep selama 10 detik saat Timer 00:00)
+  if (timerExpiredLock && !isBuzzerMuted && (now - timerAlarmStartMillis < TIMER_ALARM_DURATION_MS)) {
+    unsigned long phase = (now - timerAlarmStartMillis) % 1000;
+    // Tiga bip pendek: [0..90ms], [160..250ms], [320..410ms], jeda [410..1000ms]
+    bool on = (phase < 90) || (phase >= 160 && phase < 250) || (phase >= 320 && phase < 410);
+    digitalWrite(PIN_RELAY_BUZZER, on ? RELAY_ACTIVE : RELAY_INACTIVE);
+    return;
+  }
+
+  // 3. Pola Sirine Cepat Darurat Kebocoran Gas / Suhu Ekstrem (Bip 120 ms ON, 100 ms OFF)
   if (!buzzerIsActive || isBuzzerMuted) {
     digitalWrite(PIN_RELAY_BUZZER, RELAY_INACTIVE);
     return;
   }
 
-  // Pola Sirine Cepat Darurat Kebocoran Gas (Bip 120 ms ON, 100 ms OFF)
   static unsigned long lastBeep = 0;
   static bool beepState = false;
-  unsigned long now = millis();
 
   if (now - lastBeep >= 120) {
     lastBeep = now;
@@ -631,38 +698,232 @@ void soundBuzzerAlarm() {
 }
 
 // ============================================================================
+// DRIVER INTERRUPT & LOGIKA SMART TIMER MASAK (ROTARY ENCODER KY-040)
+// ============================================================================
+// Tabel state-machine Quadrature Gray-code anti-bouncing
+static const int8_t QUADRATURE_LUT[16] = {
+   0, -1,  1,  0,
+   1,  0,  0, -1,
+  -1,  0,  0,  1,
+   0,  1, -1,  0
+};
+
+void IRAM_ATTR onRotaryISR() {
+  uint8_t clk = (uint8_t)digitalRead(PIN_ROTARY_CLK);
+  uint8_t dt  = (uint8_t)digitalRead(PIN_ROTARY_DT);
+  uint8_t state = ((clk << 1) | dt) & 0x03;
+
+  uint8_t idx = ((rotaryPrevState << 2) | state) & 0x0F;
+  int8_t dir = QUADRATURE_LUT[idx];
+  rotaryPrevState = state;
+
+  if (dir != 0) {
+    rotaryAccum += dir;
+    // KY-040 menghasilkan 2 atau 4 transisi per klik detent; saat kembali ke detent (state == 0x03)
+    if (state == 0x03 && (rotaryAccum >= 2 || rotaryAccum <= -2)) {
+      rotaryStepDelta += (rotaryAccum > 0) ? 1 : -1;
+      rotaryAccum = 0;
+    } else if (rotaryAccum >= 4 || rotaryAccum <= -4) {
+      rotaryStepDelta += (rotaryAccum > 0) ? 1 : -1;
+      rotaryAccum = 0;
+    }
+  }
+}
+
+void handleRotaryEncoder() {
+  unsigned long now = millis();
+
+  // 1. Proses Putaran Knop Rotary (Tambah / Kurangi Durasi Timer Masak)
+  int32_t steps = 0;
+  noInterrupts();
+  steps = rotaryStepDelta;
+  rotaryStepDelta = 0;
+  interrupts();
+
+  if (steps != 0 && currentState != STATE_EMERGENCY) {
+    // Jika sebelumnya sedang alarm selesai masak, matikan alarm saat knop diputar
+    if (timerExpiredLock) {
+      timerExpiredLock = false;
+      isBuzzerMuted = false;
+    }
+
+    unsigned long elapsedSinceLastTurn = now - lastRotaryStepMillis;
+    lastRotaryStepMillis = now;
+    rotaryOverlayUntilMillis = now + TIMER_OVERLAY_SHOW_MS;
+
+    int stepCount = abs(steps);
+    int dir = (steps > 0) ? 1 : -1;
+
+    for (int i = 0; i < stepCount; i++) {
+      int deltaSec = 60; // Default: 1 menit per klik putaran
+      if (timerRemainingSec < 60 && (dir > 0 || timerRemainingSec > 0)) {
+        // Best practice di bawah 1 menit: langkah 15 detik (15s, 30s, 45s, 60s) untuk demo cepat & rebus kilat
+        deltaSec = 15;
+      } else if (dir < 0 && timerRemainingSec <= 60) {
+        deltaSec = 15;
+      } else if (elapsedSinceLastTurn < 110 && timerRemainingSec >= 300) {
+        // Akselerasi putaran cepat di atas 5 menit: lompat 5 menit (300 detik)
+        deltaSec = 300;
+      }
+
+      timerRemainingSec += dir * deltaSec;
+      if (timerRemainingSec < 0) timerRemainingSec = 0;
+      if (timerRemainingSec > TIMER_MAX_SECONDS) timerRemainingSec = TIMER_MAX_SECONDS;
+
+      // Bulatkan ke kelipatan 60 detik jika di atas 60 detik
+      if (timerRemainingSec > 60 && (timerRemainingSec % 60 != 0)) {
+        timerRemainingSec = (dir > 0)
+            ? ((timerRemainingSec / 60) * 60)
+            : (((timerRemainingSec + 59) / 60) * 60);
+      }
+    }
+
+    if (timerRemainingSec == 0) {
+      timerActive = false;
+      timerPaused = false;
+      timerTargetSec = 0;
+    } else if (timerActive) {
+      // Jika timer sedang jalan dan pengguna memutar knop untuk menambah waktu
+      if (timerRemainingSec > timerTargetSec) {
+        timerTargetSec = timerRemainingSec;
+      }
+      timerLastTickMillis = now;
+    } else {
+      timerTargetSec = timerRemainingSec;
+    }
+
+    Serial.printf("🎛️ [ROTARY KY-040] Durasi Timer Disetel: %02d:%02d (%d detik)\n",
+                  timerRemainingSec / 60, timerRemainingSec % 60, timerRemainingSec);
+  }
+
+  // 2. Proses Tombol Tekan Knop Rotary (PIN_ROTARY_SW = GPIO 32, Active-LOW)
+  bool swPressed = (digitalRead(PIN_ROTARY_SW) == LOW);
+  if (swPressed && !rotaryBtnWasPressed) {
+    rotaryBtnWasPressed = true;
+    rotaryBtnPressStart = now;
+    rotaryLongPressHandled = false;
+  } else if (swPressed && rotaryBtnWasPressed) {
+    unsigned long holdMs = now - rotaryBtnPressStart;
+    // Tekan Tahan >= 1.2 Detik: Reset / Batalkan Timer ke 00:00
+    if (holdMs >= 1200 && !rotaryLongPressHandled) {
+      rotaryLongPressHandled = true;
+      timerActive = false;
+      timerPaused = false;
+      timerRemainingSec = 0;
+      timerTargetSec = 0;
+      timerExpiredLock = false;
+      rotaryOverlayUntilMillis = now + TIMER_OVERLAY_SHOW_MS;
+      triggerShortBeep(90);
+      Serial.println("🎛️ [ROTARY KY-040] Tahan 1.2s -> Timer Dibatalkan & Direset (00:00).");
+      sendTelemetryToFirebase();
+    }
+  } else if (!swPressed && rotaryBtnWasPressed) {
+    unsigned long holdMs = now - rotaryBtnPressStart;
+    rotaryBtnWasPressed = false;
+
+    if (!rotaryLongPressHandled && holdMs >= 40 && currentState != STATE_EMERGENCY) {
+      rotaryOverlayUntilMillis = now + TIMER_OVERLAY_SHOW_MS;
+      triggerShortBeep(40);
+
+      if (timerExpiredLock) {
+        // Klik saat alarm selesai masak -> Matikan alarm selesai masak
+        timerExpiredLock = false;
+        isBuzzerMuted = false;
+        Serial.println("🎛️ [ROTARY KY-040] Alarm Selesai Masak Diakui.");
+      } else if (!timerActive && timerRemainingSec > 0) {
+        // Klik untuk MULAI hitung mundur & buka katup solenoid otomatis
+        timerActive = true;
+        timerPaused = false;
+        timerTargetSec = timerRemainingSec;
+        timerLastTickMillis = now;
+        manualOverrideActive = false;
+        scheduleManualOverrideOpen = true;
+        setSolenoid(true);
+        Serial.printf("▶️ [ROTARY KY-040] Timer Masak DIMULAI (%02d:%02d) & Katup Dibuka!\n",
+                      timerRemainingSec / 60, timerRemainingSec % 60);
+      } else if (timerActive) {
+        // Klik saat timer sedang berjalan -> Jeda (Pause) / Lanjutkan (Resume)
+        timerPaused = !timerPaused;
+        timerLastTickMillis = now;
+        Serial.printf("⏸️ [ROTARY KY-040] Timer Masak: %s (%02d:%02d)\n",
+                      timerPaused ? "DIJEDA (PAUSED)" : "DILANJUTKAN (RESUMED)",
+                      timerRemainingSec / 60, timerRemainingSec % 60);
+      }
+      sendTelemetryToFirebase();
+    }
+  }
+}
+
+void updateCookingTimer() {
+  if (!timerActive || timerPaused) return;
+
+  unsigned long now = millis();
+  if (now - timerLastTickMillis >= 1000) {
+    unsigned long elapsedSec = (now - timerLastTickMillis) / 1000;
+    timerLastTickMillis += elapsedSec * 1000;
+
+    if (timerRemainingSec > (int)elapsedSec) {
+      timerRemainingSec -= (int)elapsedSec;
+    } else {
+      // WAKTU HABIS (00:00) -> AUTO CUT-OFF KATUP SOLENOID!
+      timerRemainingSec = 0;
+      timerActive = false;
+      timerPaused = false;
+      timerExpiredLock = true;
+      timerAlarmStartMillis = now;
+      isBuzzerMuted = false;
+      currentState = STATE_TIMER_LOCK;
+      setSolenoid(false); // Putus aliran gas kompor otomatis!
+
+      Serial.println("\n⏲️ [TIMER MASAK SELESAI] Waktu 00:00 Tercapai! Katup Solenoid Ditutup Otomatis!\n");
+      sendTelemetryToFirebase();
+    }
+  }
+}
+
+// ============================================================================
 // EVALUASI LOGIKA KESELAMATAN (EDGE-AUTONOMOUS FAILSAFE STATE MACHINE)
 // ============================================================================
 void evaluateSafetyLogic(const DateTime& now) {
   unsigned long currentMillis = millis();
+  bool extremeTempDanger = (dhtValid && temperatureC >= TEMP_EMERGENCY_THRESHOLD);
+  bool highTempWarning   = (dhtValid && temperatureC >= TEMP_WARNING_THRESHOLD);
 
-  // 1. Prioritas MUTLAK Tertinggi: BAHAYA DARURAT KEBOCORAN GAS (>= 400 PPM)
-  // Berada di atas manual override demi menjamin K3 industri
-  if (filteredGasPpm >= GAS_EMERGENCY_THRESHOLD) {
+  // 1. Prioritas MUTLAK Tertinggi: BAHAYA DARURAT GAS (>= 400 PPM) ATAU SUHU EKSTREM (>= 55 C)
+  // Berada di atas manual override & timer demi menjamin K3 industri
+  if (filteredGasPpm >= GAS_EMERGENCY_THRESHOLD || extremeTempDanger) {
     if (!persistenceActive) {
       persistenceActive = true;
       persistenceStartTime = currentMillis;
     } else {
-      // Jika gas pekat bertahan >= 2000 ms, PICU STATUS DARURAT!
-      if (currentMillis - persistenceStartTime >= PERSISTENCE_DURATION_MS) {
+      // Jika kondisi bahaya bertahan >= 2000 ms (atau langsung jika suhu >= 55C), PICU STATUS DARURAT!
+      if (extremeTempDanger || (currentMillis - persistenceStartTime >= PERSISTENCE_DURATION_MS)) {
         if (currentState != STATE_EMERGENCY) {
           currentState = STATE_EMERGENCY;
+          timerActive = false;
+          timerPaused = false;
           setSolenoid(false); // PUTUS KATUP INSTAN < 0.2 DETIK!
           setBuzzer(true);    // BUNYIKAN SIRINE ALARM 12V
-          Serial.printf("\n🚨 [DARURAT KEBOCORAN GAS] %.1f PPM! Katup Solenoid Diputus Instan!\n\n", filteredGasPpm);
+          if (extremeTempDanger) {
+            Serial.printf("\n🔥 [DARURAT SUHU PANAS EKSTREM] %.1f C (>= %.1f C)! Katup Diputus Instan!\n\n",
+                          temperatureC, TEMP_EMERGENCY_THRESHOLD);
+          } else {
+            Serial.printf("\n🚨 [DARURAT KEBOCORAN GAS] %.1f PPM! Katup Solenoid Diputus Instan!\n\n",
+                          filteredGasPpm);
+          }
         }
         return;
       }
     }
   } else {
-    // Reset timer persistensi jika kadar gas turun
+    // Reset timer persistensi jika kadar gas & suhu turun ke batas aman
     persistenceActive = false;
-    if (filteredGasPpm < GAS_WARNING_THRESHOLD && currentState == STATE_EMERGENCY) {
-      // Udara dapur kembali bersih, pulihkan status darurat
+    if (filteredGasPpm < GAS_WARNING_THRESHOLD && !highTempWarning && currentState == STATE_EMERGENCY) {
+      // Udara & suhu dapur kembali bersih/aman, pulihkan status darurat
       currentState = STATE_NORMAL;
       isBuzzerMuted = false;
       setBuzzer(false);
-      Serial.println("[INFO] Kadar gas telah normal kembali di bawah 200 PPM. Sistem dipulihkan.");
+      Serial.println("[INFO] Kadar gas & suhu dapur telah normal kembali. Sistem dipulihkan.");
     }
   }
 
@@ -681,32 +942,48 @@ void evaluateSafetyLogic(const DateTime& now) {
     return;
   }
 
-  // 3. Prioritas Ketiga: REMBESAN GAS HALUS (WASPADA: 200 - 399 PPM)
-  if (filteredGasPpm >= GAS_WARNING_THRESHOLD) {
+  // 3. Prioritas Ketiga: Penguncian Otomatis Saat Timer Masak Habis (00:00)
+  if (timerExpiredLock) {
+    currentState = STATE_TIMER_LOCK;
+    setSolenoid(false);
+    setBuzzer(false); // Nada selesai masak ditangani oleh soundBuzzerAlarm() selama 10 detik
+    return;
+  }
+
+  // 4. Prioritas Keempat: REMBESAN GAS HALUS (200-399 PPM) ATAU SUHU WASPADA (45-54.9 C)
+  if (filteredGasPpm >= GAS_WARNING_THRESHOLD || highTempWarning) {
     currentState = STATE_WARNING;
     if (currentMillis - warningChirpMillis >= 2500) {
       warningChirpMillis = currentMillis;
-      setBuzzer(true);
-      delay(60);
-      setBuzzer(false);
+      triggerShortBeep(60);
     }
     return;
   }
 
-  // 4. Prioritas Keempat: CEK JADWAL OPERASIONAL TOKO (RTC DS3231)
-  if (rtcFound && scheduleEnabled) {
+  // 5. Prioritas Kelima: CEK JADWAL OPERASIONAL TOKO (RTC DS3231)
+  // Jika timer masak sedang aktif atau operator baru membuka manual di luar jam jadwal, izinkan tetap menyala
+  if (rtcFound && scheduleEnabled && !timerActive) {
     int currentMinutes = now.hour() * 60 + now.minute();
     int openMinutes = scheduleOpenHour * 60 + scheduleOpenMinute;
     int closeMinutes = scheduleCloseHour * 60 + scheduleCloseMinute;
 
+    // Cek apakah hari ini termasuk hari aktif (dayOfTheWeek: 0=Minggu .. 6=Sabtu)
+    uint8_t dow = now.dayOfTheWeek() % 7;
+    bool isDayActive = ((scheduleActiveDaysMask & (1 << dow)) != 0);
+
     bool isStoreOpen = false;
-    if (closeMinutes > openMinutes) {
-      isStoreOpen = (currentMinutes >= openMinutes && currentMinutes < closeMinutes);
-    } else {
-      isStoreOpen = (currentMinutes >= openMinutes || currentMinutes < closeMinutes);
+    if (isDayActive) {
+      if (closeMinutes > openMinutes) {
+        isStoreOpen = (currentMinutes >= openMinutes && currentMinutes < closeMinutes);
+      } else {
+        isStoreOpen = (currentMinutes >= openMinutes || currentMinutes < closeMinutes);
+      }
     }
 
-    if (!isStoreOpen) {
+    if (isStoreOpen) {
+      // Saat toko sudah masuk jam buka normal, bersihkan flag override jadwal sementara
+      scheduleManualOverrideOpen = false;
+    } else if (!scheduleManualOverrideOpen) {
       if (currentState != STATE_SCHEDULED_LOCK) {
         currentState = STATE_SCHEDULED_LOCK;
         setSolenoid(false); // Kunci katup saat kios tutup
@@ -718,7 +995,7 @@ void evaluateSafetyLogic(const DateTime& now) {
     }
   }
 
-  // 5. Kondisi Normal: Dapur Aman & Jam Operasional -> Katup Terbuka
+  // 6. Kondisi Normal: Dapur Aman & Jam Operasional -> Katup Terbuka
   currentState = STATE_NORMAL;
   setSolenoid(true);
   setBuzzer(false);
@@ -741,9 +1018,7 @@ void handleButton() {
     // Feedback bip pendek saat ditahan > 3 detik
     if (duration >= 3000 && now - lastButtonChirp >= 2000 && duration < 8000) {
       lastButtonChirp = now;
-      digitalWrite(PIN_RELAY_BUZZER, RELAY_ACTIVE);
-      delay(40);
-      digitalWrite(PIN_RELAY_BUZZER, RELAY_INACTIVE);
+      triggerShortBeep(40);
     }
 
     // Tahan > 8 Detik: Picu Mode AP Web Config Portal!
@@ -765,16 +1040,32 @@ void handleButton() {
 
     if (duration < 8000 && !configPortalActive) {
       if (duration >= 2500) {
-        // Tahan 2.5s - 8s: Toggle Manual Override
-        manualOverrideActive = !manualOverrideActive;
-        Serial.printf(">>> [TOMBOL] Manual Override: %s <<<\n",
-                      manualOverrideActive ? "AKTIF (KATUP DITUTUP)" : "NON-AKTIF (OTOMATIS)");
+        // Tahan 2.5s - 8s: Toggle Manual Override (Buka / Tutup Katup)
+        if (timerExpiredLock || currentState == STATE_SCHEDULED_LOCK) {
+          timerExpiredLock = false;
+          manualOverrideActive = false;
+          scheduleManualOverrideOpen = true;
+          Serial.println(">>> [TOMBOL] Katup Dibuka Kembali (Override Kunci Timer/Jadwal) <<<");
+        } else {
+          manualOverrideActive = !manualOverrideActive;
+          if (!manualOverrideActive) {
+            scheduleManualOverrideOpen = true;
+          }
+          Serial.printf(">>> [TOMBOL] Manual Override: %s <<<\n",
+                        manualOverrideActive ? "AKTIF (KATUP DITUTUP)" : "NON-AKTIF (KATUP DIBUKA)");
+        }
+        sendTelemetryToFirebase();
       } else if (duration >= 50) {
-        // Klik Singkat: Mute Buzzer saat Darurat
+        // Klik Singkat: Mute Buzzer saat Darurat atau Akui Alarm Timer Selesai
         if (currentState == STATE_EMERGENCY) {
           isBuzzerMuted = !isBuzzerMuted;
           Serial.printf(">>> [TOMBOL] Sirine Buzzer: %s <<<\n",
                         isBuzzerMuted ? "MUTED (DIBISUKAN)" : "AKTIF KEMBALI");
+          sendTelemetryToFirebase();
+        } else if (timerExpiredLock) {
+          isBuzzerMuted = true;
+          Serial.println(">>> [TOMBOL] Bunyi Alarm Timer Selesai Dibisukan <<<");
+          sendTelemetryToFirebase();
         }
       }
     }
@@ -788,25 +1079,34 @@ void renderOled(const String& timeStr) {
   if (!oledFound) return;
 
   display.clearDisplay();
+  unsigned long nowMillis = millis();
 
   // 1. Header Banner Dinamis sesuai State Machine
   switch (currentState) {
     case STATE_NORMAL:
       display.fillRect(0, 0, 128, 13, SSD1306_WHITE);
       display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
-      display.setCursor(8, 3);
-      display.print("SIGAS | KONDISI AMAN");
+      display.setCursor(6, 3);
+      if (timerActive) {
+        display.printf("TIMER MASAK: %02d:%02d", timerRemainingSec / 60, timerRemainingSec % 60);
+      } else {
+        display.print("SIGAS | KONDISI AMAN");
+      }
       break;
 
     case STATE_WARNING:
       display.drawRect(0, 0, 128, 13, SSD1306_WHITE);
       display.setTextColor(SSD1306_WHITE);
       display.setCursor(6, 3);
-      display.print("WASPADA: REMBESAN GAS");
+      if (dhtValid && temperatureC >= TEMP_WARNING_THRESHOLD && filteredGasPpm < GAS_WARNING_THRESHOLD) {
+        display.print("WASPADA: SUHU PANAS!");
+      } else {
+        display.print("WASPADA: REMBESAN GAS");
+      }
       break;
 
     case STATE_EMERGENCY:
-      if ((millis() / 300) % 2 == 0) {
+      if ((nowMillis / 300) % 2 == 0) {
         display.fillRect(0, 0, 128, 13, SSD1306_WHITE);
         display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
       } else {
@@ -814,7 +1114,11 @@ void renderOled(const String& timeStr) {
         display.setTextColor(SSD1306_WHITE);
       }
       display.setCursor(6, 3);
-      display.print("! BAHAYA GAS BOCOR !");
+      if (dhtValid && temperatureC >= TEMP_EMERGENCY_THRESHOLD && filteredGasPpm < GAS_EMERGENCY_THRESHOLD) {
+        display.print("! BAHAYA SUHU >55C !");
+      } else {
+        display.print("! BAHAYA GAS BOCOR !");
+      }
       break;
 
     case STATE_SCHEDULED_LOCK:
@@ -831,6 +1135,18 @@ void renderOled(const String& timeStr) {
       display.print("OVERRIDE: CUT-OFF");
       break;
 
+    case STATE_TIMER_LOCK:
+      if ((nowMillis / 400) % 2 == 0) {
+        display.fillRect(0, 0, 128, 13, SSD1306_WHITE);
+        display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
+      } else {
+        display.drawRect(0, 0, 128, 13, SSD1306_WHITE);
+        display.setTextColor(SSD1306_WHITE);
+      }
+      display.setCursor(6, 3);
+      display.print("TIMER HABIS: CUT-OFF");
+      break;
+
     default:
       break;
   }
@@ -845,6 +1161,8 @@ void renderOled(const String& timeStr) {
     display.print("[BAHAYA]");
   } else if (currentState == STATE_WARNING) {
     display.print("[WASPD]");
+  } else if (currentState == STATE_TIMER_LOCK) {
+    display.print("[SELESAI]");
   } else {
     display.print("[ AMAN ]");
   }
@@ -875,13 +1193,36 @@ void renderOled(const String& timeStr) {
   display.setCursor(93, 35);
   if (currentState == STATE_EMERGENCY) {
     display.print(isBuzzerMuted ? "MUTED" : "ALARM");
+  } else if (timerExpiredLock && (nowMillis - timerAlarmStartMillis < TIMER_ALARM_DURATION_MS)) {
+    display.print("DONE!");
   } else {
     display.print("OFF");
   }
 
-  // 5. Data Lingkungan Dapur DHT22
+  // 5. Data Lingkungan Dapur DHT22 ATAU Status Smart Timer Masak (KY-040)
   display.setCursor(4, 46);
-  if (dhtValid) {
+  if (nowMillis < rotaryOverlayUntilMillis) {
+    if (timerRemainingSec == 0) {
+      display.print("TIMER: 00:00 [OFF]");
+    } else if (!timerActive) {
+      display.printf("SET %02d:%02d [KLIK=ON]", timerRemainingSec / 60, timerRemainingSec % 60);
+    } else {
+      display.printf("TMR %02d:%02d [%s]",
+                     timerRemainingSec / 60, timerRemainingSec % 60,
+                     timerPaused ? "JEDA" : "AKTIF");
+    }
+  } else if (timerActive || timerRemainingSec > 0) {
+    if (dhtValid) {
+      display.printf("%2.1fC | TMR %02d:%02d%s",
+                     temperatureC,
+                     timerRemainingSec / 60, timerRemainingSec % 60,
+                     timerPaused ? "P" : "");
+    } else {
+      display.printf("TIMER: %02d:%02d %s",
+                     timerRemainingSec / 60, timerRemainingSec % 60,
+                     timerPaused ? "[JEDA]" : "[ON]");
+    }
+  } else if (dhtValid) {
     display.printf("%2.1f C | %2.0f %%RH", temperatureC, humidityPercent);
   } else {
     display.print("DHT: Membaca...");
@@ -1119,6 +1460,7 @@ void sendTelemetryToFirebase() {
   else if (currentState == STATE_EMERGENCY) safetyStr = "DANGER";
   else if (currentState == STATE_SCHEDULED_LOCK) safetyStr = "SCHEDULE_LOCKED";
   else if (currentState == STATE_MANUAL_OVERRIDE) safetyStr = "MANUAL_OVERRIDE";
+  else if (currentState == STATE_TIMER_LOCK) safetyStr = "TIMER_LOCK";
 
   json.set("gas_ppm", (double)filteredGasPpm);
   json.set("raw_adc", latestRawAdc);
@@ -1126,8 +1468,13 @@ void sendTelemetryToFirebase() {
   json.set("humidity", (double)humidityPercent);
   json.set("valve_state", valveIsOpen ? "OPEN" : "CLOSED");
   json.set("safety_state", safetyStr);
-  json.set("buzzer_active", buzzerIsActive && !isBuzzerMuted);
+  json.set("buzzer_active", (buzzerIsActive || (timerExpiredLock && (millis() - timerAlarmStartMillis < TIMER_ALARM_DURATION_MS))) && !isBuzzerMuted);
   json.set("is_buzzer_muted", isBuzzerMuted);
+  json.set("timer_active", timerActive);
+  json.set("timer_paused", timerPaused);
+  json.set("timer_remaining_sec", timerRemainingSec);
+  json.set("timer_target_sec", timerTargetSec);
+  json.set("timer_expired", timerExpiredLock);
   json.set("is_online", true);
   json.set("last_seen", (int)millis());
 
@@ -1144,6 +1491,7 @@ void pollFirebaseCommands() {
   if (Firebase.RTDB.getJSON(&fbdoCmd, path.c_str())) {
     FirebaseJson &json = fbdoCmd.jsonObject();
     FirebaseJsonData data;
+    bool stateChanged = false;
 
     // 1. Eksekusi Perintah Katup Solenoid
     if (json.get(data, "valve_action")) {
@@ -1152,35 +1500,123 @@ void pollFirebaseCommands() {
       if (action == "CLOSE_MANUAL") {
         Serial.println("\n📲 [REMOTE] Perintah Diterima: TUTUP MANUAL dari Aplikasi.");
         manualOverrideActive = true;
+        scheduleManualOverrideOpen = false;
+        timerActive = false;
+        timerPaused = false;
         setSolenoid(false);
         setBuzzer(false);
         Firebase.RTDB.setString(&fbdoCmd, (path + "/valve_action").c_str(), "IDLE");
+        stateChanged = true;
       } else if (action == "OPEN_MANUAL" || action == "OPEN_RESTORE") {
         Serial.println("\n📲 [REMOTE] Perintah Diterima: RESET & BUKA KEMBALI KATUP dari Aplikasi.");
         manualOverrideActive = false;
+        timerExpiredLock = false;
+        scheduleManualOverrideOpen = true;
         currentState = STATE_NORMAL;
         isBuzzerMuted = false;
         setSolenoid(true);
         setBuzzer(false);
         Firebase.RTDB.setString(&fbdoCmd, (path + "/valve_action").c_str(), "IDLE");
+        stateChanged = true;
       } else if (action == "CLOSE_EMERGENCY") {
         Serial.println("\n🚨 [REMOTE] Perintah Diterima: TUTUP KATUP DARURAT dari Aplikasi!");
         currentState = STATE_EMERGENCY;
+        timerActive = false;
+        timerPaused = false;
         setSolenoid(false);
         setBuzzer(true);
         isBuzzerMuted = false;
         Firebase.RTDB.setString(&fbdoCmd, (path + "/valve_action").c_str(), "IDLE");
+        stateChanged = true;
       }
     }
 
-    // 2. Eksekusi Perintah Mute Buzzer
+    // 2. Eksekusi Perintah Smart Cooking Timer dari Aplikasi Mobile
+    if (json.get(data, "timer_action")) {
+      String tAction = data.to<String>();
+      if (tAction != "IDLE" && tAction.length() > 0 && currentState != STATE_EMERGENCY) {
+        int reqDurationSec = timerRemainingSec;
+        if (json.get(data, "timer_duration_sec")) {
+          reqDurationSec = data.to<int>();
+        }
+        reqDurationSec = constrain(reqDurationSec, 0, TIMER_MAX_SECONDS);
+
+        if (tAction == "START" && reqDurationSec > 0) {
+          timerRemainingSec = reqDurationSec;
+          timerTargetSec = reqDurationSec;
+          timerActive = true;
+          timerPaused = false;
+          timerExpiredLock = false;
+          timerLastTickMillis = millis();
+          rotaryOverlayUntilMillis = millis() + TIMER_OVERLAY_SHOW_MS;
+          manualOverrideActive = false;
+          scheduleManualOverrideOpen = true;
+          currentState = STATE_NORMAL;
+          setSolenoid(true);
+          triggerShortBeep(45);
+          Serial.printf("\n📲 [REMOTE TIMER] Timer Masak DIMULAI dari Aplikasi: %02d:%02d (%d detik)\n",
+                        timerRemainingSec / 60, timerRemainingSec % 60, timerRemainingSec);
+          stateChanged = true;
+        } else if (tAction == "PAUSE") {
+          timerPaused = true;
+          rotaryOverlayUntilMillis = millis() + TIMER_OVERLAY_SHOW_MS;
+          triggerShortBeep(35);
+          Serial.println("\n📲 [REMOTE TIMER] Timer Masak DIJEDA dari Aplikasi.");
+          stateChanged = true;
+        } else if (tAction == "RESUME") {
+          if (timerRemainingSec > 0) {
+            timerActive = true;
+            timerPaused = false;
+            timerLastTickMillis = millis();
+            rotaryOverlayUntilMillis = millis() + TIMER_OVERLAY_SHOW_MS;
+            triggerShortBeep(35);
+            Serial.println("\n📲 [REMOTE TIMER] Timer Masak DILANJUTKAN dari Aplikasi.");
+            stateChanged = true;
+          }
+        } else if (tAction == "CANCEL") {
+          timerActive = false;
+          timerPaused = false;
+          timerRemainingSec = 0;
+          timerTargetSec = 0;
+          timerExpiredLock = false;
+          rotaryOverlayUntilMillis = millis() + TIMER_OVERLAY_SHOW_MS;
+          triggerShortBeep(70);
+          Serial.println("\n📲 [REMOTE TIMER] Timer Masak DIBATALKAN / RESET dari Aplikasi.");
+          stateChanged = true;
+        } else if (tAction == "SET_DURATION") {
+          timerRemainingSec = reqDurationSec;
+          if (!timerActive || reqDurationSec > timerTargetSec) {
+            timerTargetSec = reqDurationSec;
+          }
+          if (reqDurationSec == 0) {
+            timerActive = false;
+            timerPaused = false;
+          }
+          timerExpiredLock = false;
+          timerLastTickMillis = millis();
+          rotaryOverlayUntilMillis = millis() + TIMER_OVERLAY_SHOW_MS;
+          Serial.printf("\n📲 [REMOTE TIMER] Durasi Timer Diubah dari Aplikasi: %02d:%02d\n",
+                        timerRemainingSec / 60, timerRemainingSec % 60);
+          stateChanged = true;
+        }
+
+        Firebase.RTDB.setString(&fbdoCmd, (path + "/timer_action").c_str(), "IDLE");
+      }
+    }
+
+    // 3. Eksekusi Perintah Mute Buzzer
     if (json.get(data, "buzzer_mute")) {
       if (data.to<bool>()) {
         isBuzzerMuted = true;
         digitalWrite(PIN_RELAY_BUZZER, RELAY_INACTIVE);
         Serial.println("[REMOTE] Sirine Buzzer dibisukan dari aplikasi mobile.");
         Firebase.RTDB.setBool(&fbdoCmd, (path + "/buzzer_mute").c_str(), false);
+        stateChanged = true;
       }
+    }
+
+    if (stateChanged) {
+      sendTelemetryToFirebase();
     }
   }
 }
@@ -1206,7 +1642,15 @@ void pollFirebaseSettings() {
       }
     }
 
-    // 2. Baca Jam Buka & Jam Tutup Kios lalu Simpan ke NVS
+    // 2. Baca Bitmask Hari Aktif jika tersedia (Bit 0=Minggu .. Bit 6=Sabtu)
+    if (json.get(data, "active_days_mask")) {
+      int mask = data.to<int>();
+      if (mask >= 0 && mask <= 0x7F) {
+        scheduleActiveDaysMask = (uint8_t)mask;
+      }
+    }
+
+    // 3. Baca Jam Buka & Jam Tutup Kios lalu Simpan ke NVS
     if (json.get(data, "open_time")) {
       String oTime = data.to<String>();
       int oH = oTime.substring(0, 2).toInt();
@@ -1225,6 +1669,7 @@ void pollFirebaseSettings() {
         if (oH != scheduleOpenHour || oM != scheduleOpenMinute ||
             cH != scheduleCloseHour || cM != scheduleCloseMinute ||
             en != scheduleEnabled) {
+          scheduleManualOverrideOpen = false;
           saveSchedulePreferences(oH, oM, cH, cM, en);
         }
       }

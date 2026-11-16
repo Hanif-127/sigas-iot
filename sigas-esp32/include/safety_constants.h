@@ -18,6 +18,19 @@
 #define MOVING_AVG_WINDOW_SIZE  10
 
 // ============================================================================
+// AMBANG BATAS KESELAMATAN SUHU LINGKUNGAN DAPUR (DHT22)
+// ============================================================================
+#define TEMP_WARNING_THRESHOLD   45.0f  // >= 45.0 C: Waspada Panas Ekstrem Dapur
+#define TEMP_EMERGENCY_THRESHOLD 55.0f  // >= 55.0 C: Bahaya Kebakaran Kompor (Auto Cut-Off)
+
+// ============================================================================
+// KONSTANTA SMART TIMER MASAK (ROTARY ENCODER KY-040 & APLIKASI MOBILE)
+// ============================================================================
+#define TIMER_MAX_SECONDS        10800  // Maksimal 180 menit (3 jam)
+#define TIMER_ALARM_DURATION_MS  10000  // Durasi bunyi penanda selesai masak (10 detik)
+#define TIMER_OVERLAY_SHOW_MS    2500   // Tampilkan overlay setel timer di OLED selama 2.5 detik
+
+// ============================================================================
 // WAKTU RESPON AKTUATOR SOLENOID VALVE 12V NC (Normally Closed)
 // ============================================================================
 // Katup Solenoid menutup seketika via gaya pegas mekanis saat daya diputus (< 0.2 detik)

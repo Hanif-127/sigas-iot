@@ -558,6 +558,7 @@ class SigasService extends ChangeNotifier {
 
   // Status Simulasi & Realtime Tick
   Timer? _tickerTimer;
+  Timer? _cookingTimerTicker;
   bool _naturalDriftEnabled = true;
   bool get naturalDriftEnabled => _naturalDriftEnabled;
 
@@ -580,12 +581,14 @@ class SigasService extends ChangeNotifier {
   SigasService() {
     _initFirebase();
     _startTelemetryTicker();
+    _startCookingTimerTicker();
   }
 
   @override
   void dispose() {
     _telemetrySubscription?.cancel();
     _tickerTimer?.cancel();
+    _cookingTimerTicker?.cancel();
     super.dispose();
   }
 
@@ -629,23 +632,34 @@ class SigasService extends ChangeNotifier {
         final String valveStr = (data['valve_state'] as String?) ??
             (data['valve_physical_state'] as String?) ??
             'OPEN';
-        final String safetyStr = (data['safety_state'] as String?) ??
-            (data['safety_level'] as String?) ??
-            'NORMAL';
+        final String safetyStr = ((data['safety_state'] as String?) ??
+                (data['safety_level'] as String?) ??
+                'NORMAL')
+            .toUpperCase();
         final bool isOnline = (data['is_online'] as bool?) ?? false;
         final bool buzzer = (data['buzzer_active'] as bool?) ?? false;
+        final bool buzzerMuted = (data['is_buzzer_muted'] as bool?) ?? currentUnit.isBuzzerMuted;
+
+        final bool tActive = (data['timer_active'] as bool?) ?? false;
+        final bool tPaused = (data['timer_paused'] as bool?) ?? false;
+        final int tRemaining = (data['timer_remaining_sec'] as num?)?.toInt() ?? 0;
+        final int tTarget = (data['timer_target_sec'] as num?)?.toInt() ?? 0;
+        final bool tExpired = (data['timer_expired'] as bool?) ?? (safetyStr == 'TIMER_LOCK');
+        final bool manualClosed = safetyStr == 'MANUAL_OVERRIDE';
 
         final ValveStatus vStatus =
             (valveStr.toUpperCase() == 'CLOSED') ? ValveStatus.closed : ValveStatus.open;
 
         SystemSafetyState sState = SystemSafetyState.normal;
-        if (safetyStr.toUpperCase() == 'WARNING') {
+        if (safetyStr == 'WARNING') {
           sState = SystemSafetyState.warning;
-        } else if (safetyStr.toUpperCase() == 'DANGER' || safetyStr.toUpperCase() == 'EMERGENCY') {
+        } else if (safetyStr == 'DANGER' || safetyStr == 'EMERGENCY') {
           sState = SystemSafetyState.emergency;
-        } else if (safetyStr.toUpperCase() == 'SCHEDULED' || safetyStr.toUpperCase() == 'SCHEDULE_LOCKED') {
+        } else if (safetyStr == 'SCHEDULED' || safetyStr == 'SCHEDULE_LOCKED') {
           sState = SystemSafetyState.scheduled;
         }
+
+        final bool wasExpired = currentUnit.timerExpired;
 
         _isFirebaseLive = isOnline;
         _units[_selectedUnitIndex] = currentUnit.copyWith(
@@ -655,10 +669,31 @@ class SigasService extends ChangeNotifier {
           valveStatus: vStatus,
           safetyState: sState,
           isBuzzerActive: buzzer,
+          isBuzzerMuted: buzzerMuted,
+          timerActive: tActive,
+          timerPaused: tPaused,
+          timerRemainingSec: tRemaining,
+          timerTargetSec: tTarget,
+          timerExpired: tExpired,
+          manualOverrideClosed: manualClosed,
           isConnected: isOnline,
           lastUpdated: DateTime.now(),
           lastLatency: isOnline ? '0.18s (Firebase Live)' : 'Offline',
         );
+
+        if (tExpired && !wasExpired) {
+          showToast(
+            'Timer Masak Selesai (00:00)',
+            'Waktu masak habis! Solenoid valve telah menutup aliran gas kompor secara otomatis.',
+            type: 'warning',
+          );
+          _addLog(
+            IncidentType.schedule,
+            'Timer Masak Selesai — Auto Cut-Off',
+            'Hitung mundur timer masak mencapai 00:00. Katup solenoid otomatis diputus & alarm penanda berbunyi.',
+            'TERKUNCI TUTUP',
+          );
+        }
 
         // Update riwayat chart gas
         _gasHistory.add(gasPpm);
@@ -673,6 +708,45 @@ class SigasService extends ChangeNotifier {
     }, onError: (err) {
       debugPrint('Telemetry stream error: $err');
       _isFirebaseLive = false;
+    });
+  }
+
+  /// Ticker 1 detik untuk interpolasi mulus hitung mundur Timer Masak (Real & Demo Mode)
+  void _startCookingTimerTicker() {
+    _cookingTimerTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_units.isEmpty) return;
+      final unit = currentUnit;
+      if (!unit.timerActive || unit.timerPaused) return;
+
+      if (unit.timerRemainingSec > 1) {
+        _units[_selectedUnitIndex] = unit.copyWith(
+          timerRemainingSec: unit.timerRemainingSec - 1,
+        );
+        notifyListeners();
+      } else {
+        // Waktu habis (00:00) -> Tutup katup otomatis (Langsung di Demo Mode, atau sambil menunggu paket ESP32)
+        _units[_selectedUnitIndex] = unit.copyWith(
+          timerRemainingSec: 0,
+          timerActive: false,
+          timerPaused: false,
+          timerExpired: true,
+          valveStatus: ValveStatus.closed,
+          lastLatency: '0.19s (Timer Cut-Off)',
+          lastUpdated: DateTime.now(),
+        );
+        showToast(
+          'Timer Masak Selesai (00:00)!',
+          'Katup solenoid otomatis ditutup untuk mematikan kompor dengan aman.',
+          type: 'warning',
+        );
+        _addLog(
+          IncidentType.schedule,
+          'Timer Masak Selesai — Auto Cut-Off',
+          'Waktu masak telah habis (00:00). Katup gas regulator otomatis ditutup oleh sistem.',
+          'TERKUNCI TUTUP',
+        );
+        notifyListeners();
+      }
     });
   }
 
@@ -777,6 +851,13 @@ class SigasService extends ChangeNotifier {
 
     _units[_selectedUnitIndex] = unit.copyWith(
       valveStatus: newStatus,
+      safetyState: (newStatus == ValveStatus.open && unit.safetyState == SystemSafetyState.scheduled)
+          ? SystemSafetyState.normal
+          : unit.safetyState,
+      timerExpired: newStatus == ValveStatus.open ? false : unit.timerExpired,
+      timerActive: newStatus == ValveStatus.closed ? false : unit.timerActive,
+      timerPaused: newStatus == ValveStatus.closed ? false : unit.timerPaused,
+      manualOverrideClosed: newStatus == ValveStatus.closed,
       lastLatency: '$latency (Manual)',
       lastUpdated: DateTime.now(),
     );
@@ -990,37 +1071,245 @@ class SigasService extends ChangeNotifier {
     }
   }
 
-  /// Simpan Pengaturan Jam Operasional Baru
-  void saveOperatingHours(String openTime, String closeTime, List<String> activeDays) {
+  /// ------------------------------------------------------------------------
+  /// SMART TIMER MASAK (SINKRON DUA ARAH DENGAN ROTARY ENCODER KY-040 ESP32)
+  /// ------------------------------------------------------------------------
+
+  /// Mulai Timer Masak Hitung Mundur (detik) & Buka Katup Solenoid
+  void startCookingTimer(int durationSeconds) {
     final unit = currentUnit;
+    if (unit.isGasEmergency || unit.isTempEmergency) {
+      showToast(
+        'Timer Ditolak: Kondisi Bahaya!',
+        'Tidak dapat memulai timer masak saat sensor mendeteksi kebocoran gas atau suhu kritis.',
+        type: 'danger',
+      );
+      return;
+    }
+
+    final clampedSec = durationSeconds.clamp(15, 10800);
+    _units[_selectedUnitIndex] = unit.copyWith(
+      timerActive: true,
+      timerPaused: false,
+      timerRemainingSec: clampedSec,
+      timerTargetSec: clampedSec,
+      timerExpired: false,
+      manualOverrideClosed: false,
+      valveStatus: ValveStatus.open,
+      safetyState: unit.safetyState == SystemSafetyState.scheduled
+          ? SystemSafetyState.normal
+          : unit.safetyState,
+      lastLatency: '0.21s (Timer Start)',
+      lastUpdated: DateTime.now(),
+    );
+
+    if (_firebaseDb != null && unit.id != 'U-07') {
+      _firebaseDb!.ref('devices/${unit.id}/commands').update({
+        'timer_action': 'START',
+        'timer_duration_sec': clampedSec,
+        'command_timestamp': ServerValue.timestamp,
+      }).catchError((e) {
+        debugPrint('Firebase start timer error: $e');
+      });
+    }
+
+    final m = clampedSec ~/ 60;
+    final s = clampedSec % 60;
+    final label = m > 0 ? (s > 0 ? '$m mnt $s dtk' : '$m menit') : '$s detik';
+    showToast(
+      'Timer Masak Dimulai ($label)',
+      'Katup solenoid dibuka. Kompor akan dimatikan otomatis saat waktu mencapai 00:00.',
+      type: 'success',
+    );
+    _addLog(
+      IncidentType.schedule,
+      'Timer Masak Dimulai ($label)',
+      'Hitung mundur aktif selama $label (sinkron layar OLED & knop Rotary KY-040).',
+      'TERBUKA',
+    );
+    notifyListeners();
+  }
+
+  /// Jeda (Pause) atau Lanjutkan (Resume) Timer Masak yang Sedang Berjalan
+  void pauseOrResumeCookingTimer() {
+    final unit = currentUnit;
+    if (!unit.timerActive && unit.timerRemainingSec <= 0) return;
+
+    final willPause = !unit.timerPaused;
+    _units[_selectedUnitIndex] = unit.copyWith(
+      timerActive: true,
+      timerPaused: willPause,
+      lastUpdated: DateTime.now(),
+    );
+
+    if (_firebaseDb != null && unit.id != 'U-07') {
+      _firebaseDb!.ref('devices/${unit.id}/commands').update({
+        'timer_action': willPause ? 'PAUSE' : 'RESUME',
+        'timer_duration_sec': unit.timerRemainingSec,
+        'command_timestamp': ServerValue.timestamp,
+      }).catchError((e) {
+        debugPrint('Firebase pause/resume timer error: $e');
+      });
+    }
+
+    showToast(
+      willPause ? 'Timer Masak Dijeda' : 'Timer Masak Dilanjutkan',
+      willPause
+          ? 'Hitung mundur dijeda sementara pada ${unit.formattedTimer}.'
+          : 'Hitung mundur dilanjutkan dari ${unit.formattedTimer}.',
+      type: 'info',
+    );
+    notifyListeners();
+  }
+
+  /// Batalkan & Reset Timer Masak ke 00:00
+  void cancelCookingTimer() {
+    final unit = currentUnit;
+    _units[_selectedUnitIndex] = unit.copyWith(
+      timerActive: false,
+      timerPaused: false,
+      timerRemainingSec: 0,
+      timerTargetSec: 0,
+      timerExpired: false,
+      lastUpdated: DateTime.now(),
+    );
+
+    if (_firebaseDb != null && unit.id != 'U-07') {
+      _firebaseDb!.ref('devices/${unit.id}/commands').update({
+        'timer_action': 'CANCEL',
+        'timer_duration_sec': 0,
+        'command_timestamp': ServerValue.timestamp,
+      }).catchError((e) {
+        debugPrint('Firebase cancel timer error: $e');
+      });
+    }
+
+    showToast('Timer Dibatalkan', 'Timer masak telah direset kembali ke 00:00.', type: 'info');
+    notifyListeners();
+  }
+
+  /// Tambah / Kurangi Durasi Timer Secara Langsung (+/- detik)
+  void adjustCookingTimerSeconds(int deltaSeconds) {
+    final unit = currentUnit;
+    final newSec = (unit.timerRemainingSec + deltaSeconds).clamp(0, 10800);
+    final newTarget = (!unit.timerActive || newSec > unit.timerTargetSec)
+        ? newSec
+        : unit.timerTargetSec;
+
+    _units[_selectedUnitIndex] = unit.copyWith(
+      timerRemainingSec: newSec,
+      timerTargetSec: newTarget,
+      timerActive: newSec == 0 ? false : unit.timerActive,
+      timerPaused: newSec == 0 ? false : unit.timerPaused,
+      timerExpired: false,
+      lastUpdated: DateTime.now(),
+    );
+
+    if (_firebaseDb != null && unit.id != 'U-07') {
+      _firebaseDb!.ref('devices/${unit.id}/commands').update({
+        'timer_action': 'SET_DURATION',
+        'timer_duration_sec': newSec,
+        'command_timestamp': ServerValue.timestamp,
+      }).catchError((e) {
+        debugPrint('Firebase adjust timer error: $e');
+      });
+    }
+
+    notifyListeners();
+  }
+
+  /// Hitung bitmask hari aktif (Bit 0=Minggu, Bit 1=Senin .. Bit 6=Sabtu)
+  int _computeActiveDaysMask(List<String> days) {
+    int mask = 0;
+    for (final d in days) {
+      final norm = d.trim().toUpperCase();
+      if (norm == 'MIN' || norm == 'M') mask |= (1 << 0);
+      if (norm == 'SEN') mask |= (1 << 1);
+      if (norm == 'SEL') mask |= (1 << 2);
+      if (norm == 'RAB' || norm == 'R') mask |= (1 << 3);
+      if (norm == 'KAM' || norm == 'K') mask |= (1 << 4);
+      if (norm == 'JUM' || norm == 'J') mask |= (1 << 5);
+      if (norm == 'SAB') mask |= (1 << 6);
+      if (norm == 'S') {
+        // Kompatibilitas mundur jika kode 'S' lama digunakan
+        mask |= (1 << 1) | (1 << 2) | (1 << 6);
+      }
+    }
+    return mask == 0 ? 0x7F : mask;
+  }
+
+  /// Evaluasi apakah jam saat ini berada dalam jadwal buka toko (untuk simulasi/demo langsung)
+  bool _isCurrentTimeWithinSchedule(String openTime, String closeTime) {
+    try {
+      final now = DateTime.now();
+      final openParts = openTime.split(':');
+      final closeParts = closeTime.split(':');
+      final curMin = now.hour * 60 + now.minute;
+      final openMin = int.parse(openParts[0]) * 60 + int.parse(openParts[1]);
+      final closeMin = int.parse(closeParts[0]) * 60 + int.parse(closeParts[1]);
+      if (closeMin > openMin) {
+        return curMin >= openMin && curMin < closeMin;
+      } else {
+        return curMin >= openMin || curMin < closeMin;
+      }
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Simpan Pengaturan Jam Operasional Baru
+  void saveOperatingHours(String openTime, String closeTime, List<String> activeDays, {bool enabled = true}) {
+    final unit = currentUnit;
+    final isOpenNow = !enabled || _isCurrentTimeWithinSchedule(openTime, closeTime);
+
+    SystemSafetyState nextSafety = unit.safetyState;
+    ValveStatus nextValve = unit.valveStatus;
+    if (!unit.isGasEmergency && !unit.isTempEmergency && !unit.timerActive) {
+      if (enabled && !isOpenNow) {
+        nextSafety = SystemSafetyState.scheduled;
+        nextValve = ValveStatus.closed;
+      } else if (unit.safetyState == SystemSafetyState.scheduled && isOpenNow) {
+        nextSafety = SystemSafetyState.normal;
+        nextValve = ValveStatus.open;
+      }
+    }
+
     _units[_selectedUnitIndex] = unit.copyWith(
       openTime: openTime,
       closeTime: closeTime,
       activeDays: activeDays,
+      scheduleEnabled: enabled,
+      safetyState: nextSafety,
+      valveStatus: nextValve,
       lastUpdated: DateTime.now(),
     );
 
-    // Update list schedules
-    _schedules.insert(
-      0,
-      ScheduleModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        name: 'Jadwal Operasional Tambahan',
-        openTime: openTime,
-        closeTime: closeTime,
-        activeDays: activeDays,
-        isActive: true,
-      ),
+    // Perbarui jadwal utama unit (tanpa menumpuk duplikat tanpa batas)
+    final existingIdx = _schedules.indexWhere((s) => s.id == 'unit-${unit.id}' || s.id == '1');
+    final updatedSchedule = ScheduleModel(
+      id: 'unit-${unit.id}',
+      name: 'Jadwal Operasional ${unit.name}',
+      openTime: openTime,
+      closeTime: closeTime,
+      activeDays: activeDays,
+      isActive: enabled,
     );
+    if (existingIdx >= 0) {
+      _schedules[existingIdx] = updatedSchedule;
+    } else {
+      _schedules.insert(0, updatedSchedule);
+    }
 
     // Kirim sinkronisasi jadwal & jam HP ke Firebase Realtime Database (disimpan ke Flash NVS & RTC ESP32)
-    if (_firebaseDb != null) {
+    if (_firebaseDb != null && unit.id != 'U-07') {
       final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      final daysMask = _computeActiveDaysMask(activeDays);
       _firebaseDb!.ref('devices/${unit.id}/settings/schedule').set({
-        'enabled': true,
+        'enabled': enabled,
         'open_time': openTime,
         'close_time': closeTime,
         'active_days': activeDays,
+        'active_days_mask': daysMask,
         'sync_rtc_epoch': nowSec,
         'updated_at': ServerValue.timestamp,
       }).catchError((e) {
@@ -1028,13 +1317,42 @@ class SigasService extends ChangeNotifier {
       });
     }
 
-    showToast('Jadwal Disimpan', 'Sinkronisasi jam operasional $openTime - $closeTime berhasil.', type: 'success');
+    showToast(
+      enabled ? 'Jadwal Operasional Aktif' : 'Jadwal Dinonaktifkan',
+      enabled
+          ? 'Sinkronisasi jam operasional $openTime - $closeTime berhasil disimpan ke RTC.'
+          : 'Penguncian otomatis jam operasional telah dinonaktifkan.',
+      type: 'success',
+    );
     notifyListeners();
+  }
+
+  /// Aktifkan / Nonaktifkan Penguncian Jadwal Operasional
+  void toggleScheduleEnabled(bool enabled) {
+    final unit = currentUnit;
+    saveOperatingHours(unit.openTime, unit.closeTime, unit.activeDays, enabled: enabled);
   }
 
   void deleteSchedule(String id) {
     _schedules.removeWhere((item) => item.id == id);
-    showToast('Jadwal Dihapus', 'Jadwal berhasil dihapus dari daftar.', type: 'info');
+    final unit = currentUnit;
+    if (_schedules.isEmpty) {
+      _units[_selectedUnitIndex] = unit.copyWith(
+        scheduleEnabled: false,
+        safetyState: unit.safetyState == SystemSafetyState.scheduled
+            ? SystemSafetyState.normal
+            : unit.safetyState,
+      );
+      if (_firebaseDb != null && unit.id != 'U-07') {
+        _firebaseDb!.ref('devices/${unit.id}/settings/schedule').update({
+          'enabled': false,
+          'updated_at': ServerValue.timestamp,
+        }).catchError((e) {
+          debugPrint('Firebase disable schedule error: $e');
+        });
+      }
+    }
+    showToast('Jadwal Dihapus', 'Jadwal berhasil dihapus dan disinkronkan.', type: 'info');
     notifyListeners();
   }
 

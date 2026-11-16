@@ -58,6 +58,12 @@ class HomeTab extends StatelessWidget {
 
           const SizedBox(height: 14),
 
+          // 6b. Banner Ringkas Smart Timer Masak (Tampil saat Timer Aktif / Baru Selesai)
+          if (unit.timerActive || unit.timerExpired) ...[
+            _buildActiveCookingTimerBanner(unit),
+            const SizedBox(height: 14),
+          ],
+
           // 7. Kendali Katup Gas Manual
           ValveControlCard(
             valveStatus: unit.valveStatus,
@@ -75,6 +81,89 @@ class HomeTab extends StatelessWidget {
           ),
 
           const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  /// Banner Ringkas Smart Timer Masak (Tampil saat Timer sedang berjalan atau baru selesai)
+  Widget _buildActiveCookingTimerBanner(KitchenUnit unit) {
+    final bool isExpired = unit.timerExpired && !unit.timerActive;
+    final Color accentColor = isExpired
+        ? AppColors.warning
+        : (unit.timerPaused ? AppColors.warning : AppColors.primaryAccent);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: accentColor, width: 1.4),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: accentColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              isExpired ? Icons.alarm_off_rounded : Icons.timer_rounded,
+              color: accentColor,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isExpired
+                      ? 'Timer Masak Selesai (00:00)'
+                      : 'Timer Masak Aktif • ${unit.formattedTimer}',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isExpired
+                      ? 'Katup solenoid ditutup otomatis. Buka katup untuk memasak kembali.'
+                      : (unit.timerPaused
+                          ? 'Hitung mundur dijeda sementara (Sinkron KY-040)'
+                          : 'Katup akan ditutup otomatis saat mencapai 00:00'),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (unit.timerActive)
+            IconButton(
+              tooltip: unit.timerPaused ? 'Lanjutkan Timer' : 'Jeda Timer',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => service.pauseOrResumeCookingTimer(),
+              icon: Icon(
+                unit.timerPaused ? Icons.play_circle_fill_rounded : Icons.pause_circle_filled_rounded,
+                color: accentColor,
+                size: 28,
+              ),
+            )
+          else if (isExpired)
+            TextButton(
+              onPressed: () => service.cancelCookingTimer(),
+              child: const Text(
+                'Tutup Info',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+              ),
+            ),
         ],
       ),
     );
