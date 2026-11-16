@@ -26,7 +26,7 @@ Tabel berikut adalah rincian biaya komponen nyata (*real purchasing cost*) per 1
 | 12 | **DC Power Jack Female 5.5 x 2.1 mm** (Input daya dari adaptor 12V) | 1 pcs | Rp 2.000 | Rp 2.000 | Toko Komponen Pasif |
 | **C. Casing & Aksesori Mekanis 3D Printing** | | | | | |
 | 13 | **Bahan Filamen 3D Printing PETG Solid (350 gram)** (Bodi boks, tutup, braket, clamp) | 350 g | Rp 100.000 / kg | Rp 35.000 | Brand Lokal (eSun / Sunlu PETG) |
-| 14 | **Paket Baut & Mur Logam** (4 Mur M4, 4 Baut M4x16mm, 4 Baut M3x20mm, 4 Baut M2.5x8mm) | 1 set | Rp 5.000 | Rp 5.000 | Toko Baut Mur Teknik |
+| 14 | **Paket Baut & Mur Logam** (4 Mur M4, 4 Baut M4x16mm, 4 Baut M3x25/30mm tutup, 2 Baut M4/M5 countersunk solenoid, 4 Baut M2.5x8mm) | 1 set | Rp 5.000 | Rp 5.000 | Toko Baut Mur Teknik |
 | 15 | **Kabel Harness JST-XH & DuPont 4-Pin** (Konektor kabel sensor gantung 1.5 meter) | 1 set | Rp 6.000 | Rp 6.000 | Toko Perkabelan |
 | **D. Pengemasan & Kelengkapan Produk** | | | | | |
 | 16 | **Adaptor Daya Switching 12V 2A Standar SNI** (Catu daya utama listrik boks) | 1 pcs | Rp 20.000 | Rp 20.000 | Distributor Adaptor |
@@ -53,23 +53,19 @@ Semua pinout dirancang agar tidak tumpang tindih dan kompatibel dengan mikrokont
 | | `SCL` | `GPIO 22` | Paralel dengan SCL OLED |
 | | `SDA` | `GPIO 21` | Paralel dengan SDA OLED |
 
-### B. Sensor Gas MQ-6 Pod Satelit (Kabel Panjang 1.5 Meter ke Lantai)
-| Pin Modul MQ-6 | Pin ESP32 DevKit V1 | Keterangan Sinyal |
+### B. Sensor Gas MQ-6 & DHT22 (Kabel Panjang 1.5 Meter)
+| Pin Sensor | Pin ESP32 DevKit V1 | Keterangan Sinyal |
 | :---: | :---: | :--- |
-| `VCC` | `5V` (dari Buck Converter) | Pemanas heater sensor MQ-6 ($5\text{V} \pm 0.1\text{V}$) |
-| `GND` | `GND` | Ground bersama |
-| `AOUT` | `GPIO 34` (ADC1 Channel 6) | Input sinyal analog konsentrasi gas (0–3.3V) |
-| `DOUT` | `GPIO 35` (Input Only) | Input sinyal digital komparator threshold cadangan |
+| `MQ-6 VCC / GND` | `5V / GND` | Pemanas heater sensor MQ-6 ($5\text{V} \pm 0.1\text{V}$) |
+| `MQ-6 AOUT` | `GPIO 34` (ADC1 Channel 6) | Input sinyal analog konsentrasi gas LPG (aman saat WiFi aktif) |
+| `DHT22 DATA` | `GPIO 27` | Sensor suhu & kelembaban lingkungan dapur |
 
 ### C. Aktuator & Kontrol Antarmuka Tutup
-| Perangkat | Pin Komponen | Pin ESP32 | Keterangan Sirkuit |
+| Perangkat | Pin Komponen | Pin ESP32 (`config.h`) | Keterangan Sirkuit |
 | :--- | :---: | :---: | :--- |
-| **Modul Relay Solenoid** | `IN1` | `GPIO 19` | Pemicu *Active LOW* membuka katup solenoid 12V |
-| | `VCC` & `GND` | `5V` & `GND` | Catu daya koil relay optocoupler |
-| **Piezo Buzzer SFM-27** | `Kabel Merah (+)` | Melalui Transistor / Relay Ch2 | Diberi tegangan 12V saat alarm aktif ($>95\text{ dB}$) |
-| | `Kabel Hitam (-)` | `GND` | Ground daya 12V |
-| **Push Button RESET** | `Kaki 1` | `GPIO 18` (Internal Pull-Up) | Ditekan $\rightarrow$ membaca sinyal `LOW` (GND) |
-| | `Kaki 2` | `GND` | Ground penarik sinyal sakelar |
+| **Relay Ch 1 (Sirine Buzzer 12V)** | `IN1` | `GPIO 18` | Pemicu *Active LOW* membunyikan Piezo SFM-27 ($>95\text{ dB}$) |
+| **Relay Ch 2 (Solenoid 12V NC)** | `IN2` | `GPIO 19` | Pemicu *Active LOW* membuka katup solenoid 12V (`HIGH` = tutup putus gas) |
+| **Push Button RESET / MUTE** | `Kaki 1 / Kaki 2` | `GPIO 4` / `GND` | *Active-LOW* (`INPUT_PULLUP`): `<2.5s` mute, `2.5-8s` toggle katup, `>8s` AP portal |
 
 ---
 
@@ -85,7 +81,7 @@ Agar boks SIGAS memiliki kekuatan mekanis tinggi, tahan panas dapur, dan kedap g
 * **Suhu Nozzle / Bed:**
   * Nozzle: $235^\circ\text{C} - 245^\circ\text{C}$ (PETG)
   * Heated Bed: $75^\circ\text{C} - 80^\circ\text{C}$
-* **Orientasi Bed & Support:**
-  * **Bodi Bawah (Base):** Letakkan lantai boks mendatar di atas bed ($Z = 0$ menghadap bed). **Zero Support Needed** (tanpa penyangga karena U-slot dan saku nepel dirancang bersudut $45^\circ$ self-bridging).
-  * **Tutup Atas (Lid):** Cetak terbalik mendatar di atas bed (`MODE = 2` sudah otomatis membalik tutup $180^\circ$ di OpenSCAD) sehingga permukaan luar boks memiliki tekstur rata (*smooth textured bed finish*).
-  * **Braket Dinding:** Cetak telentang mendatar (`MODE = 4`). Rel dovetail menghadap ke atas. **Zero Support Needed**.
+* **Orientasi Bed & Support (V3.0):**
+  * **Bodi Bawah (`SIGAS_Base_External_Nepel.stl`):** Letakkan lantai boks mendatar di atas bed (`Z = 0`). **Zero Support Needed** (seluruh kaki rel C-channel `45°`, jendela klik rel, dan ceruk klep bersudut `45°` *self-bridging*).
+  * **Tutup Atas (`SIGAS_Lid_External_Nepel.stl`, `MODE = 2`):** Cetak terbalik mendatar di atas bed agar permukaan atas rata (*smooth textured finish*). Arch visor `45°` & gigi klip rel menghadap ke atas sehingga **Zero Support Needed**.
+  * **Braket Tunggal Universal (`SIGAS_Universal_Bracket.stl`, `MODE = 4`):** Cetak telentang mendatar (`213.0 x 93.9 mm`, muat aman di bed `220 x 220 mm`). Lantai punggung datar solid `5.0 mm`, 4 menara pengepas tirus, 8 rusuk penopang, dan 2 tuas klep samping **Zero Support Needed**.

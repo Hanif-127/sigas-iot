@@ -2,46 +2,44 @@
 #define CONFIG_H
 
 // ============================================================================
-// KONFIGURASI JARINGAN WI-FI
+// KONFIGURASI JARINGAN WI-FI & CLOUD
 // ============================================================================
-// Ganti dengan nama Hotspot HP atau Wi-Fi yang tersedia saat pengujian:
-#define WIFI_SSID           "sigas-iot"
-#define WIFI_PASSWORD       "12345678"
+// Nilai default jika belum disetel via Web Config Portal (192.168.4.1)
+#define DEFAULT_WIFI_SSID           "sigas-iot"
+#define DEFAULT_WIFI_PASSWORD       "12345678"
 
-// ============================================================================
-// KONFIGURASI FIREBASE CLOUD
-// ============================================================================
 // URL Realtime Database dari Firebase Console proyek SIGAS (tanpa https://)
-#define FIREBASE_DATABASE_URL "sigas-iot-default-rtdb.asia-southeast1.firebasedatabase.app"
+#define FIREBASE_DATABASE_URL       "sigas-iot-default-rtdb.asia-southeast1.firebasedatabase.app"
 // Web API Key resmi dari google-services.json
-#define FIREBASE_API_KEY      "AIzaSyC7iD0Oi78OpWpFAvMSz5ronRyGwLgA824"
+#define FIREBASE_API_KEY            "AIzaSyC7iD0Oi78OpWpFAvMSz5ronRyGwLgA824"
 
-// Identitas Unit Perangkat Ini (Contoh: "U-01", "U-02")
-#define DEVICE_ID             "U-01"
+// Identitas Unit Perangkat Default (Contoh: "U-01", "U-02")
+#define DEFAULT_DEVICE_ID           "U-01"
 // PIN Keamanan 6 Digit untuk pairing resmi ke aplikasi mobile
-#define DEVICE_PAIRING_PIN    "123456"
+#define DEFAULT_PAIRING_PIN         "123456"
 
 // ============================================================================
-// KONFIGURASI ACCESS POINT (HOTSPOT WEB CONFIG)
+// KONFIGURASI ACCESS POINT (HOTSPOT WEB CONFIG PORTAL)
 // ============================================================================
-// Nama Hotspot AP dan Kata Sandi resmi terstandarisasi untuk semua perangkat
-#define AP_SETUP_SSID         "SIGAS-Setup"
-#define AP_SETUP_PASSWORD     "sigas123"
+// Nama Hotspot AP dan Kata Sandi saat tombol ditekan tahan > 8 detik
+#define AP_SETUP_SSID               "SIGAS-Setup"
+#define AP_SETUP_PASSWORD           "sigas123"
 
 // ============================================================================
-// KONFIGURASI PINOUT PERANGKAT KERAS (ESP32 DevKit V1)
+// KONFIGURASI PINOUT PERANGKAT KERAS (ESP32 DevKit V1 - PCB BOLONG)
 // ============================================================================
-#define PIN_MQ6_ANALOG        34    // ADC1_CH6 (Aman dipakai bersamaan dengan WiFi)
-#define PIN_SERVO_PWM         18    // Kontrol sinyal servo TD8120MG 20 kg
-#define PIN_BUZZER            19    // Alarm sirine aktif lokal (12V via Driver / Transistor)
-#define PIN_I2C_SDA           21    // Modul RTC DS3231 Serial Data
-#define PIN_I2C_SCL           22    // Modul RTC DS3231 Serial Clock
-#define PIN_CONFIG_BUTTON     4     // Tombol Eksternal Konfigurasi (Active-LOW: Ditekan = Sambung ke GND)
+#define PIN_MQ6_ANALOG              34    // ADC1_CH6 (Sensor Gas LPG MQ-6 Satelit - Aman saat WiFi aktif)
+#define PIN_DHT                     27    // Sensor Suhu & Kelembaban DHT22
+#define PIN_RELAY_BUZZER            18    // Relay Ch 1 (IN1): Sirine Buzzer 12V
+#define PIN_RELAY_SOLENOID          19    // Relay Ch 2 (IN2): Solenoid Valve 12V NC (Normally Closed)
+#define PIN_BUTTON                  4     // Tombol Fisik Multi-Fungsi (Active-LOW: INPUT_PULLUP)
+#define PIN_I2C_SDA                 21    // I2C Data (OLED SSD1306 0.96" & RTC DS3231)
+#define PIN_I2C_SCL                 22    // I2C Clock (OLED SSD1306 0.96" & RTC DS3231)
 
 // ============================================================================
-// KALIBRASI DERAJAT SERVO MEKANIK REGULATOR (NILAI DEFAULT)
+// LOGIKA AKTUATOR RELAY (OPTOCOUPLER ACTIVE-LOW)
 // ============================================================================
-#define DEFAULT_SERVO_ANGLE_OPEN    0   // Derajat saat katup regulator Buka (0° - 45°)
-#define DEFAULT_SERVO_ANGLE_CLOSED  90  // Derajat saat katup regulator Tutup (60° - 180°)
+#define RELAY_ACTIVE                LOW   // LOW = Relay ON (12V Mengalir)
+#define RELAY_INACTIVE              HIGH  // HIGH = Relay OFF (0V Terputus)
 
 #endif // CONFIG_H

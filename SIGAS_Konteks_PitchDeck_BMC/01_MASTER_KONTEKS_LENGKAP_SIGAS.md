@@ -84,12 +84,12 @@ flowchart TD
 
 1. **Edge-Autonomous Safety (Aman Tanpa Internet):**
    Keputusan keselamatan dan penutupan katup 100% diproses di mikroprosesor lokal ESP32. Jika koneksi internet mati atau WiFi kios putus, katup solenoid tetap **pasti menutup dalam $< 1.2\text{ detik}$** saat gas terdeteksi.
-2. **Dual-Zone Physical Isolation (Sekat Termal Solid 3.0 mm):**
-   Boks didesain dengan firewall bulkhead setebal 3.0 mm yang memisahkan zona gas/solenoid dari zona elektronik. Panas dari koil solenoid ($50-55^\circ\text{C}$) dibuang keluar lewat kisi ventilasi dan tidak merusak komponen mikrokomputer.
+2. **Dual-Zone Physical Isolation & Hex-Sejajar Wrench Bay (V3.0):**
+   Boks bertingkat dengan firewall bulkhead `3,0 mm` (+ U-notch kabel `16×16 mm`) mengisolasi koil solenoid ($50-55^\circ\text{C}$) dari ESP32. Dinding ruang gas dibuat sejajar muka hex kuningan `16 mm` dengan zona kunci pas terbuka `38,0 mm` & tutup ber-rel C-channel klip-pegas (*headroom* koil `3,6 mm`).
 3. **Pemasangan Plug-and-Play Tanpa Modifikasi Pipa:**
    Menggunakan nepel selang gas standar kuningan $1/4'' \times 3/8''$ yang cocok langsung dengan selang karet LPG SNI kompor gas rumah tangga.
-4. **Rel Slider Dinding Heavy-Duty dengan 4 Mur Tanam (Quick-Release):**
-   Boks dapat diselipkan ke braket dinding dengan sangat mudah dan dikunci kokoh menggunakan 4 baut M4 ke kantong mur tanam heksagonal di braket.
+4. **1 Braket Tunggal Universal Quick-Release (Anti-Nyangkut, Tanpa Lubang Tembus):**
+   Baik untuk instalasi di lantai keramik maupun ditempel ke dinding/kayu, unit cukup memakai **1 braket tunggal (`SIGAS_Universal_Bracket.stl`)** berpelat punggung solid `5.0 mm` dan `8` rusuk sayap penguat. Pasang 4 *suction cup* Ø 40 mm M4 untuk lantai, atau tinggal copot kop baut *suction cup*-nya lalu sekrup langsung ke dinding/kayu (plus 2 sekrup tersembunyi di tengah). Boks cukup ditekan turun ke braket hingga mengklik rigid lewat **4 menara pin tirus pembagi beban (soket kedap interior)**, **2 klep ngetrep samping cepat-lepas**, dan **4 sudut penahan `4.5 mm`** — serta bisa langsung diangkat lepas dalam 1 detik dengan menarik ringan tuas samping tanpa khawatir tersangkut.
 5. **Night Auto-Lockout via RTC DS3231:**
    Katup solenoid otomatis tertutup saat jam operasional toko berakhir (misal jam 21:00 malam), memastikan tidak ada gas bertekanan yang mengalir di dapur selama toko ditinggal tidur.
 

@@ -101,12 +101,13 @@ module sigas_mq6_pod_base() {
             translate([mq_cx + 3.0, pod_d - 10.0, floor_t - 0.5])
                 cube([4.0, 4.0, base_h - floor_t - 4.0]);
                 
-            // E. Kuping Pemasangan Dinding / Lis Kayu Kitchen Set (Opsional Skrup M3.5)
+            // E. Kuping Pemasangan Serbaguna (Suction Cup Ø 40 mm M4 di Lantai ATAU Copot Kop -> Skrup Dinding)
+            // Dipertebal 4.2 mm & berjarak sumbu 9.0 mm di luar dinding agar mur knurling Ø 13 mm bebas berputar
             for (side = [-1, 1]) {
-                translate([pod_w/2 + side * (pod_w/2 + 4.5), pod_d/2, 0]) {
+                translate([pod_w/2 + side * (pod_w/2 + 9.0), pod_d/2, 0]) {
                     hull() {
-                        cylinder(d=12.0, h=3.2);
-                        translate([-side * 5.0, 0, 0]) cylinder(d=12.0, h=3.2);
+                        cylinder(d=17.0, h=4.2);
+                        translate([-side * 9.0, 0, 0]) cylinder(d=14.0, h=4.2);
                     }
                 }
             }
@@ -120,11 +121,10 @@ module sigas_mq6_pod_base() {
                 cylinder(d=screw_m3_pilot, h=base_h);
         }
         
-        // 2. Lubang Baut Kuping Pemasangan Dinding / Lantai (Countersunk)
+        // 2. Lubang Tembus M4 Kuping Pemasangan (Suction Cup Drat M4 / Skrup Kayu & Dinding)
         for (side = [-1, 1]) {
-            translate([pod_w/2 + side * (pod_w/2 + 5.0), pod_d/2, -1]) {
-                cylinder(d=4.0, h=6.0);
-                translate([0, 0, 2.2]) cylinder(d=7.5, h=3.0);
+            translate([pod_w/2 + side * (pod_w/2 + 9.0), pod_d/2, -1]) {
+                cylinder(d=4.5, h=6.0);
             }
         }
         

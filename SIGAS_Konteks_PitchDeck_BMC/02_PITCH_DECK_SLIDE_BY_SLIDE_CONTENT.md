@@ -41,7 +41,7 @@
 ---
 
 ### Slide 04: Solusi Kami — SIGAS (The Solution)
-* **Elemen Visual:** Render 3D Exploded View lengkap menampilkan seluruh komponen boks, braket dinding, katup solenoid, dan PCB. Gunakan berkas: `01_SIGAS_Exploded_Assembly_Complete.png`
+* **Elemen Visual:** Render 3D Exploded View V3.0 lengkap menampilkan boks bertingkat Hex-Sejajar, braket tunggal universal lantai/dinding, katup solenoid, dan PCB. Gunakan berkas: `01_SIGAS_Exploded_Assembly_V3.png`
 * **Headline:** **SIGAS: Deteksi Dini di Lantai, Putus Fisik di Dinding, Pantau di HP**
 * **Pilar Solusi:**
   1. **Floor-Level Satellite Pod:** Mendeteksi gas bocor tepat di lantai (tempat gas LPG mengendap) dalam waktu $< 1.2\text{ detik}$.
@@ -54,18 +54,19 @@
 ---
 
 ### Slide 05: Rekayasa Hardware & Keunggulan Industri (Engineering Innovations)
-* **Elemen Visual:** Tiga gambar close-up hardware:
-  * Underside boks dengan rel geser 4 mur: `04_SIGAS_Base_Underside_Rails_4Nut_System.png`
-  * Bagian dalam tutup dengan cradle OLED & buzzer: `03_SIGAS_Inside_Lid_Cradles_OLED_Buzzer.png`
-  * Braket dinding heavy duty: `05_SIGAS_Wall_Mount_Bracket_HeavyDuty.png`
-* **Headline:** **Didesain Kokoh Berstandar Rekayasa Industri Manufaktur**
-* **4 Inovasi Rekayasa Unggulan SIGAS:**
-  1. **Dual-Zone Firewall Bulkhead (3.0 mm):** Sekat pemisah solid yang mengisolasi panas koil solenoid ($55^\circ\text{C}$) dari komponen elektronik sensitif (ESP32 & OLED).
-  2. **External Recessed Nepel Sumbu Y:** Cekungan nepel di luar boks memungkinkan pengencangan kunci pas heksagonal 16 mm secara bebas $360^\circ$ dan mencegah gas terperangkap di dalam boks.
+* **Elemen Visual:** Gambar close-up hardware V3.0:
+  * Alas boks kedap dengan 4 soket tirus tertutup & *countersink* rata: `04_SIGAS_Base_Underside_Bayonet_Closed.png`
+  * Bagian dalam tutup dengan cradle OLED, buzzer & lidah rel visor: `03_SIGAS_Inside_Lid_Cradles_OLED_Buzzer.png`
+  * Braket tunggal universal datar `5.0 mm` (lantai & dinding): `05_SIGAS_Universal_FloorWall_Bracket.png`
+  * Tutup klik rel C-channel & hex kuningan 16 mm sejajar dinding luar: `09_SIGAS_HexSejajar_SlideRail_Closeup.png`
+* **Headline:** **Didesain Kokoh Berstandar Rekayasa Industri Manufaktur (V3.0)**
+* **4 Inovasi Rekayasa Unggulan SIGAS V3.0:**
+  1. **Dual-Zone Firewall Bulkhead (3.0 mm):** Sekat pemisah solid dengan U-notch kabel koil `16×16 mm` yang mengisolasi panas koil solenoid ($55^\circ\text{C}$) dari komponen elektronik sensitif (ESP32 & OLED).
+  2. **Hex-Sejajar Open Wrench Bay & Rel Visor Klip-Pegas:** Dinding ruang gas bertingkat (`Y=19..69 mm`) sejajar muka hex kuningan `16 mm` dengan zona kunci pas terbuka `38,0 mm` untuk putaran kunci pas bebas hambatan, dikunci visor tutup atas ber-rel C-channel (*click-lock*).
   3. **Monolithic OLED & Piezo Cradle (Tanpa Lem):** Layar OLED 0.96'' dan buzzer piezo SFM-27 Ø 22.7 mm terpasang "ngetrep" presisi dengan klem mekanis anti-getar.
-  4. **Heavy-Duty Wall Slider dengan 4 Mur Tanam:** Braket tebal 10 mm dengan corong pemandu masuk dan 4 mur M4 tanam untuk penguncian rigid di dinding dapur.
+  4. **1 Braket Universal Quick-Release (Anti-Nyangkut):** Satu braket tebal datar solid (`punggung 5.0 mm`, `dinding 4.5 mm`, `8 rusuk penopang`) untuk lantai (*4 suction cup Ø 40 mm M4*) sekaligus dinding (tinggal copot kop baut *suction*-nya!). Boks mengunci rapat tanpa melubangi interior lewat **4 menara pengepas tirus tertutup** + **2 tuas klep samping cepat-lepas**.
 * **Script Presenter:**  
-  > *"Kami tidak sekadar membuat prototipe plastik biasa. Boks SIGAS dirancang melalui 3 iterasi rekayasa mendalam: dilengkapi sekat tahan panas 3 mm, saku nepel eksternal untuk kunci pas 16 mm, dan dudukan klem monolitik untuk layar OLED serta buzzer industrial SFM-27 tanpa memerlukan setetes lem pun."*
+  > *"Kami tidak sekadar membuat prototipe plastik biasa. Boks SIGAS V3.0 dirancang melalui iterasi rekayasa terukur: ruang gas bertingkat sejajar hex untuk akses kunci pas 16 mm yang leluasa, rel visor klip-pegas, sekat tahan panas 3 mm, dudukan klem monolitik OLED serta buzzer industrial SFM-27 tanpa lem, hingga satu braket universal quick-release untuk lantai maupun dinding."*
 
 ---
 
@@ -83,7 +84,7 @@
 ---
 
 ### Slide 07: Pod Sensor Satelit MQ-6 (Floor-Level Gas Sensing)
-* **Elemen Visual:** Render 3D Pod Satelit MQ-6 gantung lantai: `06_SIGAS_Satellite_MQ6_Gas_Pod.png`
+* **Elemen Visual:** Render 3D Pod Satelit MQ-6 gantung lantai & suction cup: `06_SIGAS_Satellite_MQ6_Pod_DualMount.png`
 * **Headline:** **Prinsip Fisika Fluida: Sensor Menggantung di Dekat Lantai**
 * **Argumen Ilmiah:**
   * Gas LPG terdiri dari Propana ($\text{C}_3\text{H}_8$) dan Butana ($\text{C}_4\text{H}_{10}$) dengan massa jenis $\approx 1.5 - 2.0\times$ lebih berat daripada udara.
@@ -156,7 +157,7 @@
 * **Hasil Pengujian Prototipe:**
   * Waktu respon pemutusan gas rata-rata: **`0.92 detik`** sejak gas terdeteksi di sensor satelit.
   * Uji ketahanan suhu sekat firewall: Suhu zona elektronik tetap stabil di $32^\circ\text{C}$ meskipun solenoid aktif terus menerus selama 4 jam ($53^\circ\text{C}$).
-  * Uji getar & tarikan selang: Braket dinding heavy-duty dengan 4 mur tanam terbukti rigid menahan beban tarikan selang hingga $>15\text{ kg}$.
+  * Uji getar & tarikan selang: Braket tunggal universal berpelat `5.0 mm` dengan 4 menara pengepas tirus + 2 tuas klep samping cepat-lepas terbukti rigid baik saat dilekatkan ke lantai keramik via 4 suction cup Ø 40 mm maupun saat disekrup ke dinding dapur.
 * **Testimoni Pedagang:**  
   > *"Dulu kalau malam saya suka was-was ninggal kompor di kios, takut ada tikus gigit selang. Pakai SIGAS sekarang tenang, jam 9 malam gasnya otomatis mati sendiri dan ada laporannya di HP."*  
   > — **Pak Slamet**, Pemilik Warung Rames Purwokerto Selatan.

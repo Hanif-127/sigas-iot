@@ -126,7 +126,7 @@ class SettingsTab extends StatelessWidget {
                       SizedBox(height: 4),
                       Text('• Hindarkan sensor dari cipratan kuah minyak panas langsung.'),
                       SizedBox(height: 4),
-                      Text('• Periksa pergerakan tuas servo berkala setiap pergantian tabung LPG baru.'),
+                      Text('• Periksa sambungan klem nepel dan fungsi solenoid valve berkala setiap pergantian tabung LPG baru.'),
                     ],
                   ),
                   actions: [

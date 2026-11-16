@@ -112,7 +112,7 @@ Dari mana saja aliran pemasukan SIGAS berasal?
 ## 6. Key Resources (Sumber Daya Kunci)
 
 1. **Aset Intelektual & Desain Fisik:**
-   * Desain parametrik 3D CAD (*OpenSCAD*) boks tahan panas dan braket dinding terdaftar HKI desain industri.
+   * Desain parametrik 3D CAD (*OpenSCAD*) boks tahan panas dan braket universal tunggal terdaftar HKI desain industri.
    * Kode firmware ESP32 berbasis *FreeRTOS / C++* dengan algoritma *moving-average filter* anti-false-alarm.
    * Source code aplikasi Flutter cross-platform (Android & iOS).
 2. **Infrastruktur Produksi & Perakitan:**
@@ -127,7 +127,7 @@ Dari mana saja aliran pemasukan SIGAS berasal?
 ## 7. Key Activities (Aktivitas Kunci)
 
 1. **Manufaktur & Quality Control (QC) Hardware:**
-   * Mencetak bodi boks, tutup atas, klem OLED, klem buzzer, dan braket dinding dengan standar manifold 100%.
+   * Mencetak bodi boks, tutup atas, klem OLED, klem buzzer, dan braket universal lantai/dinding dengan standar manifold 100%.
    * Perakitan PCB, penyolderan terminal block, dan perakitan katup solenoid kuningan.
    * Pengujian uji kebocoran tekanan katup hingga 2 bar sebelum dikemas.
 2. **Pengembangan & Pemeliharaan Software:**

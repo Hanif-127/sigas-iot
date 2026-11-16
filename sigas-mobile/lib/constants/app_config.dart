@@ -18,8 +18,9 @@ class AppConfig {
 
   // Latensi Respons Target
   static const double targetResponseTimeSec = 15.0; // Maksimal respons sistem keseluruhan
-  static const double targetServoSpeedSec = 0.4;    // Gerakan servo 90° (< 1 detik)
-  static const int persistenceCheckSec = 5;         // Syarat persistensi 5 detik untuk filter uap dapur
+  static const double targetValveSpeedSec = 0.2;    // Waktu respons Solenoid Valve 12V NC (< 0.2 detik)
+  static const double targetServoSpeedSec = 0.2;    // Kompatibilitas mundur
+  static const int persistenceCheckSec = 2;         // Syarat persistensi 2 detik untuk filter uap dapur
 
   // Konfigurasi Firebase Realtime Database
   static const String firebaseRtdbBaseUrl =

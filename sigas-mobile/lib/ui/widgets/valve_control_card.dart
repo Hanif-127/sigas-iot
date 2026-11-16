@@ -76,7 +76,7 @@ class ValveControlCard extends StatelessWidget {
         ),
         content: Text(
           willClose
-              ? 'Motor servo TD8120MG akan memutar tuas regulator ke posisi tertutup untuk mematikan suplai gas ke kompor.'
+              ? 'Solenoid Valve 12V NC akan memutus suplai gas instan (<0.2 detik) untuk menghentikan aliran ke kompor.'
               : 'Pastikan kompor dan selang berada dalam kondisi aman sebelum menyalakan kembali aliran gas regulator.',
           style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.4),
         ),

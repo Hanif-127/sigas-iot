@@ -515,7 +515,7 @@ class SigasService extends ChangeNotifier {
       unitName: 'Warung Rames',
       type: IncidentType.danger,
       title: 'DARURAT — Kebocoran Gas',
-      description: 'U-01 Terdeteksi 1.479 PPM di atas ambang batas. Katup servo otomatis diputus (<0.4s) & sirine aktif.',
+      description: 'U-01 Terdeteksi 1.479 PPM di atas ambang batas. Solenoid valve otomatis diputus (<0.2s) & sirine aktif.',
       timeStr: '13:00 - Hari ini',
       timestamp: DateTime.now().subtract(const Duration(hours: 3)),
       valveStatus: 'TERKUNCI TUTUP',
@@ -911,13 +911,13 @@ class SigasService extends ChangeNotifier {
         );
         showToast(
           'Darurat Kebocoran Gas',
-          'Gas pekat 680 PPM! Katup servo otomatis diputus (<0.4s) & alarm sirine aktif.',
+          'Gas pekat 680 PPM! Solenoid valve otomatis diputus (<0.2s) & alarm sirine aktif.',
           type: 'danger',
         );
         _addLog(
           IncidentType.danger,
           'DARURAT — Kebocoran Gas Kritis',
-          'Gas pekat 680 PPM terdeteksi! Servo otomatis memutar tuas ke posisi tutup & buzzer aktif.',
+          'Gas pekat 680 PPM terdeteksi! Solenoid valve otomatis menutup aliran gas & buzzer aktif.',
           'TERKUNCI TUTUP',
         );
         break;

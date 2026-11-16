@@ -46,25 +46,26 @@ Pada prototipe V2, kami mencoba memasukkan seluruh katup solenoid kuningan beser
 
 ---
 
-## 4. Fase 3 (Final V3): Rekayasa Masterpiece Boks Sumbu Y dengan External Nepel
+## 4. Fase 3 (Final V3.0): Boks Bertingkat Hex-Sejajar, Rel Visor Klik-Pegas & 1 Braket Universal
 
-Melihat semua kendala di atas, kami merombak total arsitektur fisik boks menjadi **SIGAS V3.0 (Sistem External Nepel Sumbu Y)** yang sekarang menjadi standar final:
+Melihat semua kendala di atas—dan menyempurnakan saku nepel dalam yang masih sempit untuk rahang kunci pas—kami merombak total arsitektur fisik boks menjadi **SIGAS V3.0 (Dinding Gas Bertingkat Hex-Sejajar & External Nepel Sumbu Y)** yang sekarang menjadi standar final produksi:
 
 ```mermaid
 flowchart LR
-    subgraph Dinding Luar Boks
-        POCKET_IN["Saku Menjorok Depan\n(Gas IN dari Tabung)"]
-        POCKET_OUT["Saku Menjorok Belakang\n(Gas OUT ke Kompor)"]
+    subgraph Dinding Bertingkat Hex-Sejajar
+        POCKET_IN["Zona Kunci Pas Terbuka 38 mm\n(Hex 16mm Sejajar Dinding Depan Y=19)"]
+        POCKET_OUT["Zona Kunci Pas Terbuka 38 mm\n(Hex 16mm Sejajar Dinding Belakang Y=69)"]
     end
     
     subgraph Ruang Kiri Boks [Zona Gas & Katup]
-        SOL["Katup Solenoid 2W-025-08\n(Balok Kuningan Padat)"]
-        DRAIN["Ventilasi Drain Bawah\n(Lubang Buang Kondensasi)"]
-        GRILL_TOP["Kisi Pendingin Atas\n(Konveksi Panas Koil 41.8mm)"]
+        SOL["Katup Solenoid 2W-025-08\n(Balok Kuningan Padat, Baut Rata Z=0)"]
+        RAIL["Rel C-Channel Visor\n(Slide-Rail & Klip Pegas Klik)"]
+        DRAIN["Ventilasi Drain Bawah\n(2x Ø 6.5 mm Tembus Braket)"]
+        GRILL_TOP["Kisi Pendingin Atas\n(Headroom Koil 3.6 mm)"]
     end
     
     subgraph Sekat Pemisah
-        BULKHEAD["Firewall Bulkhead 3.0 mm\n(Isolasi Suhu & Percikan Api)"]
+        BULKHEAD["Firewall Bulkhead 3.0 mm\n(+ U-Notch Kabel 16x16 mm)"]
     end
     
     subgraph Ruang Kanan Boks [Zona Elektronik Sensitif]
@@ -81,55 +82,50 @@ flowchart LR
     BULKHEAD -.->|Suhu Stabil 32°C| ESP
 ```
 
-### Rincian 6 Inovasi Kunci pada Desain Final V3:
+### Rincian Inovasi Kunci pada Desain Final V3.0:
 
-#### 1. Saku Menjorok ke Luar (*Recessed External Nepel Bay*)
-* Dinding boks di sisi depan ($-Y$) dan belakang ($+Y$) dicekungkan ke dalam sedalam `15.0 mm` dengan lebar saku `26.0 mm`.
-* **Keuntungan:** Leher nepel heksagonal 16 mm kini berada di luar rongga boks. Kunci pas mekanik dapat berputar leluasa $360^\circ$ untuk mengencangkan nepel dengan torsi penuh.
-* Klem selang dan nepel gas berada di luar ruangan boks. Jika ada kebocoran sambungan selang, gas langsung terbuang ke udara bebas dan **mustahil terperangkap di dalam boks elektronik**.
+#### 1. Ruang Gas Bertingkat Hex-Sejajar (`Y = 19..69 mm`) & Zona Kunci Pas `38,0 mm`
+* Lebar memanjang ruang gas dipangkas sejajar (`±0,08 mm`) dengan muka luar hex kuningan `16 mm` (`Y = 19,0 .. 69,0 mm`) dan lantai di bawah hex diberi takik bebas rahang (`Y = 19,0..22,8 mm` & `65,2..69,0 mm`) dengan lebar bukaan kunci pas **`38,0 mm` (`X = 9,2 .. 47,2 mm`)**.
+* **Keuntungan:** Leher hex kuningan `16 mm` (diagonal `18,48 mm`) dan seluruh klem selang berada tepat di muka terbuka. Kunci pas mekanik bebas menggigit seluruh bidang hex dan berputar leluasa tanpa terhalang dinding terowongan, sementara kebocoran selang langsung terbuang ke udara bebas.
 
-#### 2. Sekat Pemisah Solid 3.0 mm (*Firewall Bulkhead*)
-* Ruang boks dibagi menjadi dua zona terisolasi: Zona Gas Kiri (lebar bersih `48.0 mm`) dan Zona Elektronik Kanan (lebar bersih `108.0 mm`).
-* Dibatasi oleh sekat pemisah solid setebal **`3.0 mm`**.
-* Koil solenoid yang panas ($55^\circ\text{C}$) ditempatkan di bawah kisi konveksi udara terbuka, sedangkan ruang elektronik tetap sejuk dan stabil di suhu ruang ($30 - 32^\circ\text{C}$).
+#### 2. Tutup Visor Arched Ber-Rel C-Channel & Klip Pegas Otomatis (`Slide-Rail Click-Lock`)
+* Bagian depan & belakang penutup koil solenoid pada Tutup Atas dilengkapi *visor* ber-arch `45°` (`Z >= 25,5 mm`, bebas di atas puncak hex `21,74 mm` tanpa perlu support cetak) dengan sepasang lidah rel tipis (`1,85 mm`) berlengan pegas klik.
+* Saat Tutup diturunkan dari atas (`-Z`), lidah kanan-kiri masuk diapit saluran C-channel Base (`2,40 mm`) dan mengklik masuk ke jendela pengunci luar (`Z = 28,4..32,8 mm`) sebelum diperkuat 4 baut M3 sudut.
+* Tinggi tutup ditambah ke **`18,5 mm`** (total boks tertutup **`62,5 mm`**) untuk menjamin *headroom* aman **`3,60 mm`** di atas mur pengunci atas koil solenoid.
 
-#### 3. Jendela Layar OLED 0.96" Flush & Klem Belakang Snap-Fit (Bebas Lem)
-* **Jendela Tembus Penuh:** Bukaan kaca OLED berukuran presisi **`27.00 mm x 15.55 mm`** menembus rata (*flush*) tanpa saku menjorok yang menimbun debu minyak.
-* **Tumpuan Monolitik Depan:** Di sekeliling bukaan jendela bagian dalam, terdapat bibir penahan selebar `6.22 mm` yang menahan kaca OLED agar mustahil jatuh atau terdorong ke luar.
-* **Klem Tutup Belakang ([SIGAS_OLED_Back_Clamp.stl](file:///C:/Users/HP/Documents/Lomba/Stempreneur/PengalihanSelenoid/SIGAS_OLED_Back_Clamp.stl)):** Mengunci PCB OLED dari belakang menggunakan sepasang kancing snap-fit samping, dilengkapi jendela celah kabel `15.0 x 10.0 mm` untuk kepala kabel DuPont 4-pin (VCC, GND, SCL, SDA). Pemasangan OLED kini 100% rapi dan dapat dibongkar-pasang dalam 5 detik tanpa perekat/lem tembak.
+#### 3. Sekat Pemisah Solid 3.0 mm (*Firewall Bulkhead*) & Validasi Dimensi Jangka Sorong
+* Ruang boks dibagi dua zona terisolasi (Zona Gas `48,0 mm` vs Zona Elektronik `108,0 mm`) oleh sekat solid **`3,0 mm`** dengan celah U-notch kabel & terminal koil **`16,0 × 16,0 mm`** (`Z >= 28,0 mm`), penahan samping balok kuningan dibatasi sebatas balok (`Z <= 12,6 mm`, bebas `> 4,5 mm` dari koil `Ø 41,80 mm`), dan 2 lubang baut diagonal bawah lantai **`5,0 × 6,0 mm` *countersunk* rata `Z = 0`** sehingga *house mur* kuningan `Ø 7,85 mm` bertumpu rata kokoh.
 
-#### 4. Tombol Push Button 12.30 mm & Label "RESET / MUTE"
-* Diameter lubang tombol sakelar disesuaikan menjadi tepat **`12.30 mm`** dengan chamfer bibir luar `15.80 mm` untuk tombol stainless industrial anti-air.
-* Label debossed diperbarui menjadi teks informatif **`"RESET / MUTE"`** yang mencerminkan fungsi ganda tombol: membisukan sirine saat darurat dan me-reset sistem setelah gas aman.
+#### 4. Jendela Layar OLED 0.96" Flush & Klem Belakang Snap-Fit (Bebas Lem)
+* **Jendela Tembus Penuh:** Bukaan kaca OLED berukuran presisi **`27,00 mm x 15,55 mm`** menembus rata (*flush*) tanpa saku menjorok yang menimbun debu minyak.
+* **Tumpuan Monolitik & Klem Belakang ([SIGAS_OLED_Back_Clamp.stl](./Model_STL_3D_Siap_Cetak/SIGAS_OLED_Back_Clamp.stl)):** Mengunci PCB OLED dari belakang memakai kancing *snap-fit* samping dan jendela kabel `15,0 x 10,0 mm` untuk konektor DuPont 4-pin tanpa perekat/lem.
 
-#### 5. Casing Dudukan Buzzer Sirine Industrial SFM-27 (Ø 22.7 mm)
-* Menyesuaikan dengan buzzer piezo industrial berdaya dengar tinggi ($>95\text{ dB}$):
-  * **Kerah Selongsong Ngetrep:** Selongsong silinder terintegrasi berdiameter dalam `23.2 mm` dan tinggi `6.5 mm` pada plafon dalam tutup. Buzzer langsung duduk pas (*press-fit / ngetrep*).
-  * **2 Tiang Baut Kuping:** Jarak bentang lubang baut `29.8 mm` dengan lubang pilot baut M2.5.
-  * **Celah Kabel Merah-Hitam:** Bukaan samping selebar `7.0 mm` ke arah PCB.
-  * **Kisi Akustik Plafon:** Lubang suara pusat `6.0 mm` dikelilingi 6 lubang konsentris `2.8 mm`.
-  * **Klem Belakang Terpisah:** Disertakan file [SIGAS_Buzzer_Back_Clamp.stl](file:///C:/Users/HP/Documents/Lomba/Stempreneur/PengalihanSelenoid/SIGAS_Buzzer_Back_Clamp.stl) untuk opsi penguncian baut ganda.
+#### 5. Tombol Push Button 12.30 mm ("RESET / MUTE") & Casing Buzzer SFM-27 (Ø 22.7 mm)
+* Lubang sakelar berdiameter **`12,30 mm`** (chamfer luar `15,80 mm`) dengan teks *debossed* **`"RESET / MUTE"`** (`GPIO 4`).
+* Dudukan terintegrasi SFM-27: selongsong ngetrep `ID 23,2 mm` $\times$ tinggi `6,5 mm`, 2 tiang baut kuping pitch `29,8 mm`, celah kabel `7,0 mm`, kisi akustik 7 lubang (`6,0 mm` pusat + `6 × 2,8 mm`), serta klem belakang terpisah ([SIGAS_Buzzer_Back_Clamp.stl](./Model_STL_3D_Siap_Cetak/SIGAS_Buzzer_Back_Clamp.stl)).
 
-#### 6. Braket Dinding Heavy-Duty Slider dengan 4 Mur Tanam
-* **Menghapus Cacat Geometri Balok Bertangga:** Balok pemotong melintang yang sebelumnya membuat rel bertangga aneh telah dihapus bersih. Rel jantan sekarang lurus, kokoh, dan mulus sepanjang `72.0 mm`.
-* **Ketebalan Diperkokoh:** Ketebalan rel boks ditingkatkan menjadi **`5.0 mm`** dan balok rel braket menjadi **`10.0 mm`** solid (tidak tipis lagi).
-* **Corong Pemandu Masuk (*Funnel Lead-In*):** Mulut atas rel melebar $+2.5\text{ mm}$ sehingga boks langsung meluncur mulus saat dipasang dari atas (*smooth drop-in slide*).
-* **Sistem 4 Mur Tanam Segi Enam M4:** Di kedua rel braket tertanam 4 kantong mur heksagonal M4 (`AF 7.2 mm`, kedalaman `3.8 mm`). Begitu boks meluncur mentok ke bibir penahan bawah setebal 8.0 mm, 4 lubang counterbore pada boks langsung sejajar 1:1 dengan 4 mur di braket. Pengguna tinggal memasang 4 baut M4 untuk mengunci boks secara kaku (*rock-solid*).
+#### 6. 1 Braket Tunggal Universal Quick-Release (Anti-Nyangkut, Lantai Datar `5.0 mm`)
+* **Konsolidasi 1 Braket untuk Semua Medan ([SIGAS_Universal_Bracket.stl](./Model_STL_3D_Siap_Cetak/SIGAS_Universal_Bracket.stl)):** Dipakai baik untuk **lantai keramik/marmer** (`4 suction cup Ø 40 mm M4`) maupun **dinding/kayu** (`copot kop & baut suction cup`, lalu sekrup via 4 lubang kuping + 2 lubang countersunk tengah tersembunyi).
+* **Pelat Punggung Datar Solid `5,0 mm` & `8` Rusuk Penguat:** Bebas emboss/cekungan dasar agar kekakuan struktur terjaga penuh; kuping sayap `4,5 mm` diperkuat 8 *buttress gussets* anti-lentur, dinding cradle `4,5 mm`, terbuka total di muka kunci pas depan-belakang & jalur kabel sensor (`21,0 mm`) / USB.
+* **Lepas-Pasang 1 Detik Tanpa Lubang Tembus:** Menggunakan **4 menara pengepas tirus lurus (`Z = 5..10 mm`, soket kubah kedap `X = 7,8 / 156,5 mm`)** + **2 tuas klep klik samping *quick-release* (`21,3 × 2,2 mm`)**.
+* **Pod Satelit MQ-6 Dual-Mount ([SIGAS_Satellite_MQ6_Pod.stl](./Model_STL_3D_Siap_Cetak/SIGAS_Satellite_MQ6_Pod.stl)):** Kuping `4,2 mm` offset `9,0 mm` mendukung langsung *suction cup* Ø `40 mm` M4 atau sekrup dinding tanpa braket tambahan.
 
 ---
 
-## 5. Parameter Ukuran Final Boks Bodi Utama SIGAS V3
+## 5. Parameter Ukuran Final Boks Bodi Utama SIGAS V3.0
 
 | Komponen / Fitur | Ukuran Aktual (mm) | Toleransi & Keterangan |
 | :--- | :---: | :--- |
 | **Lebar Luar Boks Total ($X$)** | **`165.0 mm`** | Ruang Gas (48 mm) + Sekat (3 mm) + Ruang PCB (108 mm) + Dinding |
-| **Kedalaman Luar Boks ($Y$)** | **`88.0 mm`** | Searah sumbu nepel selang gas depan-belakang |
-| **Tinggi Bodi Bawah ($Z$)** | **`44.0 mm`** | Menampung balok kuningan solenoid & PCB bolong |
-| **Tinggi Tutup Atas ($Z$)** | **`16.0 mm`** | Total tinggi boks tertutup = **`60.0 mm`** |
-| **Ketebalan Seluruh Dinding** | **`3.0 mm`** | Dinding luar, lantai, sekat tengah, dan plafon seragam 3.0 mm |
-| **Radius Sudut Membulat Luar** | **`R 5.0 mm`** | 4 Tiang baut M3 konsentris sempurna di sudut dalam |
+| **Kedalaman Luar Boks ($Y$)** | **`88.0 mm` / `50.0 mm` (Zona Gas)** | Bertingkat: Zona PCB `Y=0..88`, Zona Gas Hex-Sejajar `Y=19..69` |
+| **Tinggi Bodi Bawah ($Z$)** | **`44.0 mm`** | Menampung solenoid 2W-025-08 & PCB; rel C-channel visor `Z=23,6..44` |
+| **Tinggi Tutup Atas ($Z$)** | **`18.5 mm`** | Total tinggi boks tertutup = **`62.5 mm`** (*headroom* mur koil `3,6 mm`) |
+| **Ketebalan Seluruh Dinding** | **`3.0 mm`** | Dinding luar, lantai, sekat tengah (`+ U-notch 16×16`), plafon seragam `3.0 mm` |
+| **Lubang Baut & Drain Solenoid** | **`5.0 × 6.0 mm` & `Ø 6.5 mm`** | *Countersink* rata `Z=0` (`Ø 8.8 mm`) untuk house mur `Ø 7.85 mm` sejajar |
+| **Radius Sudut Membulat Luar** | **`R 5.0 mm`** | 4 Tiang baut M3 konsentris sudut bertingkat + pin interlocking |
 | **Jendela Layar OLED 0.96"** | **`27.00 x 15.55 mm`** | Through-cut lurus tembus rata tanpa selaput sisa |
-| **Lubang Sakelar Push Button** | **`Dia 12.30 mm`** | Dilengkapi chamfer luar `15.80 mm` untuk tombol flush |
+| **Lubang Sakelar Push Button** | **`Dia 12.30 mm`** | Chamfer luar `15.80 mm` + teks debossed `"RESET / MUTE"` |
 | **Dudukan Buzzer Sirine SFM-27** | **`Dia Dalam 23.20 mm`** | 2 Tiang baut kuping pitch `29.80 mm` + celah kabel `7.0 mm` |
-| **Braket Dinding Heavy-Duty** | **`120.0 x 80.0 x 10.0 mm`** | Plat 4.0 mm + 4 kantong mur M4 AF `7.2 mm` + funnel chamfer |
-| **Rel Slider Dovetail Bawah** | **`72.0 x 22.0 x 5.0 mm`** | Kemiringan $60^\circ$ anti-goyang, lead-in chamfer $45^\circ$ |
+| **Kunci Boks–Braket (Quick-Release)** | **`4 Pin Tirus + 2 Tuas Klep`** | 4 soket tirus tertutup (`X=7.8/156.5`, `Y=26..62`) + 2 ceruk klep (`Z=3.5..10.3`) |
+| **Braket Universal Tunggal** | **`213.0 x 93.9 x 16.5 mm`** | Pelat punggung datar solid `5.0 mm`, dinding `4.5 mm`, sayap `4.5 mm` + `8` rusuk |
+| **Kuping Pod Satelit MQ-6** | **`Offset 9.0 mm (4.2 mm tebal)`** | Ø `17.0 mm`, lubang tembus Ø `4.5 mm`, support *suction cup* Ø `40 mm` / skrup dinding |

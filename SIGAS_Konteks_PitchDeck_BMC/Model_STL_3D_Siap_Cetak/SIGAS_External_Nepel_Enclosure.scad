@@ -1,25 +1,16 @@
 // ==============================================================================
 // PROYEK: SIGAS (Sistem Integrasi Gas Aman) - STEAMPreneur SMK 2026
-// BERKAS: SIGAS_External_Nepel_Enclosure.scad
-// VARIAN: Solenoid 2W-025-08 Internal dengan Nepel Keluar Sumbu Y (Depan-Belakang)
-// FITUR REKAYASA INDUSTRIAL TERBARU:
-// 1. Aliran Gas Sumbu Y (Tegak lurus sumbu X): Nepel masuk dari belakang, keluar ke depan
-// 2. Kotakan Menjorok ke Dalam (Recessed Pockets Pas Diameter Hex):
-//    - Lebar kotakan = 26.0 mm (aman untuk selang gas 24.6 mm, leluasa klem selang)
-//    - Celah U-slot 14.5 mm tembus penuh dinding dalam
-//    - Duri selang 13.5 mm (26.14 mm) menonjol keluar melewati batas bodi boks
-// 3. Drop-In U-Cradle: Pasang valve + nepel dari atas tanpa bongkar nepel
-// 4. Data Jangka Sorong Aktual:
-//    - Balok kuningan: 37.15 (Y) x 28.55 (X) x 9.90 (Z) mm
-//    - Baut bawah: bentang dY = 28.00 mm, dX = 20.16 mm, baut M4/M5 (5.0 mm)
-//    - Koil: Dia 41.80 mm, tinggi 36.00 mm (tepat di tengah balok kuningan)
-// 5. Dual-Chamber Bulkhead: Sekat isolasi penuh 3.0 mm (Ruang Gas Kiri & Elektronik Kanan)
-// 6. Sistem OLED Presisi & Anti-Jatuh Tanpa Lem:
-//    - Jendela kaca rata / flush 27.0 x 15.55 mm (tanpa lekukan menjorok)
-//    - Tumpuan terintegrasi di sisi dalam plafon menahan kaca dari depan
-//    - Tutup Belakang Klem OLED (Snap-in + Slot 4-pin header pas kabel JST/DuPont)
-// 7. Lubang Sakelar Push Button 12.30 mm & Label Multi-Aksi "RESET / MUTE"
-// 8. Sistem Braket Dinding Quick-Release & 4 Kaki Datar Boks (Anti-Goyang di Meja)
+// BERKAS: SIGAS_External_Nepel_Enclosure.scad (Varian Hex Sejajar & Leluasa Diputar)
+// VARIAN: Solenoid 2W-025-08 dengan Dinding Ruang Gas Bertingkat Sejajar Muka Hex Kuningan
+// FITUR REKAYASA INDUSTRIAL VARIAN INI:
+// 1. Dinding Ruang Gas Bertingkat (Y = 19.0 .. 69.0 mm):
+//    - Muka dinding luar depan & belakang SEJAJAR (flush ±0.08 mm) dengan muka luar hex kuningan!
+//    - Bebas lorong saku dalam: nepel & hex TIDAK lagi terbenam di dalam terowongan sempit
+// 2. Zona Kunci Pas Terbuka Lebar (Wrench Bay 38.0 mm: X = 9.2 .. 47.2 mm):
+//    - Kunci pas 16 mm leluasa menjepit seluruh bidang hex & berputar bebas tanpa mentok
+//    - Tutup Atas dilengkapi Visor Pelindung Atas ber-arch rapi di atas hex (Z >= 25.5 mm)
+// 3. Semua fitur Electronics Bay, OLED 0.96", Tombol, Buzzer SFM-27, & Braket Tunggal
+//    Quick-Release Suction Cup / Dinding tetap 100% identik dengan desain final!
 // ==============================================================================
 
 $fn = 60; // Resolusi silinder halus
@@ -30,7 +21,7 @@ $fn = 60; // Resolusi silinder halus
 box_w       = 165.0;  // Lebar total boks (Kiri: Ruang Gas 48mm, Kanan: Ruang PCB 108mm)
 box_d       = 88.0;   // Kedalaman total boks (Sumbu Y: Arah Aliran Gas)
 base_h      = 44.0;   // Tinggi bodi bawah
-lid_h       = 16.0;   // Tinggi tutup atas (total tinggi boks tertutup = 60 mm)
+lid_h       = 18.5;   // Tinggi tutup atas (+2.5mm headroom koil/mur & kabel OLED/Buzzer -> total 62.5 mm)
 wall_t      = 3.0;    // Ketebalan dinding solid industrial (3.0 mm seragam)
 floor_t     = 3.0;    // Ketebalan lantai bawah (3.0 mm seragam)
 lid_top_t   = 3.0;    // Ketebalan plafon tutup atas (3.0 mm seragam)
@@ -53,13 +44,15 @@ sol_coil_h    = 36.00; // Tinggi koil hitam
 sol_coil_nut_h= 6.00;  // Tinggi mur pengunci atas koil
 
 // Titik Pusat Katup Solenoid di Ruang Kiri
-sol_cx = wall_t + gas_bay_w / 2; // X = 3.0 + 24.0 = 27.0 mm (tengah ruang gas simetris)
-sol_cy = box_d / 2;              // Y = 44.0 mm (tengah sumbu Y)
+sol_cx = wall_t + gas_bay_w / 2 + 1.2; // X = 28.2 mm (simetris di tengah bukaan kunci pas 9.2..47.2)
+sol_cy = box_d / 2;                    // Y = 44.0 mm (tengah sumbu Y)
 
 // Lubang Baut Pengikat di Bawah Balok (Diagonal 34.5 mm, dY = 28.0 mm, dX = 20.16 mm)
+// House mur kuningan Ø 7.85 mm sejajar rata alas -> bertumpu di atas lubang Ø 5.0 mm dengan countersink rata M4/M5
 sol_hole_dx   = 20.16; // Bentang baut sumbu X
 sol_hole_dy   = 28.00; // Bentang baut sumbu Y
-sol_hole_dia  = 5.00;  // Lubang tembus baut M4 / M5 (diameter 5.0 mm)
+sol_boss_od   = 7.85;  // Diameter luar dudukan / house mur kuningan (sejajar alas balok)
+sol_hole_dia  = 5.00;  // Lubang tembus baut M4 / M5 (Ø 5.0 mm, kepala countersink tenggelam rata di Z = 0)
 
 // Nepel Kuningan Selang Gas (Data Jangka Sorong)
 nepel_hex_af  = 16.00; // Ukuran kunci pas heksagonal (16 mm)
@@ -67,22 +60,36 @@ nepel_hex_diag= nepel_hex_af / cos(30); // Diagonal ujung sudut hex = 18.48 mm
 nepel_hex_len = 6.50;  // Panjang bagian hex
 nepel_barb_od = 13.50; // Diameter luar duri selang (13.5 mm)
 nepel_ext_len = 26.14; // Panjang duri selang dari hex ke ujung (26.14 mm)
-nepel_center_z= floor_t + 9.5;  // Ketinggian as lubang nepel (12.5 mm dari alas, U-slot berada 2.25mm di atas lantai)
+nepel_center_z= floor_t + 9.5;  // Ketinggian as lubang nepel (12.5 mm dari alas)
 
-// Kotakan Menjorok ke Dalam (Recessed Pockets Akses Selang Gas & Hexagonal)
-pocket_w      = 26.0;  // Lebar kotakan (26.0 mm >= 24.6 mm, anti-seret & leluasa klem selang)
-pocket_depth  = 15.0;  // Kedalaman kotakan menjorok (15.0 mm)
-u_slot_dia    = 14.5;  // Diameter celah U nepel (clearance 1.0mm untuk duri 13.5mm)
+// Dinding Ruang Gas Bertingkat Sejajar Muka Hex & Zona Kunci Pas Terbuka (Wrench Bay)
+gas_y0        = 19.0;  // Dinding luar depan Ruang Gas SEJAJAR muka luar hex (18.925 mm)
+gas_y1        = 69.0;  // Dinding luar belakang Ruang Gas SEJAJAR muka luar hex (69.075 mm)
+wrench_x0     = 9.2;   // Batas kiri bukaan kunci pas 16mm (bebas boss kiri X=0.8..9.2)
+wrench_x1     = 47.2;  // Batas kanan bukaan kunci pas 16mm (lebar bersih 38.0 mm!)
+floor_relief_y= 22.8;  // Batas takik lantai di bawah hex (Y=19.0..22.8 bebas rahang kunci bawah!)
+visor_arch_z  = 25.5;  // Tepi bawah visor Tutup Atas (aman 3.76 mm di atas puncak hex Z=21.74)
+
+// Parameter Rel Penjepit Vertikal & Klip Pengunci Penutup Solenoid (Slide-Rail & Click-Lock)
+rail_front_lip_t = 1.1;  // Tebal bibir pengapit luar rel (sejajar dinding luar Y=19.0 / Y=69.0)
+rail_slot_w      = 2.4;  // Lebar celah buka saluran rel (Y=20.1..22.5 & 65.5..67.9)
+rail_back_lip_t  = 1.8;  // Tebal bibir pengapit dalam rel (menjepit dari sisi koil)
+rail_lip_in_x    = 3.0;  // Panjang bibir pengapit menonjol ke dalam celah (X=9.2..12.2 & 44.2..47.2)
+rail_slot_in_x   = 0.3;  // Kedalaman alur ekstra masuk ke pilar dasar (ujung alur X=8.9 & 47.5)
+rail_z0          = 23.6; // Ketinggian alas tumpuan dasar rel (terbuka ke atas di Z=44.0 mm)
 
 // ==============================================================================
 // 3. PARAMETER PCB UTAMA (DATA JANGKA SORONG 72.10 x 93.00 mm) & KONTROL
 // ==============================================================================
-// Tiang Baut Sudut Boks (M3 - Konsentris dengan Radius Sudut corner_r = 5.0 mm)
-boss_od        = 8.5;    // Diameter tiang sudut pengunci tutup (radius 4.25 mm)
+// Tiang Baut Sudut Boks (M3 - Konsentris dengan Sudut Bertingkat Gas & Elektronik)
+boss_od        = 8.4;    // Diameter tiang sudut pengunci tutup (radius 4.2 mm -> sisi dalam X=9.2 mm)
 cx1 = corner_r;          // X tiang kiri = 5.0 mm
 cx2 = box_w - corner_r;  // X tiang kanan = 160.0 mm
-cy1 = corner_r;          // Y tiang depan = 5.0 mm
-cy2 = box_d - corner_r;  // Y tiang belakang = 83.0 mm
+cy1 = corner_r;          // Y tiang kanan depan = 5.0 mm
+cy2 = box_d - corner_r;  // Y tiang kanan belakang = 83.0 mm
+cy1_gas = gas_y0 + corner_r; // Y tiang kiri depan = 24.0 mm (konsentris sudut ruang gas!)
+cy2_gas = gas_y1 - corner_r; // Y tiang kiri belakang = 64.0 mm
+box_bosses = [[cx1, cy1_gas], [cx2, cy1], [cx1, cy2_gas], [cx2, cy2]];
 screw_m3_pilot = 2.8;
 screw_m3_clear = 3.4;
 screw_m3_head  = 6.2;
@@ -142,21 +149,34 @@ buzzer_cradle_h  = 6.5;   // Ketinggian kerah ngetrep dari plafon lid
 buzzer_dia       = 2.8;   // Diameter lubang akustik melingkar kisi buzzer
 
 // ==============================================================================
-// 5. PARAMETER SISTEM BRAKET DINDING & REL BAWAH (HEAVY-DUTY INDUSTRIAL SLIDER)
+// 5. PARAMETER BRAKET TUNGGAL UNIVERSAL (SUCTION CUP LANTAI & DINDING / KAYU)
 // ==============================================================================
-dovetail_w_top  = 16.0;  // Lebar atas rel male dovetail (dipertebal gagah!)
-dovetail_w_base = 22.0;  // Lebar dasar rel male dovetail (sangat kokoh!)
-dovetail_depth  = 5.0;   // Tebal/ketinggian rel dovetail menonjol dari lantai boks
-dovetail_pitch  = 72.0;  // Jarak bentang antar sumbu rel (Sumbu X)
-dovetail_len    = 72.0;  // Panjang rel geser (Sumbu Y)
-foot_pad_h      = dovetail_depth; // Ketinggian bantalan rel bawah
+// Spesifikasi Suction Cup Pengguna (Ø 40 mm Karet + Drat M4 + Mur Knurling Ø 13 mm)
+suction_cup_dia  = 40.0; // Diameter karet hisap lantai keramik/marmer
+suction_nut_dia  = 13.0; // Diameter luar mur knurling pengunci atas
+suction_stud_dia = 4.5;  // Lubang tembus baut M4 (Suction cup M4 ATAU sekrup dinding/fischer)
 
-// Braket Dinding Heavy-Duty Quick-Release
-bracket_w       = 120.0; // Lebar plat braket dinding (Sumbu X)
-bracket_h       = 80.0;  // Panjang plat braket dinding (Sumbu Y)
-bracket_t       = 4.0;   // Ketebalan plat dasar braket (4.0 mm rigid solid)
-bracket_track_w = 28.0;  // Lebar masing-masing balok rel betina
-bracket_track_h = 10.0;  // Ketinggian total balok rel dari dasar dinding (10.0 mm industrial)
+// Braket Cradle Kokoh Tunggal (Dipakai di Lantai Suction Cup MAUPUN Tempel Dinding)
+cradle_tol       = 0.35; // Clearance bodi boks masuk ke cradle
+cradle_wall      = 4.5;  // Ketebalan dinding penahan cradle dipertebal (anti patah!)
+cradle_floor_t   = 5.0;  // Tebal pelat punggung cradle solid 5.0 mm (kaku menahan torsi dinding)
+cradle_wall_h    = 16.5; // Ketinggian dinding sudut & stopper bawah (Z = 5..16.5 mm mencengkeram boks mantap)
+wing_t           = 4.5;  // Tebal kuping sayap 4.5 mm + rusuk penopang segitiga di kedua sisi
+wing_stud_offset = 13.5; // Jarak sumbu M4 ke luar sisi kiri/kanan boks (mur 13 mm bebas jari!)
+wing_pad_r       = 10.5; // Radius kuping luar (lebar total braket = 213.0 mm < 220 mm bed)
+wing_y_L         = [23.5, 64.5]; // Pitch sayap kiri 41.0 mm (> Ø 40 mm karet, pas dinding Y=19..69)
+wing_y_R         = [21.5, 66.5]; // Pitch sayap kanan 45.0 mm (dinding penuh Y=0..88)
+gusset_y_L       = [14.2, 31.8, 53.7, 71.3]; // 4 rusuk kiri mengapit kuping kiri & muat di Y=14.15..73.85
+gusset_y_R       = [10.0, 30.2, 54.8, 75.0]; // 4 rusuk kanan mengapit kuping kanan
+
+// Sistem Lepas-Pasang Ramah (Straight Drop-In / Lift-Out, Pembagi Beban 6 Titik, 0 Lubang Tembus)
+// Tekan lurus turun (-Z) otomatis mengklik; tarik ringan tuas samping & angkat lurus (+Z) anti-nyangkut!
+shear_pins       = [[7.8, 35.5], [7.8, 52.5], [156.5, 26.0], [156.5, 62.0]]; // 4 pin tirus bebas saku & balok (gap ~1.0mm ke kuningan)
+shear_pin_h      = 5.0;           // Tinggi pin pengepas tirus menonjol dari alas braket (Z=5..10 mm)
+side_klep_y0     = 35.8;          // Ceruk klep ngetrep dinding kiri & kanan (Y = 35.8..49.2)
+side_klep_y1     = 49.2;
+side_klep_z0     = 3.5;           // Dasar datar 90° pengunci positif (+Z) dari alas boks (Z_rakit = 8.5 mm)
+side_klep_z1     = 10.3;          // Puncak atap miring 45° ceruk di dinding boks (Z_rakit = 15.3 mm)
 
 // ==============================================================================
 // 6. HELPER PRIMITIVES
@@ -170,28 +190,36 @@ module rounded_box(w, d, h, r) {
     }
 }
 
+// Cangkang Boks Bertingkat (Ruang Gas Y = gas_y0..gas_y1 sejajar hex, Ruang PCB Y = 0..box_d)
+module stepped_enclosure_shell(h, expand = 0) {
+    r = corner_r + expand;
+    union() {
+        translate([-expand, gas_y0 - expand, 0])
+            rounded_box(partition_x + partition_t + 2*expand, (gas_y1 - gas_y0) + 2*expand, h, r);
+        translate([partition_x - expand, -expand, 0])
+            rounded_box((box_w - partition_x) + 2*expand, box_d + 2*expand, h, r);
+    }
+}
+
 module hex_pocket(af, h) {
     cylinder(d = af / cos(30), h = h, $fn = 6);
 }
 
-module dovetail_male_rail(length, clearance=0) {
-    w_t = dovetail_w_top - clearance;
-    w_b = dovetail_w_base - clearance;
-    dp  = dovetail_depth;
-    difference() {
-        rotate([90, 0, 0])
-        linear_extrude(height = length) {
-            polygon(points=[
-                [-w_b/2,  0.5],
-                [ w_b/2,  0.5],
-                [ w_t/2, -dp],
-                [-w_t/2, -dp]
-            ]);
+// Menara/Pin Pengepas Tirus Halus Tanpa Kait Bawah (Anti-Nyangkut saat dicopot lurus ke atas +Z!)
+module tapered_shear_lug(bw, bd, tw, td, h) {
+    hull() {
+        translate([-bw/2 + 1.5, -bd/2 + 1.5, 0]) {
+            cylinder(r=1.5, h=0.2);
+            translate([bw-3.0, 0, 0]) cylinder(r=1.5, h=0.2);
+            translate([0, bd-3.0, 0]) cylinder(r=1.5, h=0.2);
+            translate([bw-3.0, bd-3.0, 0]) cylinder(r=1.5, h=0.2);
         }
-        // Ujung Masuk Bevel Chamfer 45 deg Halus (Lead-in ke Braket pada Y = -length)
-        translate([0, -length, -dp])
-            rotate([-45, 0, 0])
-            cube([w_b + 4.0, 3.5, 3.5], center=true);
+        translate([-tw/2 + 1.0, -td/2 + 1.0, h - 0.2]) {
+            cylinder(r=1.0, h=0.2);
+            translate([tw-2.0, 0, 0]) cylinder(r=1.0, h=0.2);
+            translate([0, td-2.0, 0]) cylinder(r=1.0, h=0.2);
+            translate([tw-2.0, td-2.0, 0]) cylinder(r=1.0, h=0.2);
+        }
     }
 }
 
@@ -201,32 +229,33 @@ module dovetail_male_rail(length, clearance=0) {
 module sigas_base_y_nepel() {
     difference() {
         union() {
-            // A. Cangkang Dinding & Lantai Utama
+            // A. Cangkang Dinding & Lantai Utama (Ruang Gas Bertingkat Y = 19..69, PCB Y = 0..88)
             difference() {
-                rounded_box(box_w, box_d, base_h, corner_r);
+                stepped_enclosure_shell(base_h, 0);
                 
-                // Rongga Ruang Kiri: Ruang Solenoid 2W-025-08 (Lebar Bersih 48.0 mm)
-                translate([wall_t, wall_t, floor_t])
-                    cube([gas_bay_w, box_d - 2*wall_t, base_h + 2]);
+                // Rongga Ruang Kiri: Ruang Solenoid 2W-025-08 (Lebar Bersih 48.0 mm, Y = 22.0..66.0)
+                translate([wall_t, gas_y0 + wall_t, floor_t])
+                    cube([gas_bay_w, (gas_y1 - gas_y0) - 2*wall_t, base_h + 2]);
                     
                 // Rongga Ruang Kanan: Ruang Elektronik (Lebar Bersih 108.0 mm)
                 translate([partition_x + partition_t, wall_t, floor_t])
                     rounded_box(elec_bay_w, box_d - 2*wall_t, base_h + 2, corner_r - 1.5);
             }
             
-            // B. 4 Tiang Sudut Solid Pengunci Tutup M3
-            for (p = [[cx1, cy1], [cx2, cy1], [cx1, cy2], [cx2, cy2]]) {
+            // B. 4 Tiang Sudut Solid Pengunci Tutup M3 (Konsentris Sudut Bertingkat)
+            for (p = box_bosses) {
                 translate([p[0], p[1], floor_t - 0.5])
                     cylinder(d=boss_od, h=base_h - floor_t + 0.5);
             }
             
-            // C. Dinding Solid Kotakan Menjorok ke Dalam (Recessed Bay Enclosure)
-            // Kotakan Depan (Y = 0 ke Y = pocket_depth)
-            translate([sol_cx - pocket_w/2 - wall_t, 0, floor_t - 0.5])
-                cube([pocket_w + 2*wall_t, pocket_depth + wall_t, base_h - floor_t + 0.5]);
-            // Kotakan Belakang (Y = box_d - pocket_depth ke Y = box_d)
-            translate([sol_cx - pocket_w/2 - wall_t, box_d - pocket_depth - wall_t, floor_t - 0.5])
-                cube([pocket_w + 2*wall_t, pocket_depth + wall_t, base_h - floor_t + 0.5]);
+            // C. Dinding Sekat Samping Pengapit Balok Kuningan (Tinggi tepat sebatas balok 9.9 mm agar bebas koil Ø 41.8 mm!)
+            // Ditempatkan di Y=25.9..28.2 & Y=59.8..62.1; berhenti di Z = 12.6 mm (>4.5 mm celah aman koil hitam!)
+            for (sy_b = [25.9, box_d - 28.2]) {
+                translate([wrench_x0 - 0.8, sy_b, floor_t - 0.5])
+                    cube([13.8 - (wrench_x0 - 0.8), 2.3, sol_block_z + 0.2]);
+                translate([42.6, sy_b, floor_t - 0.5])
+                    cube([(partition_x + 0.5) - 42.6, 2.3, sol_block_z + 0.2]);
+            }
                 
             // D. Standoff 4 Sudut PCB Bolong (72.10 x 93.00 mm) + Cradle Guide Ledges
             translate([pcb_x0 + 4.5, pcb_y0 + 4.5, floor_t - 0.5]) {
@@ -241,19 +270,63 @@ module sigas_base_y_nepel() {
                     }
                 }
             }
-            
-            // E. Sepasang Rel Slider Dovetail Jantan Bawah (Heavy-Duty Industrial Slider)
-            // Bersih, lurus, dan mulus tanpa balok penghalang melintang
-            for (dx = [-dovetail_pitch/2, dovetail_pitch/2]) {
-                translate([box_w/2 + dx, (box_d + dovetail_len)/2, 0])
-                    dovetail_male_rail(length = dovetail_len, clearance = 0);
+
+            // E. 4 Kubah Pelindung Soket Pengepas Tirus Tertutup di Lantai Dalam (Kedap 100%, 0 Lubang Tembus)
+            // Tinggi atap Z = 7.2 mm: menyisakan 1.8 mm atap solid kedap & ~1.0 mm bebas dari sisi balok kuningan!
+            for (i = [0 : len(shear_pins) - 1]) {
+                p = shear_pins[i];
+                dx_l = (i < 2) ? 5.1 : 5.5;
+                dx_w = (i < 2) ? 10.2 : 11.0;
+                translate([p[0] - dx_l, p[1] - 6.8, floor_t - 0.5])
+                    cube([dx_w, 13.6, 7.2 - floor_t + 0.5]);
+            }
+
+            // F. Bantalan Penguat Dinding Dalam di Belakang Ceruk Klep Ngetrep Samping (Tebal sisa >= 3.4 mm)
+            translate([wall_t - 0.4, side_klep_y0 - 1.5, floor_t - 0.5])
+                cube([2.0, (side_klep_y1 - side_klep_y0) + 3.0, 10.0]);
+            translate([box_w - wall_t - 1.6, side_klep_y0 - 1.5, floor_t - 0.5])
+                cube([2.0, (side_klep_y1 - side_klep_y0) + 3.0, 10.0]);
+
+            // G. 4 Pilar Rel Penjepit Vertikal "Diapit" (Depan-Belakang x Kiri-Kanan, Support-Free 45°)
+            // Membentuk bibir pengapit luar & dalam di kedua sisi bukaan agar visor tutup atas ngeslide turun!
+            for (end_sign = [-1, 1]) {
+                y_out  = (end_sign == -1) ? gas_y0 : (gas_y1 - rail_front_lip_t);
+                y_in   = (end_sign == -1) ? (gas_y0 + rail_front_lip_t + rail_slot_w) : (gas_y1 - rail_front_lip_t - rail_slot_w - rail_back_lip_t);
+                // Jembatan solid menyambung bibir dalam rel ke dinding luar / sekat X=51 (mencegah pulau terpisah!)
+                y_bridge = (end_sign == -1) ? (gas_y0 + wall_t - 0.5) : (gas_y1 - rail_front_lip_t - rail_slot_w - rail_back_lip_t);
+                for (lr = [-1, 1]) {
+                    rx_wall = (lr == -1) ? (wrench_x0 - 0.5) : (wrench_x1 - rail_lip_in_x);
+                    // Bibir Pengapit Luar (sejajar dinding luar Y=19.0 & 69.0) + Kaki miring 45° ke bawah
+                    hull() {
+                        translate([rx_wall, y_out, rail_z0])
+                            cube([rail_lip_in_x + 0.5, rail_front_lip_t, base_h - rail_z0]);
+                        translate([lr == -1 ? (wrench_x0 - 0.5) : wrench_x1 - 0.2, y_out, rail_z0 - rail_lip_in_x])
+                            cube([0.7, rail_front_lip_t, 0.2]);
+                    }
+                    // Bibir Pengapit Dalam (menjepit sisi koil & menempel kokoh ke boss kiri / sekat kanan X=51)
+                    in_x0 = (lr == -1) ? wall_t : (wrench_x1 - rail_lip_in_x);
+                    in_w  = (lr == -1) ? (wrench_x0 + rail_lip_in_x - wall_t) : (partition_x + 1.0 - (wrench_x1 - rail_lip_in_x));
+                    in_foot_x0 = (lr == -1) ? wall_t : wrench_x1;
+                    in_foot_w  = (lr == -1) ? (wrench_x0 - wall_t + 0.2) : (partition_x + 1.0 - wrench_x1);
+                    hull() {
+                        translate([in_x0, y_in, rail_z0])
+                            cube([in_w, rail_back_lip_t, base_h - rail_z0]);
+                        translate([in_foot_x0, y_in, rail_z0 - rail_lip_in_x])
+                            cube([in_foot_w, rail_back_lip_t, 0.2]);
+                    }
+                    // Jembatan sambung di ujung rel sebelah dinding pilar (X = 3..8.9 di kiri, X = 47.5..52 di kanan)
+                    bx0 = (lr == -1) ? wall_t : (wrench_x1 + rail_slot_in_x);
+                    bw  = (lr == -1) ? (wrench_x0 - rail_slot_in_x - wall_t) : (partition_x + 1.0 - (wrench_x1 + rail_slot_in_x));
+                    translate([bx0, y_bridge, rail_z0 - 0.5])
+                        cube([bw, rail_back_lip_t + 1.0, base_h - rail_z0 + 0.5]);
+                }
             }
         }
         
-        // --- PROSES PEMOTONGAN LUBANG & KOTAKAN ---
+        // --- PROSES PEMOTONGAN LUBANG & BUKAAN KUNCI PAS ---
         
         // 1. Lubang Pilot Baut M3 di 4 Tiang Sudut + Soket Interlocking Pin Tutup
-        for (p = [[cx1, cy1], [cx2, cy1], [cx1, cy2], [cx2, cy2]]) {
+        for (p = box_bosses) {
             // Lubang ulir pilot M3 ke bawah
             translate([p[0], p[1], base_h - 24])
                 cylinder(d=screw_m3_pilot, h=26);
@@ -262,47 +335,78 @@ module sigas_base_y_nepel() {
                 cylinder(d=interlock_socket_d, h=interlock_h + 1.0);
         }
         
-        // 2. KOTAKAN MENJOROK KE DALAM (RECESSED POCKETS)
-        // Rongga Kotakan Depan (Anti-Nabrak Hexagonal 16mm)
-        translate([sol_cx - pocket_w/2, -1, floor_t])
-            cube([pocket_w, pocket_depth + 1, base_h + 2]);
-        // Rongga Kotakan Belakang
-        translate([sol_cx - pocket_w/2, box_d - pocket_depth, floor_t])
-            cube([pocket_w, pocket_depth + 1, base_h + 2]);
-            
-        // 3. CELAH U-SLOT DROP-IN UNTUK NEPEL KUNINGAN (SUMBU Y)
-        // U-Slot Depan (Gas OUT ke Kompor) - Tembus Penuh Dinding Y = pocket_depth .. pocket_depth + wall_t
-        translate([sol_cx, pocket_depth - 2, nepel_center_z]) {
-            rotate([-90, 0, 0])
-                cylinder(d=u_slot_dia, h=wall_t + 4);
-            translate([-u_slot_dia/2, 0, 0])
-                cube([u_slot_dia, wall_t + 4, base_h]);
+        // 2. BUKAAN ZONA KUNCI PAS TERBUKA LEBAR (X = 9.2 .. 47.2) + ALUR CELAH BUKA REL & JENDELA KUNCI
+        // Pertama potong bukaan utama terlebih dahulu untuk bibir luar/dalam rel
+        translate([wrench_x0, gas_y0 - 1, floor_t])
+            cube([wrench_x1 - wrench_x0, wall_t + 2, rail_z0 - floor_t]);
+        translate([wrench_x0, gas_y1 - wall_t - 1, floor_t])
+            cube([wrench_x1 - wrench_x0, wall_t + 2, rail_z0 - floor_t]);
+        // Bukaan tengah antar ujung bibir rel (Z = rail_z0 .. base_h+2, X = 12.2 .. 44.2)
+        translate([wrench_x0 + rail_lip_in_x, gas_y0 - 1, rail_z0 - 0.5])
+            cube([(wrench_x1 - wrench_x0) - 2*rail_lip_in_x, wall_t + 2, base_h - rail_z0 + 3]);
+        translate([wrench_x0 + rail_lip_in_x, gas_y1 - wall_t - 1, rail_z0 - 0.5])
+            cube([(wrench_x1 - wrench_x0) - 2*rail_lip_in_x, wall_t + 2, base_h - rail_z0 + 3]);
+
+        // Potong celah buka vertikal rel (Y=20.1..22.5 & Y=65.5..67.9, dari atap Z=44 turun ke tumpuan Z=23.8)
+        // Plus corong pemandu 45° di mulut atas (Z=42.8..44) & jendela pengunci klik di bibir luar rel!
+        for (end_sign = [-1, 1]) {
+            y_slot_c = (end_sign == -1) ? (gas_y0 + rail_front_lip_t + rail_slot_w/2) : (gas_y1 - rail_front_lip_t - rail_slot_w/2);
+            y_out_cut= (end_sign == -1) ? (gas_y0 - 0.5) : (gas_y1 - rail_front_lip_t - 0.5);
+            for (lr = [-1, 1]) {
+                sx0 = (lr == -1) ? (wrench_x0 - rail_slot_in_x) : (wrench_x1 - rail_lip_in_x - 0.2);
+                sx_w = rail_lip_in_x + rail_slot_in_x + 0.2;
+                // Celah saluran rel utama (lebar 2.4 mm, dasar rata tumpuan di Z = 23.8 mm)
+                translate([sx0, y_slot_c - rail_slot_w/2, rail_z0 + 0.2])
+                    cube([sx_w, rail_slot_w, base_h - rail_z0 + 2]);
+                // Corong lead-in miring di mulut atas Z=42.8..44.5 agar visor gampang masuk
+                translate([sx0, y_slot_c, base_h - 1.2])
+                    hull() {
+                        translate([0, -rail_slot_w/2, 0]) cube([sx_w, rail_slot_w, 0.2]);
+                        translate([0, -rail_slot_w/2 - 0.45, 1.4]) cube([sx_w, rail_slot_w + 0.9, 0.2]);
+                    }
+                // Jendela Pengunci Klik di Bibir Luar Rel (Atap 45° Anti-Support, Z = 28.4 .. 32.8)
+                wx_lock = (lr == -1) ? (wrench_x0 + 0.4) : (wrench_x1 - 2.4);
+                hull() {
+                    translate([wx_lock, y_out_cut, 28.4])
+                        cube([2.0, rail_front_lip_t + 1.0, 3.6]);
+                    translate([wx_lock + 0.5, y_out_cut, 32.8])
+                        cube([1.0, rail_front_lip_t + 1.0, 0.2]);
+                }
+            }
         }
-        // U-Slot Belakang (Gas IN dari Tabung) - Tembus Penuh Dinding Y = (box_d - pocket_depth - wall_t) .. (box_d - pocket_depth)
-        translate([sol_cx, box_d - pocket_depth - wall_t - 2, nepel_center_z]) {
-            rotate([-90, 0, 0])
-                cylinder(d=u_slot_dia, h=wall_t + 4);
-            translate([-u_slot_dia/2, 0, 0])
-                cube([u_slot_dia, wall_t + 4, base_h]);
-        }
+
+        // 3. TAKIK LANTAI RAPI DI BAWAH HEX (FLOOR JAW-RELIEF, Y = 19.0..22.8 & 65.2..69.0)
+        // Membebaskan rahang bawah kunci pas 16mm agar leluasa mengayun dari samping maupun depan!
+        translate([wrench_x0 + 2.0, gas_y0 - 1, -1])
+            rounded_box((wrench_x1 - wrench_x0) - 4.0, (floor_relief_y - gas_y0) + 1, floor_t + 2, 3.0);
+        translate([wrench_x0 + 2.0, box_d - floor_relief_y, -1])
+            rounded_box((wrench_x1 - wrench_x0) - 4.0, (floor_relief_y - gas_y0) + 1, floor_t + 2, 3.0);
         
-        // 4. Lubang 2 Baut Solenoid Diagonal di Bawah Lantai
-        translate([sol_cx, sol_cy, -1]) {
-            // Lubang baut 1: Kiri Belakang (-X, +Y)
+        // 4. Lubang 2 Baut Solenoid Diagonal (Ø 5.0 mm Slot + Countersink Rata Z = 0 untuk Sekrup M4/M5)
+        // House mur Ø 7.85 mm sejajar alas duduk kokoh di bibir Ø 5.0..7.85 mm; kepala sekrup tenggelam rata di Z = 0
+        // sehingga lantai Braket di bawahnya tetap 100% datar solid 5.0 mm tanpa perlu emboss cekungan!
+        translate([sol_cx, sol_cy, 0]) {
+            // Lubang 1: Kiri Belakang (-X, +Y)
             translate([-sol_hole_dx/2, sol_hole_dy/2, 0]) {
                 hull() {
-                    cylinder(d=sol_hole_dia, h=floor_t + 8);
-                    translate([0, 1.5, 0]) cylinder(d=sol_hole_dia, h=floor_t + 8);
+                    translate([0, 0, -1]) cylinder(d=sol_hole_dia, h=floor_t + 8);
+                    translate([0, 1.0, -1]) cylinder(d=sol_hole_dia, h=floor_t + 8);
                 }
-                cylinder(d=8.5, h=floor_t);
+                hull() {
+                    translate([0, 0, -0.1]) cylinder(d1=8.8, d2=sol_hole_dia, h=2.1);
+                    translate([0, 1.0, -0.1]) cylinder(d1=8.8, d2=sol_hole_dia, h=2.1);
+                }
             }
-            // Lubang baut 2: Kanan Depan (+X, -Y)
+            // Lubang 2: Kanan Depan (+X, -Y)
             translate([sol_hole_dx/2, -sol_hole_dy/2, 0]) {
                 hull() {
-                    cylinder(d=sol_hole_dia, h=floor_t + 8);
-                    translate([0, -1.5, 0]) cylinder(d=sol_hole_dia, h=floor_t + 8);
+                    translate([0, 0, -1]) cylinder(d=sol_hole_dia, h=floor_t + 8);
+                    translate([0, -1.0, -1]) cylinder(d=sol_hole_dia, h=floor_t + 8);
                 }
-                cylinder(d=8.5, h=floor_t);
+                hull() {
+                    translate([0, 0, -0.1]) cylinder(d1=8.8, d2=sol_hole_dia, h=2.1);
+                    translate([0, -1.0, -0.1]) cylinder(d1=8.8, d2=sol_hole_dia, h=2.1);
+                }
             }
         }
         
@@ -321,30 +425,37 @@ module sigas_base_y_nepel() {
             cube([usb_win_w, wall_t + 4, usb_win_h]);
             
         // 7. Jendela Jalur Kabel Sensor Satelit (MQ-6 & DHT22) di Dinding Depan (-Y)
-        translate([sensor_port_x - sensor_port_w/2, -1, floor_t + pcb_post_h + 1.0])
+        translate([sensor_port_x - sensor_port_w/2, -1, floor_t + pcb_post_h + pcb_t + 0.2])
             cube([sensor_port_w, wall_t + 2, sensor_port_h]);
 
-        // 8. Celah Kabel Pemicu Solenoid di Sekat Pemisah
-        translate([partition_x - 1, sol_cy - 6, base_h - 10])
-            cube([partition_t + 2, 12.0, 12.0]);
+        // 8. Celah Kabel & Terminal Koil Solenoid di Sekat Pemisah (Lebar 16 mm x Alas Z=28.0 agar bebas mentok!)
+        translate([partition_x - 1, sol_cy - 8, 28.0])
+            cube([partition_t + 2, 16.0, base_h - 26.0]);
             
         // 9. Ventilasi Drain Gas Lantai di Bawah Solenoid
-        for (vy = [-16, 16]) {
+        for (vy = [-14.5, 14.5]) {
             translate([sol_cx, sol_cy + vy, -1])
                 cylinder(d=6.5, h=floor_t + 3);
         }
         
-        // 10. 4 Lubang Baut M4 Pengunci Boks ke 4 Mur Pendukung di Braket Dinding
-        // Posisi segaris presisi 1:1 saat boks meluncur mentok ke stopper bawah
-        for (dx = [-dovetail_pitch/2, dovetail_pitch/2]) {
-            for (ny = [22.0, 66.0]) {
-                by = (box_d - dovetail_len)/2 + ny; // Y = 8.0 + 22.0 = 30.0 mm dan Y = 74.0 mm
-                // Lubang tembus baut M4 (Dia 4.5 mm)
-                translate([box_w/2 + dx, by, -dovetail_depth - 1.0])
-                    cylinder(d=4.5, h=dovetail_depth + floor_t + 2.0);
-                // Counterbore kepala baut M4 di lantai dalam boks (Dia 8.5 mm, kedalaman 3.0 mm)
-                translate([box_w/2 + dx, by, 0])
-                    cylinder(d=8.5, h=floor_t + 5.0);
+        // 10. 4 Soket Pengepas Tirus Tertutup di Alas Bawah (Pembagi Beban Geser, Anti-Nyangkut!)
+        // Boks cukup diangkat/ditaruh lurus (±Z), tidak ada kait bawah yang menyangkut saat dicopot!
+        for (p = shear_pins) {
+            translate([p[0], p[1], -0.3])
+                tapered_shear_lug(bw=7.4, bd=11.2, tw=5.0, td=8.8, h=shear_pin_h + 0.7);
+        }
+
+        // 11. 2 Ceruk Klep Ngetrep di Dinding Samping Kiri & Kanan (Dasar 90° Positif + Atap 45° Zero-Support)
+        for (side = [-1, 1]) {
+            sx_outer = (side == -1) ? 0 : box_w;
+            sx_inner = (side == -1) ? 1.3 : (box_w - 1.3);
+            hull() {
+                // Dasar 90° horizontal pada Z=3.5mm menahan tarikan keluar secara mekanis positif!
+                translate([side == -1 ? -0.5 : sx_inner, side_klep_y0, side_klep_z0])
+                    cube([1.8, side_klep_y1 - side_klep_y0, (side_klep_z1 - side_klep_z0) - 1.3]);
+                // Atap miring 45° ke tepi luar pada Z=10.3mm (cetak tanpa support)
+                translate([side == -1 ? -0.5 : sx_outer - 0.1, side_klep_y0, side_klep_z1 - 0.05])
+                    cube([0.6, side_klep_y1 - side_klep_y0, 0.05]);
             }
         }
     }
@@ -357,16 +468,19 @@ module sigas_lid_y_nepel() {
     ceiling_z = lid_h - lid_top_t; // Z = 16 - 3 = 13.0 mm
     cradle_wall_t = 1.8;
     cradle_h = 4.2;
+    visor_leg_drop = 19.8; // Turun ke Z_asm = 24.2 mm (clears tumpuan dasar 23.8 mm sebesar 0.4 mm)
+    visor_clr      = 0.20; // Celah slip-fit presisi pada rel pengapit & jendela
+    tongue_t       = rail_slot_w - 0.55; // 1.85 mm masuk leluasa diapit saluran rel 2.40 mm (lebih aman koil!)
     
     difference() {
         union() {
-            // A. Cangkang Dinding & Plafon Tutup Atas
+            // A. Cangkang Dinding & Plafon Tutup Atas (Mengikuti profil bertingkat Bodi Bawah!)
             difference() {
-                rounded_box(box_w, box_d, lid_h, corner_r);
+                stepped_enclosure_shell(lid_h, 0);
                 
-                // Rongga Ruang Kiri (Koil Solenoid 41.8mm)
-                translate([wall_t, wall_t, -2])
-                    cube([gas_bay_w, box_d - 2*wall_t, ceiling_z + 2]);
+                // Rongga Ruang Kiri (Koil Solenoid 41.8mm, Y = 22.0..66.0)
+                translate([wall_t, gas_y0 + wall_t, -2])
+                    cube([gas_bay_w, (gas_y1 - gas_y0) - 2*wall_t, ceiling_z + 2]);
                     
                 // Rongga Ruang Kanan (Elektronik)
                 translate([partition_x + partition_t, wall_t, -2])
@@ -374,7 +488,7 @@ module sigas_lid_y_nepel() {
             }
             
             // B. 4 Tiang Sudut Solid di Tutup (Lid Bosses)
-            for (p = [[cx1, cy1], [cx2, cy1], [cx1, cy2], [cx2, cy2]]) {
+            for (p = box_bosses) {
                 translate([p[0], p[1], 0])
                     cylinder(d=boss_od, h=lid_h);
                 // Pin Pemandu Menonjol Masuk ke Bodi Bawah
@@ -382,11 +496,53 @@ module sigas_lid_y_nepel() {
                     cylinder(d=interlock_pin_d, h=interlock_h + 0.1);
             }
             
-            // C. Dinding Solid Kotakan Menjorok ke Dalam di Tutup (Recessed Bay Enclosure)
-            translate([sol_cx - pocket_w/2 - wall_t, 0, 0])
-                cube([pocket_w + 2*wall_t, pocket_depth + wall_t, ceiling_z]);
-            translate([sol_cx - pocket_w/2 - wall_t, box_d - pocket_depth - wall_t, 0])
-                cube([pocket_w + 2*wall_t, pocket_depth + wall_t, ceiling_z]);
+            // C. Visor Pelindung Koil + Lidah Rel "Diapit" + Klip Pegas Pengunci Otomatis (Depan & Belakang)
+            // Saat tutup dipasang dari atas ke bawah, lidah rel kanan-kiri masuk celah C-channel lalu "klik" terkunci!
+            for (end_sign = [-1, 1]) {
+                y_face_out = (end_sign == -1) ? gas_y0 : (gas_y1 - wall_t + 0.22);
+                y_tongue   = (end_sign == -1) ? (gas_y0 + rail_front_lip_t + 0.20) : (gas_y1 - rail_front_lip_t - 0.20 - tongue_t);
+                y_tooth_in = (end_sign == -1) ? y_tongue : (y_tongue + tongue_t - 0.2);
+                y_tooth_pk = (end_sign == -1) ? (y_tongue - 0.95) : (y_tongue + tongue_t + 0.95);
+                center_x0  = wrench_x0 + rail_lip_in_x + visor_clr; // 12.40 mm
+                center_w   = (wrench_x1 - wrench_x0) - 2*(rail_lip_in_x + visor_clr); // 31.60 mm
+
+                difference() {
+                    union() {
+                        // 1. Badan Utama Visor Tengah (Sejajar muka luar Y=19.0 / Y=69.0 di antara bibir rel)
+                        difference() {
+                            translate([center_x0, y_face_out, -visor_leg_drop])
+                                cube([center_w, wall_t - 0.22, visor_leg_drop + 0.5]);
+                            // Potongan Arch Trapesium 45° (Naik ke Z_asm = 28.0 mm di tengah, bebas overhang saat cetak!)
+                            translate([sol_cx, y_face_out + wall_t/2, -visor_leg_drop - 0.1])
+                                hull() {
+                                    translate([0, 0, 3.8]) cube([24.0, wall_t + 2, 0.2], center=true);
+                                    translate([0, 0, -0.5]) cube([30.0, wall_t + 2, 0.2], center=true);
+                                }
+                        }
+                        // 2. Lidah Rel Kiri & Kanan (Tebal 1.96mm menjorok masuk saluran C-channel 2.4mm di bodi utama)
+                        for (lr = [-1, 1]) {
+                            tx0 = (lr == -1) ? (wrench_x0 - 0.05) : (wrench_x1 - rail_lip_in_x - 1.4);
+                            tw  = rail_lip_in_x + 1.45;
+                            translate([tx0, y_tongue, -visor_leg_drop])
+                                cube([tw, tongue_t, visor_leg_drop + 0.5]);
+
+                            // Gigi Pengunci Rel Klip Pegas (Ramp masuk bawah + pengait 45° atas bebas support!)
+                            tx_lk = (lr == -1) ? (wrench_x0 + 0.55) : (wrench_x1 - 2.25);
+                            hull() {
+                                translate([tx_lk, min(y_tooth_in, y_tooth_in), -16.4])
+                                    cube([1.7, 0.2, 4.6]);
+                                translate([tx_lk, min(y_tooth_pk, y_tooth_in), -15.0])
+                                    cube([1.7, abs(y_tooth_pk - y_tooth_in) + 0.1, 2.0]);
+                            }
+                        }
+                    }
+                    // 3. Celah Lengan Pegas Vertikal 0.75mm x Panjang 14.8mm (Lengan lentur saat ngeslide & ngeklik!)
+                    for (fx = [wrench_x0 + rail_lip_in_x + 0.5, wrench_x1 - rail_lip_in_x - 1.25]) {
+                        translate([fx, gas_y0 - 2, -visor_leg_drop - 0.5])
+                            cube([0.75, gas_y1 - gas_y0 + 4, visor_leg_drop - 4.5]);
+                    }
+                }
+            }
             
             // D. Dinding Penahan Kantong OLED (Integrated Under-Lid OLED Cradle)
             // Mengelilingi rongga PCB OLED 28.2 x 28.0 mm
@@ -433,14 +589,8 @@ module sigas_lid_y_nepel() {
         
         // --- PROSES PEMOTONGAN LUBANG PADA TUTUP ---
         
-        // 1. Rongga Kotakan Menjorok ke Dalam (Depan & Belakang) di Tutup
-        translate([sol_cx - pocket_w/2, -1, -2])
-            cube([pocket_w, pocket_depth + 1, lid_h + 4]);
-        translate([sol_cx - pocket_w/2, box_d - pocket_depth, -2])
-            cube([pocket_w, pocket_depth + 1, lid_h + 4]);
-            
-        // 2. 4 Lubang Baut Tembus Sudut M3 Countersunk
-        for (p = [[cx1, cy1], [cx2, cy1], [cx1, cy2], [cx2, cy2]]) {
+        // 1. 4 Lubang Baut Tembus Sudut M3 Countersunk (Konsentris Sudut Bertingkat)
+        for (p = box_bosses) {
             translate([p[0], p[1], -interlock_h - 2])
                 cylinder(d=screw_m3_clear, h=lid_h + interlock_h + 6);
             translate([p[0], p[1], lid_h - 3.0])
@@ -561,88 +711,160 @@ module sigas_oled_back_cover() {
 }
 
 // ==============================================================================
-// 10. MODUL: BRAKET DINDING HEAVY-DUTY SLIDER DENGAN 4 MUR PENDUKUNG
+// 10. MODUL: BRAKET TUNGGAL UNIVERSAL (LANTAI SUCTION CUP & DINDING / KAYU)
 // ==============================================================================
-module sigas_wall_bracket() {
-    tol = 0.45;
-    w_t = dovetail_w_top + tol;
-    w_b = dovetail_w_base + tol;
-    dp  = dovetail_depth + 0.3;
-    
+module sigas_universal_bracket() {
+    // Panjang pelat lantai mengikuti kontur bertingkat boks (Ruang Gas Y=19..69, PCB Y=0..88)
+    x_outer_L = -cradle_tol - cradle_wall;
+    x_outer_R = box_w + cradle_tol + cradle_wall;
+
     difference() {
         union() {
-            // A. Plat Tempel Dinding Datar Rigid Solid (120.0 x 80.0 x 4.0 mm)
-            rounded_box(bracket_w, bracket_h, bracket_t, 4.0);
-            
-            // B. Sepasang Balok Rel Geser Tebal & Gagah (Dual Heavy-Duty Slider Tracks)
-            for (dx = [-dovetail_pitch/2, dovetail_pitch/2]) {
-                translate([bracket_w/2 + dx - bracket_track_w/2, 0, bracket_t - 0.2])
-                    cube([bracket_track_w, bracket_h, bracket_track_h - bracket_t + 0.2]);
+            // A & B. Pelat Punggung 5.0 mm + Dinding Cradle Keliling Bertingkat 4.5 mm x Tinggi 16.5 mm
+            difference() {
+                stepped_enclosure_shell(cradle_wall_h, cradle_tol + cradle_wall);
+                // Rongga dalam pas keliling kontur bertingkat boks (alas Z = cradle_floor_t = 5.0 mm)
+                translate([0, 0, cradle_floor_t])
+                    stepped_enclosure_shell(cradle_wall_h + 6, cradle_tol);
             }
-            
-            // C. Bibir Tumpuan Penahan Bawah Super Kokoh (Bottom Stopper Shelf di Y = 0)
-            // Menahan seutuhnya beban boks bodi bawah, katup solenoid kuningan, dan PCB
-            translate([bracket_w/2 - (bracket_w - 10)/2, 0, bracket_t - 0.2])
-                cube([bracket_w - 10, 8.0, bracket_track_h - bracket_t + 0.2]);
-        }
-        
-        // --- PEMOTONGAN ALUR REL DOVETAIL, CORONG PEMANDU, & 4 KANTONG MUR ---
-        
-        for (dx = [-dovetail_pitch/2, dovetail_pitch/2]) {
-            // 1. Alur Geser Dovetail Betina Utama (dari Y = 6.0 mm s/d Atas)
-            translate([bracket_w/2 + dx, 6.0, bracket_track_h])
-                rotate([-90, 0, 0])
-                linear_extrude(height = bracket_h - 5.0)
-                polygon(points=[
-                    [-w_b/2,  0.2],
-                    [ w_b/2,  0.2],
-                    [ w_t/2, -dp],
-                    [-w_t/2, -dp]
-                ]);
-                
-            // 2. Corong Pemandu Masuk (Funnel Lead-In Chamfer) di Mulut Atas
-            // Memandu boks otomatis masuk mulus begitu diselipkan dari atas ("Langsung Slide")
-            translate([bracket_w/2 + dx, bracket_h - 6.0, bracket_track_h])
-                rotate([-90, 0, 0])
-                linear_extrude(height = 7.0)
-                polygon(points=[
-                    [-(w_b/2 + 2.5),  0.3],
-                    [ (w_b/2 + 2.5),  0.3],
-                    [ (w_t/2 + 2.5), -dp - 0.5],
-                    [-(w_t/2 + 2.5), -dp - 0.5]
-                ]);
-                
-            // 3. 4 Kantong Mur Segi Enam M4 Pendukung (2 Kantong per Rel pada Y = 22 dan Y = 66 mm)
-            for (ny = [22.0, 66.0]) {
-                // Kantong Mur Segi Enam M4 (AF 7.2 mm, kedalaman 3.8 mm)
-                translate([bracket_w/2 + dx, ny, bracket_track_h - dp - 0.2])
-                    rotate([0, 0, 30])
-                    hex_pocket(7.2, 3.8);
-                // Lubang tembus baut M4 ke belakang
-                translate([bracket_w/2 + dx, ny, -1])
-                    cylinder(d=4.5, h=bracket_track_h + 2);
-            }
-        }
-        
-        // 4. 4 Lubang Baut Fischer Dinding M4/M5 (Countersunk dengan Slot Toleransi 2mm)
-        for (sx = [12.0, bracket_w - 12.0]) {
-            for (sy = [12.0, bracket_h - 12.0]) {
-                hull() {
-                    translate([sx, sy - 1.0, -1]) cylinder(d=4.8, h=bracket_t + 10);
-                    translate([sx, sy + 1.0, -1]) cylinder(d=4.8, h=bracket_t + 10);
-                }
-                hull() {
-                    translate([sx, sy - 1.0, bracket_t - 2.0]) cylinder(d1=4.8, d2=9.0, h=2.5);
-                    translate([sx, sy + 1.0, bracket_t - 2.0]) cylinder(d1=4.8, d2=9.0, h=2.5);
+
+            // C. 4 Kuping Sayap Outrigger Tebal 4.5 mm (Pasang Suction Cup Lantai ATAU Sekrup Dinding)
+            for (side = [-1, 1]) {
+                wx_stud = (side == -1) ? -wing_stud_offset : (box_w + wing_stud_offset);
+                wx_join = (side == -1) ? (x_outer_L + cradle_wall/2) : (x_outer_R - cradle_wall/2);
+                wy_list = (side == -1) ? wing_y_L : wing_y_R;
+                hub_dia = (side == -1) ? 18.4 : 26.0;
+                for (wy = wy_list) {
+                    hull() {
+                        translate([wx_stud, wy, 0]) cylinder(r=wing_pad_r, h=wing_t);
+                        translate([wx_join, wy, 0]) cylinder(d=hub_dia, h=wing_t);
+                    }
                 }
             }
+
+            // D. 8 Rusuk Segitiga Penopang Sayap (Flanking Buttress Gussets) Anti-Patah / Anti-Lentur
+            // Ditempatkan tepat mengapit kiri & kanan lubang sayap (luar radius bebas jari mur Ø 13 mm!)
+            for (side = [-1, 1]) {
+                gx_in   = (side == -1) ? x_outer_L : (x_outer_R - 3.0);
+                gx_out  = (side == -1) ? (-wing_stud_offset - 2.0) : (box_w + wing_stud_offset - 1.0);
+                gy_list = (side == -1) ? gusset_y_L : gusset_y_R;
+                gw      = (side == -1) ? 2.5 : 3.0;
+                for (gy = gy_list) {
+                    hull() {
+                        // Tumpuan tinggi menyatu ke dinding cradle 15.5 mm
+                        translate([gx_in, gy, wing_t - 0.5])
+                            cube([3.0, gw, cradle_wall_h - wing_t + 0.5]);
+                        // Landasan miring lebar ke sayap 4.5 mm
+                        translate([gx_out, gy, 0])
+                            cube([3.0, gw, wing_t]);
+                    }
+                }
+            }
+
+            // E. 4 Menara Pin Pengepas Tirus Halus dari Lantai Braket (Tanpa Kait Bawah, Anti-Nyangkut!)
+            // Membagi beban geser X/Y secara merata sekaligus menuntun boks otomatis pas saat ditekan turun!
+            for (p = shear_pins) {
+                translate([p[0], p[1], cradle_floor_t - 0.4])
+                    tapered_shear_lug(bw=6.8, bd=10.6, tw=4.4, td=8.2, h=shear_pin_h + 0.4);
+            }
         }
-        
-        // 5. Slot Jalur Pengikat Kabel (Cable Zip-Tie Slots) di Sisi Kiri & Kanan
-        for (zy = [25.0, 55.0]) {
-            translate([4.0, zy, -1]) cube([3.5, 9.0, bracket_t + 2]);
-            translate([bracket_w - 7.5, zy, -1]) cube([3.5, 9.0, bracket_t + 2]);
+
+        // --- PEMOTONGAN BUKAAN SELANG/KABEL, ZONA KUNCI PAS, CELAH JARI, & LUBANG BAUT ---
+
+        // 1. Bukaan Penuh Zona Kunci Pas & Selang Gas Depan (-Y) & Belakang (+Y) Tembus Sampai Alas Z=0
+        // Membebaskan total muka X=9.2..47.2 agar kunci pas & selang bebas 100% tanpa halangan bibir braket!
+        translate([wrench_x0, -cradle_tol - cradle_wall - 1, -1])
+            cube([wrench_x1 - wrench_x0, floor_relief_y + cradle_tol + cradle_wall + 1, cradle_wall_h + 8]);
+        translate([wrench_x0, box_d - floor_relief_y, -1])
+            cube([wrench_x1 - wrench_x0, floor_relief_y + cradle_tol + cradle_wall + 1, cradle_wall_h + 8]);
+
+        // Sisi Belakang (+Y) ruang elektronik terbuka di atas bibir 3 mm (Z >= 8.0 mm, bebas kabel USB!)
+        translate([51.5, box_d + cradle_tol - 1.0, cradle_floor_t + 3.0])
+            cube([box_w - 59.5, cradle_wall + 2.5, cradle_wall_h + 6]);
+
+        // 2. Relief Celah Kabel Sensor di Dinding Stopper Depan (-Y, X = 74..95 mm, sejajar Base 20 mm)
+        translate([sensor_port_x - (sensor_port_w/2 + 0.5), -cradle_tol - cradle_wall - 1, cradle_floor_t + 7.5])
+            cube([sensor_port_w + 1.0, cradle_wall + 2.5, cradle_wall_h]);
+
+        // 3. Rendahkan Dinding Samping di Sekitar 4 Kuping agar Jari Bebas Memutar Mur Knurling Ø 13 mm
+        // Sisi kiri menjaga sudut Y=14.15..19.5 & Y=68.5..73.85 tetap utuh penuh 16.5 mm (anti-gigi tipis!)
+        for (side = [-1, 1]) {
+            cx_cut   = (side == -1) ? (x_outer_L - 1) : (box_w + cradle_tol - 0.5);
+            y_ranges = (side == -1) ? [[19.5, 31.0], [57.0, 68.5]] : [[wing_y_R[0] - 7.8, wing_y_R[0] + 7.8], [wing_y_R[1] - 7.8, wing_y_R[1] + 7.8]];
+            for (yr = y_ranges) {
+                translate([cx_cut, yr[0], wing_t + 2.8])
+                    cube([cradle_wall + 2.0, yr[1] - yr[0], cradle_wall_h + 6]);
+            }
         }
+
+        // 4. Bentuk Jendela & Celah Lengan Cantilever Klep Pengunci Samping (Y = 33.2 .. 54.8)
+        // Membentuk lengan pegas horizontal panjang 21.3 mm x tebal 2.2 mm yang elastis & awet!
+        for (side = [-1, 1]) {
+            cx_cut = (side == -1) ? (x_outer_L - 1) : (box_w + cradle_tol - 0.5);
+            // A. Celah bawah pemisah dari lantai 5.0 mm (Z = 5.0 .. 6.2 mm sepanjang 33.2 .. 54.8)
+            translate([cx_cut, 33.2, cradle_floor_t])
+                cube([cradle_wall + 2.0, 21.6, 1.3]);
+            // B. Tipiskan bagian luar lengan menjadi 2.2 mm agar lentur aman (safety factor 3x PETG!)
+            cx_thin = (side == -1) ? (x_outer_L - 1) : (box_w + cradle_tol + 2.2);
+            translate([cx_thin, 33.2, cradle_floor_t + 1.0])
+                cube([cradle_wall - 1.2, 21.6, cradle_wall_h + 6]);
+            // C. Celah vertikal pemisah ujung depan lengan dari pilar Y=33.2 (Y = 33.2 .. 34.6)
+            translate([cx_cut, 33.2, cradle_floor_t])
+                cube([cradle_wall + 2.0, 1.4, cradle_wall_h + 6]);
+        }
+
+        // 5. Lubang Terusan Ventilasi Drain Gas di Bawah Solenoid (Ø 6.5 mm, lantai braket tetap solid 5.0 mm!)
+        for (vy = [-14.5, 14.5]) {
+            translate([sol_cx, sol_cy + vy, -1])
+                cylinder(d=6.5, h=cradle_floor_t + 2);
+        }
+
+        // 6. 4 Lubang Baut M4 Serbaguna pada Kuping Sayap
+        // (Untuk 4x Suction Cup Ø 40 mm di Lantai ATAU copot kop & pasang 4x sekrup M4 ke Dinding!)
+        for (side = [-1, 1]) {
+            wx_stud = (side == -1) ? -wing_stud_offset : (box_w + wing_stud_offset);
+            wy_list = (side == -1) ? wing_y_L : wing_y_R;
+            for (wy = wy_list) {
+                translate([wx_stud, wy, -1])
+                    cylinder(d=suction_stud_dia, h=wing_t + 2);
+            }
+        }
+
+        // 7. 2 Lubang Sekrup Dinding Tersembunyi Tambahan di Punggung Tengah Braket (Countersunk Rata!)
+        for (hx = [72.0, 132.0]) {
+            translate([hx, box_d/2, -1])
+                cylinder(d=4.8, h=cradle_floor_t + 2);
+            translate([hx, box_d/2, cradle_floor_t - 2.4])
+                cylinder(d1=4.8, d2=9.2, h=2.6);
+        }
+    }
+
+    // F. Gigi Klep Pengunci Cepat (45° Ramah Masuk + 65° Kunci Kuat Bawah) & Tuas Tarik Lebar Ergonomis
+    // Posisi Z mengikuti boks yang duduk pada Z = cradle_floor_t (5.0 mm)!
+    for (side = [-1, 1]) {
+        // Ceruk boks berada pada Z_rakit = 5.0 + 3.5 .. 5.0 + 10.3 = 8.5 .. 15.3 mm
+        bx_arm = (side == -1) ? -cradle_tol : (box_w + cradle_tol);
+        tooth_dir = (side == -1) ? 1.25 : -1.25;
+        base_embed = (side == -1) ? -0.6 : 0.6;
+        translate([bx_arm + base_embed, 36.5, 0])
+            hull() {
+                // Pangkal di lengan pegas: Z = 8.5 .. 14.8 mm
+                translate([0, 0, cradle_floor_t + side_klep_z0])
+                    cube([0.2, 12.0, 6.3]);
+                // Puncak gigi masuk ke ceruk boks: bawah curam ~65° (anti jatuh!), atas landai 45° (auto-klik!)
+                translate([tooth_dir - base_embed, 0.8, cradle_floor_t + side_klep_z0 + 0.6])
+                    cube([0.2, 10.4, 4.3]);
+            }
+
+        // Tuas Kuping Tarik Jempol Lebar (Y = 34.4 .. 41.0, menonjol keluar 3.5 mm dengan grip nyaman!)
+        tx_arm = (side == -1) ? (x_outer_L + 2.3) : (box_w + cradle_tol + 2.2);
+        pull_out = (side == -1) ? -5.8 : 5.8;
+        translate([tx_arm, 34.4, cradle_floor_t + 1.4])
+            hull() {
+                cube([0.2, 6.6, cradle_wall_h - cradle_floor_t - 2.0]);
+                translate([pull_out, 0.8, 0])
+                    cube([0.2, 5.0, cradle_wall_h - cradle_floor_t - 2.0]);
+            }
     }
 }
 
@@ -735,25 +957,53 @@ module sigas_assembled_pcb_realistic() {
     }
 }
 
+module suction_cup_40mm_realistic() {
+    // Karet Dome Suction Cup Transparan (Ø 40 mm di bawah Z=0)
+    color([0.85, 0.90, 0.95, 0.65]) {
+        translate([0, 0, -11.0])
+            cylinder(d1=suction_cup_dia, d2=14.0, h=9.0);
+        translate([0, 0, -2.0])
+            cylinder(d=14.0, h=2.0);
+    }
+    // Kerah Metal & Drat M4 Menembus Kuping Sayap
+    color([0.75, 0.78, 0.82]) {
+        translate([0, 0, -2.5]) cylinder(d=12.0, h=2.5);
+        cylinder(d=4.0, h=wing_t + 6.5);
+    }
+    // Mur Knurling Atas (Ø 13 mm) di Atas Plat Sayap
+    color([0.82, 0.85, 0.88, 0.85])
+        translate([0, 0, wing_t + 0.2])
+        cylinder(d=suction_nut_dia, h=5.0);
+}
+
 // ==============================================================================
 // 12. KONTROL TAMPILAN RENDERING (NUMERIK)
 // ==============================================================================
-// MODE = 0 : Assembly Exploded View (Tampilan Perakitan Lengkap)
-// MODE = 1 : Print Bodi Bawah (Base Enclosure)
+// MODE = 0 : Assembly Exploded View (Tampilan Perakitan Lengkap + Braket Tunggal)
+// MODE = 1 : Print Bodi Bawah (Base Enclosure - Alas Kedap dengan 4 Slot Bayonet & Klep Samping)
 // MODE = 2 : Print Tutup Atas (Lid Enclosure - Terbalik rata di bed)
 // MODE = 3 : Print Tutup Belakang OLED (OLED Back Clamp Cover)
-// MODE = 4 : Print Braket Dinding Quick-Release (Wall Mount Bracket)
-// MODE = 5 : Print Semua Sekaligus di Bed Printer 220x220 mm
+// MODE = 4 : Print Braket Tunggal Universal (SIGAS Universal Floor/Wall Bracket)
+// MODE = 5 : Print Komponen Utama di Bed Printer
 // MODE = 6 : Print Klem Penahan Belakang Buzzer (Buzzer Clamp Bracket)
+// MODE = 7 : Simulasi Terpasang Penuh (Boks Tertutup Rapat di Dalam Braket Tunggal)
 
 MODE = 0;
 
 if (MODE == 0) {
-    // 1. Braket Dinding Geser (Terduduk di Bawah Lantai Z = -18mm)
-    translate([box_w/2 - bracket_w/2, box_d/2 - bracket_h/2, -18.0])
-        color([0.18, 0.22, 0.30]) sigas_wall_bracket();
+    // 1. Braket Tunggal Universal (Dipakai Lantai Suction Cup ATAU Copot Kop untuk Dinding!)
+    translate([0, 0, -22.0]) {
+        color([0.18, 0.22, 0.30]) sigas_universal_bracket();
+        for (side = [-1, 1]) {
+            wx_stud = (side == -1) ? -wing_stud_offset : (box_w + wing_stud_offset);
+            wy_list = (side == -1) ? wing_y_L : wing_y_R;
+            for (wy = wy_list) {
+                translate([wx_stud, wy, 0]) suction_cup_40mm_realistic();
+            }
+        }
+    }
         
-    // 2. Bodi Bawah
+    // 2. Bodi Bawah (Alas Z=0 rata - Bisa langsung ke dinding/kayu atau masuk ke Braket Suction)
     color([0.22, 0.28, 0.38]) sigas_base_y_nepel();
     
     // 3. Tutup Atas (Terangkat +52mm Exploded View)
@@ -806,20 +1056,41 @@ else if (MODE == 3) {
     sigas_oled_back_cover();
 }
 else if (MODE == 4) {
-    sigas_wall_bracket();
+    translate([wing_stud_offset + wing_pad_r + 2, cradle_tol + cradle_wall + 2, 0])
+        sigas_universal_bracket();
 }
 else if (MODE == 5) {
     sigas_base_y_nepel();
     translate([0, box_d + 12, lid_h])
         rotate([180, 0, 0])
         sigas_lid_y_nepel();
-    translate([box_w + 12, 0, 0])
-        sigas_wall_bracket();
-    translate([box_w + 12, bracket_h + 12, 0])
+    translate([box_w + 26, 0, 0])
+        sigas_universal_bracket();
+    translate([0, box_d + 12 + box_d + 12, 0])
         sigas_oled_back_cover();
-    translate([box_w + 12, bracket_h + 12 + oled_pocket_h + 12, 0])
+    translate([40, box_d + 12 + box_d + 12 + 15, 0])
         sigas_buzzer_back_bracket();
 }
 else if (MODE == 6) {
     sigas_buzzer_back_bracket();
+}
+else if (MODE == 7) {
+    // Simulasi Boks Tertutup Rapat Terpasang di Dalam Braket Tunggal + Suction Cup
+    translate([0, 0, -cradle_floor_t]) {
+        color([0.18, 0.22, 0.30]) sigas_universal_bracket();
+        for (side = [-1, 1]) {
+            wx_stud = (side == -1) ? -wing_stud_offset : (box_w + wing_stud_offset);
+            wy_list = (side == -1) ? wing_y_L : wing_y_R;
+            for (wy = wy_list) {
+                translate([wx_stud, wy, 0]) suction_cup_40mm_realistic();
+            }
+        }
+    }
+    color([0.22, 0.28, 0.38]) sigas_base_y_nepel();
+    translate([0, 0, base_h])
+        color([0.28, 0.36, 0.48, 0.94]) sigas_lid_y_nepel();
+    translate([sol_cx, sol_cy, floor_t])
+        solenoid_2w025_assembly_y();
+    translate([pcb_x0, pcb_y0, floor_t + pcb_post_h])
+        sigas_assembled_pcb_realistic();
 }
