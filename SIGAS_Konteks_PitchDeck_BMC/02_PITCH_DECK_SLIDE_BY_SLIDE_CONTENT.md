@@ -5,7 +5,11 @@
 ---
 
 ### Slide 01: Judul Inovasi (Title & Hook)
-* **Elemen Visual:** Render 3D Boks SIGAS tampak depan mewah dengan layar OLED menyala hijau, logo deboss "SIGAS", dan tombol "RESET / MUTE". Gunakan berkas: `02_SIGAS_Top_Lid_Interface_OLED_Buzzer.png`
+* **Elemen Visual:** Render 3D PBR Sampul Produk Utama **Main Box + Housing Sensor MQ-6** berjejer siap pakai dengan **kabel sensor `GX12-3` terhubung penuh** & latar transparan (pilih angle sesuai layout sampul):
+  * Angle utama (Front-Right Isometric): `29_SIGAS_Cover_Hero_FrontRight_Connected_Transparent.png`
+  * Angle sejajar lebar (Wide Lineup): `30_SIGAS_Cover_Hero_WideLineup_Connected_Transparent.png`
+  * Angle nozle kuningan & kabel (Front-Left Isometric): `31_SIGAS_Cover_Hero_FrontLeft_Connected_Transparent.png`
+  * Angle rendah dramatis (*Eye-Level Showcase*): `32_SIGAS_Cover_Hero_LowDramatic_Connected_Transparent.png`
 * **Headline:** **SIGAS (Sistem Integrasi Gas Aman)**
 * **Sub-headline:** Smart IoT Gas Autonomous Safety & Multi-Unit Protection System for Culinary MSMEs
 * **Tagline:** *"Proteksi Kebocoran Gas Cerdas Tanpa Kompromi, Menjaga Nyawa dan Aset Dapur UMKM Indonesia."*

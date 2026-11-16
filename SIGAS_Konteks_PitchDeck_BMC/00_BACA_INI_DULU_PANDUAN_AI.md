@@ -42,7 +42,11 @@ SIGAS_Konteks_PitchDeck_BMC/
 │   ├── 25_SIGAS_MQ6_Pod_Assembled_Transparent.png  (Pod MQ-6 kompak 40x55x36mm, kabel langsung & 1 kop karet)
 │   ├── 26_SIGAS_MQ6_Pod_Exploded_Realistic_Transparent.png
 │   ├── 27_SIGAS_MQ6_Pod_SuctionWing_Rear_Transparent.png
-│   └── 28_SIGAS_MQ6_Pod_ScrewNut_Option_Transparent.png
+│   ├── 28_SIGAS_MQ6_Pod_ScrewNut_Option_Transparent.png
+│   ├── 29_SIGAS_Cover_Hero_FrontRight_Connected_Transparent.png  (Hero Sampul Utama: Main Box + Pod berjejer & kabel GX12 tersambung)
+│   ├── 30_SIGAS_Cover_Hero_WideLineup_Connected_Transparent.png  (Hero Sampul: Sudut sejajar lebar depan)
+│   ├── 31_SIGAS_Cover_Hero_FrontLeft_Connected_Transparent.png   (Hero Sampul: Sudut depan-kiri tonjolkan nozle kuningan & kabel)
+│   └── 32_SIGAS_Cover_Hero_LowDramatic_Connected_Transparent.png (Hero Sampul: Sudut rendah dramatis sejajar meja)
 │
 ├── Model_STL_3D_Siap_Cetak/                  <-- Berkas STL terverifikasi 100% 2-manifold siap 3D print
 │   ├── SIGAS_Base_External_Nepel.stl
