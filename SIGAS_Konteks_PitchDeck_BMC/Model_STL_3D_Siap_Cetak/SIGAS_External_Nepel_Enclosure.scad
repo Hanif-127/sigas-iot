@@ -113,15 +113,13 @@ pcb_y0         = (box_d - pcb_d) / 2;             // Y = (88.0 - 72.10) / 2 = 7.
 pcb_mount_dx   = pcb_w - 9.0; // 84.0 mm
 pcb_mount_dy   = pcb_d - 9.0; // 63.1 mm
 
-// Jendela Port Micro-USB ESP32 (Dinding Belakang +Y)
-usb_center_x   = pcb_x0 + 70.0; // Tepat segaris dengan port USB ESP32 di PCB
-usb_win_w      = 14.0;          // Lebar jendela USB (cukup untuk kepala kabel)
-usb_win_h      = 8.5;           // Tinggi jendela USB
-
-// Jendela Jalur Kabel Sensor Satelit (MQ-6 Pod & DHT22) di Dinding Depan (-Y)
-sensor_port_x  = pcb_x0 + 26.0; // Di depan deretan soket JST sensor
-sensor_port_w  = 20.0;          // Lebar slot harness kabel
-sensor_port_h  = 8.5;
+// Parameter Soket Barel DC 12V (2.1 x 5.5 mm Panel-Mount M8x1) di Dinding Depan (-Y, Area 1)
+// Menutup jendela lama ESP32; daya utama 12V masuk lewat soket barel M8x1 (OD drat 8.0mm, flat anti-putar 7.0mm, kepala Ø 10.0x3.8mm)
+dc_jack_x      = 112.0;  // Posisi X di Area 1 dinding depan (di antara modul Relay & ESP32, ruang belakang kosong >22mm!)
+dc_jack_z      = 27.5;   // Ketinggian Z=27.5 mm (16mm di atas bibir braket & 17mm di atas permukaan PCB!)
+dc_jack_dia    = 8.35;   // Diameter lubang ulir M8x1 (8.0 mm + 0.35 mm clearance)
+dc_jack_flat   = 7.45;   // Jarak antar bidang rata anti-putar (7.0 mm + 0.45 mm clearance, sekaligus jembatan bebas support!)
+dc_flange_dia  = 10.0;   // Diameter kepala luar soket DC (10.0 mm x tebal 3.8 mm)
 
 // ==============================================================================
 // 4. PARAMETER ANTARMUKA TUTUP ATAS (OLED, ROTARY TIMER KY-040, BUZZER) & TOMBOL SAMPING
@@ -430,13 +428,27 @@ module sigas_base_y_nepel() {
             }
         }
 
-        // 6. Jendela Port Micro-USB ESP32 (Dinding Belakang +Y - Segaris Port ESP32)
-        translate([usb_center_x - usb_win_w/2, box_d - wall_t - 2, floor_t + pcb_post_h + pcb_t + 0.5])
-            cube([usb_win_w, wall_t + 4, usb_win_h]);
-            
-        // 7. Jendela Jalur Kabel Sensor Satelit (MQ-6 & DHT22) di Dinding Depan (-Y)
-        translate([sensor_port_x - sensor_port_w/2, -1, floor_t + pcb_post_h + pcb_t + 0.2])
-            cube([sensor_port_w, wall_t + 2, sensor_port_h]);
+        // 6 & 7. Lubang Soket Barel DC 12V (2.1 x 5.5 mm, Drat M8x1 Double-Flat Anti-Putar) di Area 1 Dinding Depan (-Y)
+        // Jendela persegi ESP32 lama ditutup penuh; digantikan lubang M8x1 (Ø 8.35 x flat 7.45 mm) yang presisi & bebas support!
+        translate([dc_jack_x, 0, dc_jack_z]) {
+            rotate([-90, 0, 0]) {
+                // Lubang tembus M8x1 dengan 2 bidang rata atas-bawah (7.45 mm) anti-putar & bebas support
+                intersection() {
+                    translate([0, 0, -1.5])
+                        cylinder(d=dc_jack_dia, h=wall_t + 3.0);
+                    translate([0, 0, wall_t/2])
+                        cube([dc_jack_dia + 2.0, dc_jack_flat, wall_t + 4.0], center=true);
+                }
+                // Ceruk tipis penuntun kepala soket Ø 10.0 mm di permukaan luar (sedalam 0.35 mm)
+                translate([0, 0, -1.0])
+                    cylinder(d=dc_flange_dia + 0.5, h=1.35);
+            }
+        }
+        // Label "12V DC" Debossed di Atas Soket Barel pada Dinding Depan (-Y = 0)
+        translate([dc_jack_x, 0.6, dc_jack_z + 7.8])
+            rotate([90, 0, 0])
+            linear_extrude(height = 1.0)
+            text("12V DC", size=2.5, font="Arial:style=Bold", halign="center", valign="center");
 
         // 8. Celah Kabel & Terminal Koil Solenoid di Sekat Pemisah (Lebar 16 mm x Alas Z=28.0 agar bebas mentok!)
         translate([partition_x - 1, sol_cy - 8, 28.0])
@@ -842,13 +854,9 @@ module sigas_universal_bracket() {
         translate([wrench_x0, box_d - floor_relief_y, -1])
             cube([wrench_x1 - wrench_x0, floor_relief_y + cradle_tol + cradle_wall + 1, cradle_wall_h + 8]);
 
-        // Sisi Belakang (+Y) ruang elektronik terbuka di atas bibir 3 mm (Z >= 8.0 mm, bebas kabel USB!)
+        // Sisi Belakang (+Y) ruang elektronik terbuka di atas bibir 3 mm (Z >= 8.0 mm)
         translate([51.5, box_d + cradle_tol - 1.0, cradle_floor_t + 3.0])
             cube([box_w - 59.5, cradle_wall + 2.5, cradle_wall_h + 6]);
-
-        // 2. Relief Celah Kabel Sensor di Dinding Stopper Depan (-Y, X = 74..95 mm, sejajar Base 20 mm)
-        translate([sensor_port_x - (sensor_port_w/2 + 0.5), -cradle_tol - cradle_wall - 1, cradle_floor_t + 7.5])
-            cube([sensor_port_w + 1.0, cradle_wall + 2.5, cradle_wall_h]);
 
         // 3. Rendahkan Dinding Samping di Sekitar 4 Kuping agar Jari Bebas Memutar Mur Knurling Ø 13 mm
         // Sisi kiri menjaga sudut Y=14.15..19.5 & Y=68.5..73.85 tetap utuh penuh 16.5 mm (anti-gigi tipis!)
@@ -1092,6 +1100,37 @@ module side_override_button_realistic() {
     }
 }
 
+// Modul Visual Realistis Soket Barel DC Gold 2.1 x 5.5 mm (M8x1, Kepala Ø 10x3.8 mm, Panjang Total 18 mm)
+module dc_barrel_socket_12v_realistic() {
+    rotate([-90, 0, 0]) {
+        // 1. Kepala Flange Hitam Luar (Ø 10.0 mm x 3.8 mm di luar dinding Y <= 0)
+        color([0.14, 0.15, 0.17]) {
+            translate([0, 0, -3.5])
+                cylinder(d=10.0, h=3.8);
+            // Leher Drat M8x1 (panjang 5.2 mm) + Bodi Belakang Ø 6.5 mm (sampai 12.0 mm dari muka)
+            cylinder(d=7.9, h=5.5);
+            cylinder(d=6.5, h=8.5);
+        }
+        // 2. Cincin Barel Emas Luar & Pin Tengah Emas Ø 2.1 mm (Socket DC Gold 2.1 x 5.5 mm)
+        color([0.92, 0.76, 0.26]) {
+            difference() {
+                translate([0, 0, -3.7]) cylinder(d=7.2, h=0.6);
+                translate([0, 0, -4.0]) cylinder(d=5.5, h=1.2);
+            }
+            translate([0, 0, -3.4]) cylinder(d=2.1, h=3.2);
+            // 2 Kaki Terminal Solder Belakang (bentang 5.0 mm, panjang total 18.0 mm)
+            for (lx = [-2.5, 2.5]) {
+                translate([lx, 0, 11.2])
+                    cube([0.8, 2.2, 6.0], center=true);
+            }
+        }
+        // 3. Mur Hex Pengunci M8 di Dalam Dinding (Z_lokal = wall_t = 3.0 mm)
+        color([0.80, 0.82, 0.86])
+            translate([0, 0, wall_t])
+            cylinder(d=12.2, h=2.0, $fn=6);
+    }
+}
+
 // ==============================================================================
 // 12. KONTROL TAMPILAN RENDERING (NUMERIK)
 // ==============================================================================
@@ -1119,10 +1158,12 @@ if (MODE == 0) {
         }
     }
         
-    // 2. Bodi Bawah + Sakelar Override Samping Kanan
+    // 2. Bodi Bawah + Sakelar Override Samping Kanan + Soket Barel 12V DC Depan
     color([0.22, 0.28, 0.38]) sigas_base_y_nepel();
     translate([box_w, btn_side_y, btn_side_z])
         side_override_button_realistic();
+    translate([dc_jack_x, 0, dc_jack_z])
+        dc_barrel_socket_12v_realistic();
     
     // 3. Tutup Atas (Terangkat +52mm Exploded View) + Modul Rotary Timer KY-040
     translate([0, 0, base_h + 52])
@@ -1209,6 +1250,8 @@ else if (MODE == 7) {
     color([0.22, 0.28, 0.38]) sigas_base_y_nepel();
     translate([box_w, btn_side_y, btn_side_z])
         side_override_button_realistic();
+    translate([dc_jack_x, 0, dc_jack_z])
+        dc_barrel_socket_12v_realistic();
     translate([0, 0, base_h])
         color([0.28, 0.36, 0.48, 0.94]) sigas_lid_y_nepel();
     translate([ky_cx, ky_cy, base_h + lid_h - lid_top_t])
