@@ -1116,14 +1116,14 @@ module solenoid_2w025_assembly_y() {
     color([0.12, 0.12, 0.14])
         translate([sol_coil_dia/2 + 6.5, 1.6, cable_cz_local])
         rotate([0, 90, 0]) cylinder(d=2.0, h=9.0, center=true);
-    // 4. Ring Atas (~1.0 mm) + Mur Hex & Kubah Acorn Nut (Puncak Z_lokal = 75.50 mm!)
+    // 4. Ring Atas (~1.0 mm) + Mur Hex & Kubah Bulat Mulus Acorn Nut (Puncak Z_lokal = 75.50 mm!)
     color([0.78, 0.80, 0.84]) {
         translate([0, 0, coil_z0 + sol_coil_h])
             cylinder(d=20.0, h=sol_washer_t);
         translate([0, 0, coil_z0 + sol_coil_h + sol_washer_t]) {
-            cylinder(d=14.0, h=6.5, $fn=6);
-            translate([0, 0, 6.5]) cylinder(d=11.0, h=5.0);
-            translate([0, 0, 11.5]) scale([1, 1, 0.89]) sphere(d=11.0);
+            cylinder(d=14.0, h=6.4, $fn=6);
+            translate([0, 0, 6.4]) cylinder(d=11.0, h=4.5, $fn=64);
+            translate([0, 0, 10.9]) sphere(d=11.0, $fn=64);
         }
     }
     // 5. Sepasang Nozle Kuningan Ø 13.5 mm x Panjang Duri 23.1 mm (Terpasang pada Drat G1/4" = 12mm)
@@ -1265,20 +1265,10 @@ module sigas_assembled_pcb_realistic() {
                 translate([6.5, 13.5, 1.6]) cube([3.2, 1.6, 1.4]);
                 translate([28.5, 13.5, 1.6]) cube([3.2, 1.6, 1.4]);
             }
-            // Konektor JST-XH Putih 4-Pin Input Relay + Lengkung Kabel Kuning/Biru/Hitam/Merah
+            // Konektor JST-XH Putih 4-Pin Input Relay
             color([0.94, 0.94, 0.92])
                 translate([17.5, 1.2, 1.6])
                 cube([12.5, 5.8, 6.5]);
-        }
-        // Busur Kabel Sinyal Input Relay (Kuning, Biru, Hitam, Merah) masuk ke PCB di depan
-        for (wi = [0 : 3]) {
-            wcols = [[0.95, 0.80, 0.12], [0.12, 0.38, 0.88], [0.12, 0.12, 0.14], [0.88, 0.16, 0.16]];
-            color(wcols[wi])
-            hull() {
-                translate([19.2 + wi * 2.54, 3.5, 5.5 + 6.5]) sphere(d=1.7, $fn=12);
-                translate([18.0 + wi * 2.2, -2.5, 4.5]) sphere(d=1.7, $fn=12);
-                translate([19.0 + wi * 2.2, 1.5, 1.0]) sphere(d=1.7, $fn=12);
-            }
         }
     }
 
@@ -1298,23 +1288,7 @@ module sigas_assembled_pcb_realistic() {
             cube([4.8, 19.5, 0.4]);
     }
 
-    // 6. Kabel Jumper Daya Merah Melengkung dari Terminal Hijau ke Terminal Relay Biru (Sesuai Foto!)
-    color([0.88, 0.14, 0.16]) {
-        hull() {
-            translate([80.0, 51.0, pcb_t + 9.5]) sphere(d=2.3, $fn=14);
-            translate([74.0, 55.5, pcb_t + 14.0]) sphere(d=2.3, $fn=14);
-        }
-        hull() {
-            translate([74.0, 55.5, pcb_t + 14.0]) sphere(d=2.3, $fn=14);
-            translate([62.0, 50.0, pcb_t + 14.0]) sphere(d=2.3, $fn=14);
-        }
-        hull() {
-            translate([62.0, 50.0, pcb_t + 14.0]) sphere(d=2.3, $fn=14);
-            translate([51.0, 48.5, pcb_t + 13.0]) sphere(d=2.3, $fn=14);
-        }
-    }
-
-    // 7. Modul RTC DS3231 Tegak + Dudukan Baterai Koin CR2032 Hitam/Perak & 3 Soket JST-XH Putih di Sisi Belakang (+Y)
+    // 6. Modul RTC DS3231 Tegak + Dudukan Baterai Koin CR2032 Hitam/Perak & 3 Soket JST-XH Putih di Sisi Belakang (+Y)
     // Soket JST-XH Putih 1 (OLED 4-Pin), 2 (MQ-6), 3 (DHT22) beserta Label Kertas Putih
     color([0.94, 0.94, 0.92]) {
         translate([8.0, 58.2, pcb_t]) cube([11.5, 5.8, 7.0]);   // JST OLED
