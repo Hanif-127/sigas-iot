@@ -413,7 +413,7 @@
         </p>
         <ul style="font-size: 15px; display: flex; flex-direction: column; gap: 12px; padding-left: 24px;">
           <li><strong>Take proactive control</strong> of their gas safety through automated daily off-hours regulator cut-offs.</li>
-          <li><strong>Achieve immediate mechanical shut-off</strong> within 15 seconds of gas detection, even during complete power or internet outages.</li>
+          <li><strong>Achieve immediate mechanical shut-off</strong> within < 0.2 seconds (< 200 ms) of gas detection, even during complete power or internet outages.</li>
           <li><strong>Centrally supervise multi-kiosk gas safety</strong> and operational compliance in real time through an intuitive mobile dashboard.</li>
         </ul>
       </div>
@@ -441,7 +441,7 @@
               <div>
                 <strong style="color: #FFFFFF; font-size: 15px; display: block; margin-bottom: 2px;">Non-Invasive Mechanical Valve Cut-Off</strong>
                 <p style="font-size: 13px; color: #D1D5DB; line-height: 1.4;">
-                  High-torque robotic servo shuts off regulators in under 15s without pipe cutting.
+                  Industrial Normally-Closed brass solenoid valve shuts off gas in < 0.2s with fail-safe mechanical spring closure.
                 </p>
               </div>
             </div>
@@ -501,7 +501,7 @@
               <ul style="font-size: 13.5px; color: #D1D5DB; display: flex; flex-direction: column; gap: 4px; padding-left: 20px;">
                 <li>ESP32 DevKit V1 (240MHz Dual-Core)</li>
                 <li>Calibrated MQ-6 LPG Sensor + Moving Average Filter</li>
-                <li>TD8120MG 20 kg&bull;cm Metal-Gear Servo & DS3231 RTC</li>
+                <li>Industrial Solenoid 2W-025-08, KY-040 Rotary Timer & DS3231 RTC</li>
               </ul>
             </div>
           </div>
@@ -527,7 +527,7 @@
           <div class="content-card" style="padding: 32px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 18px;">
             <h3 style="font-size: 24px; color: #FFFFFF; font-weight: 700; margin-bottom: 16px;">SIGAS Kitchen Safety Apps</h3>
             <p style="font-size: 15px; color: #D1D5DB; line-height: 1.8;">
-              This integrated IoT ecosystem is designed to help micro-culinary vendors and food center managers protect their physical assets and lives with ease. It combines a non-invasive robotic servo actuator that clamps onto existing LPG regulators with a sleek mobile dashboard featuring 270° radial gas monitoring, automated operational shift scheduling, and confirmed remote valve override controls. Whether you are a solo warung owner or managing a bustling 30-stall food court, SIGAS empowers you to maintain complete kitchen fire safety—without requiring any plumbing modifications or technical expertise.
+              This integrated IoT ecosystem is designed to help micro-culinary vendors and food center managers protect their physical assets and lives with ease. It combines a non-invasive inline brass solenoid and floor satellite sensor with smart rotary timer with a sleek mobile dashboard featuring 270° radial gas monitoring, automated operational shift scheduling, and confirmed remote valve override controls. Whether you are a solo warung owner or managing a bustling 30-stall food court, SIGAS empowers you to maintain complete kitchen fire safety—without requiring any plumbing modifications or technical expertise.
             </p>
             <div style="margin-top: 20px;">
               <a href="https://s.id/sigas-demo" target="_blank" class="shortlink-pill" style="font-size: 13px; padding: 6px 16px;">
@@ -572,13 +572,13 @@
           <strong style="color: #FFFFFF;">1. Non-Invasive Plug-On Design,</strong> Clamps directly onto standard LPG regulators without cutting gas hoses, preserving safety certifications with instant manual hand release.
         </p>
         <p>
-          <strong style="color: #FFFFFF;">2. Edge-Autonomous Safety,</strong> Built-in ESP32 and RTC clock execute physical shut-offs in under 15 seconds—even during complete power or internet blackouts.
+          <strong style="color: #FFFFFF;">2. Edge-Autonomous Safety,</strong> Built-in ESP32 and Normally-Closed brass solenoid execute physical shut-offs in under 0.2 seconds—even during complete power or internet blackouts.
         </p>
         <p>
           <strong style="color: #FFFFFF;">3. Multi-Unit Cluster Supervision,</strong> Food court managers can monitor and protect 10–50 kitchen stalls simultaneously from a single centralized mobile dashboard.
         </p>
         <p>
-          <strong style="color: #FFFFFF;">4. Affordable Protection,</strong> Delivers automated robotic valve cut-off at IDR 850K (~$55 USD)—less than one-tenth the cost of expensive industrial systems.
+          <strong style="color: #FFFFFF;">4. Affordable Protection,</strong> Delivers automated inline solenoid cut-off & smart timer at IDR 499,000 (~$32 USD) with 44.9% margin—less than one-tenth the cost of expensive industrial systems.
         </p>
       </div>
       <div class="slide-footer">
@@ -604,7 +604,7 @@
               Current Status (TRL 6 Prototype)
             </h3>
             <ul style="font-size: 14.5px; line-height: 1.6; display: flex; flex-direction: column; gap: 10px; padding-left: 20px;">
-              <li><strong>Working Prototype:</strong> ESP32, MQ-6 sensor, and 20kg servo mounted on 3D plug-on casing.</li>
+              <li><strong>Working Prototype:</strong> Hardware V3.0: ESP32, Floor Satellite MQ-6, 2W-025-08 solenoid, KY-040 rotary timer, 3.0mm thermal firewall.</li>
               <li><strong>Smart Firmware:</strong> 10Hz moving average filter, RTC scheduling, and NVS flash memory.</li>
               <li><strong>Mobile App:</strong> Flutter 3 dashboard with real-time Firebase syncing and QR pairing.</li>
               <li><strong>Field Validated:</strong> Surveyed and verified with 3 culinary MSMEs in Purwokerto.</li>
@@ -658,7 +658,7 @@
             <div class="stat-label">~$35.50 USD per Hardware Unit</div>
             <ul style="margin-top: 10px; font-size: 12px;">
               <li>ESP32 + MQ-6: IDR 102,000</li>
-              <li>20kg Servo + RTC: IDR 205,000</li>
+              <li>Solenoid 2W-025-08 + Nepel + Fittings: IDR 95,000</li>
               <li>3D Mount + Adapter + Buzzer: IDR 238,780</li>
               <li>Consumables & testing: IDR 4,000</li>
             </ul>
@@ -668,7 +668,7 @@
             <div class="stat-number">35.3%</div>
             <div class="stat-label">Contribution Margin per Unit</div>
             <ul style="margin-top: 10px; font-size: 12px;">
-              <li><strong>Simulated MSRP:</strong> IDR 850,000 (~$55 USD)</li>
+              <li><strong>Official MSRP:</strong> IDR 499,000 (~$32 USD) | COGS: IDR 275,000 | Gross Margin: 44.9%</li>
               <li><strong>Gross Profit:</strong> IDR 300,220 / unit</li>
               <li><strong>Break-Even Point (BEP):</strong> Only <strong>2 units</strong> required to recoup initial assembly tooling (IDR 458,500).</li>
             </ul>
@@ -684,7 +684,7 @@
           </div>
         </div>
         <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2); padding: 12px 20px; border-radius: 10px; font-size: 13px; color: #A7F3D0; text-align: center;">
-          <strong>Compelling Customer ROI:</strong> At IDR 850,000, SIGAS represents <strong>less than 6.8%</strong> of the IDR 12.5M average kiosk asset value it safeguards against total destruction.
+          <strong>Compelling Customer ROI:</strong> At IDR 499,000 (~ USD), SIGAS represents <strong>less than 2.6%</strong> of the IDR 19M–35M average kiosk asset value it safeguards against total destruction, achieving a rapid Break-Even Point at only 125 units with 44.9% gross margin.
         </div>
       </div>
       <div class="slide-footer">
@@ -713,7 +713,7 @@
           <strong style="color: #FFFFFF; font-size: 15px; margin-bottom: 12px; display: block;">Target Impact:</strong>
           <ul style="font-size: 14px; display: flex; flex-direction: column; gap: 10px; padding-left: 20px;">
             <li><strong>0% unattended off-hours kitchen fires</strong> across all deployed food court clusters and canteens.</li>
-            <li><strong>100% mechanical shut-off reliability</strong> within 15 seconds during gas leak incidents without user intervention.</li>
+            <li><strong>100% mechanical shut-off reliability</strong> in < 0.2 seconds during gas leak incidents without user intervention.</li>
             <li><strong>Protect over IDR 12.5M (~$800 USD)</strong> in vulnerable vendor cooking assets and carts per protected stall.</li>
             <li><strong>Prevent catastrophic fire contagion</strong> from spreading across densely packed commercial market kiosks.</li>
           </ul>
