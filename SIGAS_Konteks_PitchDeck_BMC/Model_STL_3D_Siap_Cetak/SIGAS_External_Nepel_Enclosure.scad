@@ -100,22 +100,20 @@ interlock_h        = 2.8; // Ketinggian pin menjorok masuk ke bawah (2.8 mm)
 interlock_pin_d    = 5.2; // Diameter luar pin penuntun di tutup atas (5.2 mm)
 interlock_socket_d = 5.8; // Diameter lubang soket penerima di bodi bawah (clearance 0.3mm/sisi)
 
-// Parameter PCB Bolong Komposit (ESP32 + Relay 2ch + RTC + Terminal + JST)
-pcb_w          = 93.00;  // Lebar PCB (Sumbu X) hasil ukur jangka sorong
-pcb_d          = 72.10;  // Kedalaman PCB (Sumbu Y) hasil ukur jangka sorong
-pcb_t          = 1.60;   // Ketebalan plat PCB fenolik / FR4
+// Parameter PCB Bolong Pertinak Single-Side 9.2 x 7.0 cm (Potongan 1/2 dari 18.4 x 7.0 cm)
+pcb_w          = 92.00;  // Lebar PCB (Sumbu X: 3.35mm potong + 68mm pitch + 20.65mm kaki pin emas)
+pcb_d          = 70.00;  // Kedalaman PCB (Sumbu Y: 5.20mm tepi + 58mm pitch + 6.80mm tepi)
+pcb_t          = 1.60;   // Ketebalan plat PCB pertinak
 pcb_post_h     = 15.00;  // Ketinggian tiang spacer PCB (1.5 cm / 15.0 mm untuk sekrup M3)
 
-// Posisi Dudukan PCB di Ruang Kanan
-pcb_x0         = partition_x + partition_t + 4.5; // X = 51.0 + 3.0 + 4.5 = 58.5 mm
-pcb_y0         = (box_d - pcb_d) / 2;             // Y = (88.0 - 72.10) / 2 = 7.95 mm
-pcb_cx         = pcb_x0 + pcb_w / 2;              // Pusat X PCB = 105.0 mm
-pcb_cy         = box_d / 2;                       // Pusat Y PCB = 44.0 mm
-
-// 4 Titik Tiang Spacer M3 PCB (Jarak Pitch 68.0 x 58.0 mm, Diameter Lubang PCB = 3.0 mm)
-pcb_mount_dx   = 68.00; // Pitch lubang sekrup M3 sumbu X (68.0 mm -> X = 71.0 & 139.0 mm)
-pcb_mount_dy   = 58.00; // Pitch lubang sekrup M3 sumbu Y (58.0 mm -> Y = 15.0 & 73.0 mm)
-pcb_hole_dia   = 3.00;  // Diameter lingkaran tempat screw M3 pada PCB (3.0 mm)
+// Posisi PCB & 4 Tiang Spacer M3 (Asimetris sesuai foto PCB 9.2 x 7.0 cm -> tepi 3.35mm di kiri, pin emas di kanan!)
+pcb_x0         = 58.65;  // Tepi kiri potongan 3.35mm berada 4.65mm aman dari sekat (X=54.0)
+pcb_y0         = 9.80;   // Tepi depan 5.20mm berada 6.80mm dari dinding depan (-Y=3.0)
+pcb_hole_off_x = 3.35;   // Jarak tepi potong ke lubang kiri (foto: 3.35 mm)
+pcb_hole_off_y = 5.20;   // Jarak tepi samping ke lubang depan (foto: 5.20 mm)
+pcb_mount_dx   = 68.00;  // Pitch antar lubang sekrup M3 sumbu X (X = 62.0 & 130.0 mm)
+pcb_mount_dy   = 58.00;  // Pitch antar lubang sekrup M3 sumbu Y (Y = 15.0 & 73.0 mm)
+pcb_hole_dia   = 3.00;   // Diameter keempat lingkaran sekrup PCB (3.0 mm)
 
 // Parameter Soket Barel DC 12V (2.1 x 5.5 mm M8x1) & Soket Aviation Plug 3-Pin 12mm (GX12-3) di Dinding Depan (-Y)
 // Daya utama 12V masuk lewat soket barel M8x1 (X=112.0), dan kabel Pod Sensor Gas MQ-6 PnP lepas-pasang lewat GX12-3 (X=80.0)!
@@ -275,11 +273,11 @@ module sigas_base_y_nepel() {
                     cube([(partition_x + 0.5) - 42.6, 2.3, sol_block_z + 0.2]);
             }
                 
-            // D. 4 Tiang Spacer M3 PCB Bolong (Tinggi 15.0 mm / 1.5 cm, Pitch 68.0 x 58.0 mm)
-            // Tiang Ø 8.0 mm + kaki penguat bawah Ø 11.0 mm kokoh menahan torsi penyekrupan M3
-            for (sx = [-pcb_mount_dx/2, pcb_mount_dx/2]) {
-                for (sy = [-pcb_mount_dy/2, pcb_mount_dy/2]) {
-                    translate([pcb_cx + sx, pcb_cy + sy, floor_t - 0.5]) {
+            // D. 4 Tiang Spacer M3 PCB Pertinak 9.2 x 7.0 cm (Tinggi 15.0 mm / 1.5 cm, Pitch 68.0 x 58.0 mm)
+            // Posisi aktual lubang: X = 62.0 & 130.0 mm (tepi 3.35mm di kiri), Y = 15.0 & 73.0 mm (tepi 5.20mm di depan)
+            for (sx = [0, pcb_mount_dx]) {
+                for (sy = [0, pcb_mount_dy]) {
+                    translate([pcb_x0 + pcb_hole_off_x + sx, pcb_y0 + pcb_hole_off_y + sy, floor_t - 0.5]) {
                         cylinder(d=8.0, h=pcb_post_h + 0.5);
                         cylinder(d1=11.0, d2=8.0, h=4.0); // Kaki penyangga anti-patah di lantai
                     }
@@ -425,10 +423,10 @@ module sigas_base_y_nepel() {
             }
         }
         
-        // 5. Lubang Pilot Sekrup M3 (Ø 2.8 mm x Dalam 12.5 mm) di 4 Tiang Spacer PCB (Pitch 68.0 x 58.0 mm)
-        for (sx = [-pcb_mount_dx/2, pcb_mount_dx/2]) {
-            for (sy = [-pcb_mount_dy/2, pcb_mount_dy/2]) {
-                translate([pcb_cx + sx, pcb_cy + sy, floor_t + pcb_post_h - 12.5]) {
+        // 5. Lubang Pilot Sekrup M3 (Ø 2.8 mm x Dalam 12.5 mm) di 4 Tiang Spacer PCB (X=62/130, Y=15/73 mm)
+        for (sx = [0, pcb_mount_dx]) {
+            for (sy = [0, pcb_mount_dy]) {
+                translate([pcb_x0 + pcb_hole_off_x + sx, pcb_y0 + pcb_hole_off_y + sy, floor_t + pcb_post_h - 12.5]) {
                     cylinder(d=screw_m3_pilot, h=13.5);
                     // Chamfer pemandu mulut sekrup di pucuk spacer
                     translate([0, 0, 11.8])
@@ -1045,25 +1043,30 @@ module solenoid_2w025_assembly_y() {
 module sigas_assembled_pcb_realistic() {
     difference() {
         color([0.65, 0.42, 0.22]) cube([pcb_w, pcb_d, pcb_t]);
-        // 4 Lubang sekrup M3 (Ø 3.0 mm pada pitch 68.0 x 58.0 mm)
-        for (sx = [-pcb_mount_dx/2, pcb_mount_dx/2]) {
-            for (sy = [-pcb_mount_dy/2, pcb_mount_dy/2]) {
-                translate([pcb_w/2 + sx, pcb_d/2 + sy, -0.5])
+        // 4 Lubang sekrup M3 (Ø 3.0 mm pada offset aktual 3.35mm x 5.20mm, pitch 68.0 x 58.0 mm)
+        for (sx = [0, pcb_mount_dx]) {
+            for (sy = [0, pcb_mount_dy]) {
+                translate([pcb_hole_off_x + sx, pcb_hole_off_y + sy, -0.5])
                     cylinder(d=pcb_hole_dia, h=pcb_t + 1.0);
             }
         }
     }
-    translate([1.5, 18.0, pcb_t]) color([0.1, 0.65, 0.25]) cube([10.0, 20.5, 10.0]);
-    translate([13.5, 18.0, pcb_t]) {
-        color([0.12, 0.12, 0.14]) cube([38.5, 50.5, 1.6]);
-        for (rx = [2.5, 20.0]) {
-            color([0.05, 0.45, 0.85]) translate([rx, 14.0, 1.6]) cube([16.0, 19.0, 15.0]);
+    // Strip Pin Konektor Emas di Sisi Kanan PCB Pertinak (X = 76 .. 91.5 mm)
+    color([0.90, 0.75, 0.24])
+        for (gy = [8.0 : 3.2 : pcb_d - 8.0]) {
+            translate([pcb_hole_off_x + pcb_mount_dx + 4.5, gy, pcb_t - 0.1])
+                cube([14.5, 1.8, 0.2]);
+        }
+    translate([6.5, 18.0, pcb_t]) color([0.1, 0.65, 0.25]) cube([10.0, 20.5, 10.0]);
+    translate([18.5, 14.0, pcb_t]) {
+        color([0.12, 0.12, 0.14]) cube([36.0, 44.0, 1.6]);
+        for (rx = [2.0, 18.5]) {
+            color([0.05, 0.45, 0.85]) translate([rx, 12.0, 1.6]) cube([15.5, 19.0, 15.0]);
         }
     }
-    translate([55.0, 17.5, pcb_t]) {
-        color([0.08, 0.08, 0.10]) cube([28.5, 51.5, 1.6]);
-        color([0.78, 0.80, 0.84]) translate([5.2, 10.0, 1.6]) cube([18.0, 19.0, 3.0]);
-        color([0.82, 0.85, 0.88]) translate([10.2, 45.5, 1.6]) cube([8.0, 6.5, 3.0]);
+    translate([56.0, 14.0, pcb_t]) {
+        color([0.08, 0.08, 0.10]) cube([26.0, 44.0, 1.6]);
+        color([0.78, 0.80, 0.84]) translate([4.0, 10.0, 1.6]) cube([16.0, 18.0, 3.0]);
     }
 }
 
