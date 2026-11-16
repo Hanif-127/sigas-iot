@@ -10,6 +10,7 @@
   * Angle sejajar lebar (Wide Lineup): `30_SIGAS_Cover_Hero_WideLineup_Connected_Transparent.png`
   * Angle nozle kuningan & kabel (Front-Left Isometric): `31_SIGAS_Cover_Hero_FrontLeft_Connected_Transparent.png`
   * Angle rendah dramatis (*Eye-Level Showcase*): `32_SIGAS_Cover_Hero_LowDramatic_Connected_Transparent.png`
+  * Angle tinggi atas & *flat-lay* dengan gulungan kabel sensor + strap: `33_SIGAS_Photo_TopElevated_CoiledCable_Transparent.png`, `34_SIGAS_Photo_UpperRight_CloseUp_CoiledCable_Transparent.png`, `35_SIGAS_Photo_Overhead_FlatLay_CoiledCable_Transparent.png`, `36_SIGAS_Photo_UpperLeft_Corner_CoiledCable_Transparent.png`
 * **Headline:** **SIGAS (Sistem Integrasi Gas Aman)**
 * **Sub-headline:** Smart IoT Gas Autonomous Safety & Multi-Unit Protection System for Culinary MSMEs
 * **Tagline:** *"Proteksi Kebocoran Gas Cerdas Tanpa Kompromi, Menjaga Nyawa dan Aset Dapur UMKM Indonesia."*

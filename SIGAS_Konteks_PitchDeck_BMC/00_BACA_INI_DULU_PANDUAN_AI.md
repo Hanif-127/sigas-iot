@@ -46,7 +46,11 @@ SIGAS_Konteks_PitchDeck_BMC/
 │   ├── 29_SIGAS_Cover_Hero_FrontRight_Connected_Transparent.png  (Hero Sampul Utama: Main Box + Pod berjejer & kabel GX12 tersambung)
 │   ├── 30_SIGAS_Cover_Hero_WideLineup_Connected_Transparent.png  (Hero Sampul: Sudut sejajar lebar depan)
 │   ├── 31_SIGAS_Cover_Hero_FrontLeft_Connected_Transparent.png   (Hero Sampul: Sudut depan-kiri tonjolkan nozle kuningan & kabel)
-│   └── 32_SIGAS_Cover_Hero_LowDramatic_Connected_Transparent.png (Hero Sampul: Sudut rendah dramatis sejajar meja)
+│   ├── 32_SIGAS_Cover_Hero_LowDramatic_Connected_Transparent.png (Hero Sampul: Sudut rendah dramatis sejajar meja)
+│   ├── 33_SIGAS_Photo_TopElevated_CoiledCable_Transparent.png    (Foto Studio Sudut Atas Tinggi + Kabel Tergulung 2 Putaran)
+│   ├── 34_SIGAS_Photo_UpperRight_CloseUp_CoiledCable_Transparent.png (Sudut Pojok Atas Kanan + Gulungan Kabel & Strap)
+│   ├── 35_SIGAS_Photo_Overhead_FlatLay_CoiledCable_Transparent.png (Sudut Bird's-Eye Flat-Lay Atas + Detail Gulungan Kabel)
+│   └── 36_SIGAS_Photo_UpperLeft_Corner_CoiledCable_Transparent.png (Sudut Pojok Atas Kiri + Nozle Kuningan & Kabel Tergulung)
 │
 ├── Model_STL_3D_Siap_Cetak/                  <-- Berkas STL terverifikasi 100% 2-manifold siap 3D print
 │   ├── SIGAS_Base_External_Nepel.stl
