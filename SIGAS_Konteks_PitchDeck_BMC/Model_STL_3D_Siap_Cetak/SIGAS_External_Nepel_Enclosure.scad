@@ -125,15 +125,15 @@ pcb_hole_off_y = (pcb_d - pcb_mount_dy) / 2;       // 6.00 mm simetris kiri & ka
 pcb_hole_dia   = 3.00;   // Diameter keempat lingkaran sekrup PCB (3.0 mm)
 
 // Parameter Soket Barel DC 12V (2.1 x 5.5 mm M8x1) & Soket Aviation Plug 3-Pin 12mm (GX12-3) di Dinding Depan (-Y)
-// Daya utama 12V masuk lewat soket barel M8x1 (X=112.0), dan kabel Pod Sensor Gas MQ-6 PnP lepas-pasang lewat GX12-3 (X=80.0)!
+// Ditempatkan proporsional di Z = 45.0 mm (sejajar tombol Override, bebas >11mm di atas ESP32/Terminal/JST PCB!)
 dc_jack_x      = 112.0;  // Posisi X soket 12V DC di dinding depan (di antara modul Relay & ESP32)
-dc_jack_z      = 27.5;   // Ketinggian Z=27.5 mm (16mm di atas bibir braket & 17mm di atas permukaan PCB!)
+dc_jack_z      = 45.0;   // Ketinggian Z=45.0 mm (proporsional di tengah boks & bebas di atas komponen PCB!)
 dc_jack_dia    = 8.35;   // Diameter lubang ulir M8x1 (8.0 mm + 0.35 mm clearance)
 dc_jack_flat   = 7.45;   // Jarak antar bidang rata anti-putar (7.0 mm + 0.45 mm clearance, bebas support!)
 dc_flange_dia  = 10.0;   // Diameter kepala luar soket DC (10.0 mm x tebal 3.8 mm)
 
-gx12_x         = 80.0;   // Posisi X soket Aviation Plug GX12-3 di kiri soket 12V DC (ruang dalam kosong >22mm!)
-gx12_z         = 27.5;   // Sejajar horizontal (Z=27.5 mm) dengan soket 12V DC
+gx12_x         = 80.0;   // Posisi X soket Aviation Plug GX12-3 di kiri soket 12V DC
+gx12_z         = 45.0;   // Sejajar horizontal (Z=45.0 mm) dengan soket 12V DC & tombol Override
 gx12_dia       = 12.35;  // Diameter lubang ulir M12 GX12-3 (12.0 mm + 0.35 mm clearance)
 gx12_flat      = 11.45;  // Bidang rata D-flat anti-putar GX12-3 (11.0 mm + 0.45 mm clearance, jembatan atas bebas support!)
 gx12_flange_dia= 15.2;   // Diameter cincin bahu luar GX12-3 (15.0 mm)
@@ -171,7 +171,7 @@ ky_body_sq     = 13.60;  // Rongga persegi anti-putar bodi metal encoder (aktual
 // Parameter Tombol Sakelar Override / Mute di Dinding Samping Kanan (+X = 165.0 mm)
 btn_hole_dia   = 12.30;  // Diameter lubang sakelar push button logam (12.30 mm spesifik)
 btn_side_y     = 44.0;   // Tengah sumbu Y dinding kanan (simetris)
-btn_side_z     = 29.5;   // Tinggi Z=29.5 mm (18mm di atas bibir braket Z=11.5 & 19mm di atas PCB!)
+btn_side_z     = 45.0;   // Tinggi Z=45.0 mm (sejajar soket depan & bebas >14mm di atas Terminal Block Hijau!)
 
 // Parameter Buzzer Sirine Industri (SFM-27 Piezo Buzzer Ø 22.7 mm)
 buzzer_body_dia  = 22.7;  // Diameter silinder bodi buzzer (22.7 mm)
