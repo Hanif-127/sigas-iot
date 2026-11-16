@@ -104,15 +104,18 @@ interlock_socket_d = 5.8; // Diameter lubang soket penerima di bodi bawah (clear
 pcb_w          = 93.00;  // Lebar PCB (Sumbu X) hasil ukur jangka sorong
 pcb_d          = 72.10;  // Kedalaman PCB (Sumbu Y) hasil ukur jangka sorong
 pcb_t          = 1.60;   // Ketebalan plat PCB fenolik / FR4
-pcb_post_h     = 6.00;   // Ketinggian standoff lantai (ruang bebas solder bawah)
+pcb_post_h     = 15.00;  // Ketinggian tiang spacer PCB (1.5 cm / 15.0 mm untuk sekrup M3)
 
 // Posisi Dudukan PCB di Ruang Kanan
 pcb_x0         = partition_x + partition_t + 4.5; // X = 51.0 + 3.0 + 4.5 = 58.5 mm
 pcb_y0         = (box_d - pcb_d) / 2;             // Y = (88.0 - 72.10) / 2 = 7.95 mm
+pcb_cx         = pcb_x0 + pcb_w / 2;              // Pusat X PCB = 105.0 mm
+pcb_cy         = box_d / 2;                       // Pusat Y PCB = 44.0 mm
 
-// 4 Titik Standoff Sudut PCB (Offset 4.5 mm dari tepi PCB)
-pcb_mount_dx   = pcb_w - 9.0; // 84.0 mm
-pcb_mount_dy   = pcb_d - 9.0; // 63.1 mm
+// 4 Titik Tiang Spacer M3 PCB (Jarak Pitch 68.0 x 58.0 mm, Diameter Lubang PCB = 3.0 mm)
+pcb_mount_dx   = 68.00; // Pitch lubang sekrup M3 sumbu X (68.0 mm -> X = 71.0 & 139.0 mm)
+pcb_mount_dy   = 58.00; // Pitch lubang sekrup M3 sumbu Y (58.0 mm -> Y = 15.0 & 73.0 mm)
+pcb_hole_dia   = 3.00;  // Diameter lingkaran tempat screw M3 pada PCB (3.0 mm)
 
 // Parameter Soket Barel DC 12V (2.1 x 5.5 mm M8x1) & Soket Aviation Plug 3-Pin 12mm (GX12-3) di Dinding Depan (-Y)
 // Daya utama 12V masuk lewat soket barel M8x1 (X=112.0), dan kabel Pod Sensor Gas MQ-6 PnP lepas-pasang lewat GX12-3 (X=80.0)!
@@ -272,16 +275,13 @@ module sigas_base_y_nepel() {
                     cube([(partition_x + 0.5) - 42.6, 2.3, sol_block_z + 0.2]);
             }
                 
-            // D. Standoff 4 Sudut PCB Bolong (72.10 x 93.00 mm) + Cradle Guide Ledges
-            translate([pcb_x0 + 4.5, pcb_y0 + 4.5, floor_t - 0.5]) {
-                for (sx = [0, pcb_mount_dx]) {
-                    for (sy = [0, pcb_mount_dy]) {
-                        translate([sx, sy, 0]) {
-                            cylinder(d=7.0, h=pcb_post_h + 0.5);
-                            // Bibir pemandu sudut (L-cradle guide lip)
-                            translate([sx == 0 ? -4.0 : 0, sy == 0 ? -4.0 : 0, pcb_post_h])
-                                cube([4.0, 4.0, 2.0]);
-                        }
+            // D. 4 Tiang Spacer M3 PCB Bolong (Tinggi 15.0 mm / 1.5 cm, Pitch 68.0 x 58.0 mm)
+            // Tiang Ø 8.0 mm + kaki penguat bawah Ø 11.0 mm kokoh menahan torsi penyekrupan M3
+            for (sx = [-pcb_mount_dx/2, pcb_mount_dx/2]) {
+                for (sy = [-pcb_mount_dy/2, pcb_mount_dy/2]) {
+                    translate([pcb_cx + sx, pcb_cy + sy, floor_t - 0.5]) {
+                        cylinder(d=8.0, h=pcb_post_h + 0.5);
+                        cylinder(d1=11.0, d2=8.0, h=4.0); // Kaki penyangga anti-patah di lantai
                     }
                 }
             }
@@ -425,12 +425,14 @@ module sigas_base_y_nepel() {
             }
         }
         
-        // 5. Lubang Pilot Baut M3 di 4 Sudut Standoff PCB
-        translate([pcb_x0 + 4.5, pcb_y0 + 4.5, floor_t + pcb_post_h - 8]) {
-            for (sx = [0, pcb_mount_dx]) {
-                for (sy = [0, pcb_mount_dy]) {
-                    translate([sx, sy, 0])
-                        cylinder(d=screw_m3_pilot, h=10);
+        // 5. Lubang Pilot Sekrup M3 (Ø 2.8 mm x Dalam 12.5 mm) di 4 Tiang Spacer PCB (Pitch 68.0 x 58.0 mm)
+        for (sx = [-pcb_mount_dx/2, pcb_mount_dx/2]) {
+            for (sy = [-pcb_mount_dy/2, pcb_mount_dy/2]) {
+                translate([pcb_cx + sx, pcb_cy + sy, floor_t + pcb_post_h - 12.5]) {
+                    cylinder(d=screw_m3_pilot, h=13.5);
+                    // Chamfer pemandu mulut sekrup di pucuk spacer
+                    translate([0, 0, 11.8])
+                        cylinder(d1=screw_m3_pilot, d2=3.6, h=1.0);
                 }
             }
         }
@@ -1041,7 +1043,16 @@ module solenoid_2w025_assembly_y() {
 }
 
 module sigas_assembled_pcb_realistic() {
-    color([0.65, 0.42, 0.22]) cube([pcb_w, pcb_d, pcb_t]);
+    difference() {
+        color([0.65, 0.42, 0.22]) cube([pcb_w, pcb_d, pcb_t]);
+        // 4 Lubang sekrup M3 (Ø 3.0 mm pada pitch 68.0 x 58.0 mm)
+        for (sx = [-pcb_mount_dx/2, pcb_mount_dx/2]) {
+            for (sy = [-pcb_mount_dy/2, pcb_mount_dy/2]) {
+                translate([pcb_w/2 + sx, pcb_d/2 + sy, -0.5])
+                    cylinder(d=pcb_hole_dia, h=pcb_t + 1.0);
+            }
+        }
+    }
     translate([1.5, 18.0, pcb_t]) color([0.1, 0.65, 0.25]) cube([10.0, 20.5, 10.0]);
     translate([13.5, 18.0, pcb_t]) {
         color([0.12, 0.12, 0.14]) cube([38.5, 50.5, 1.6]);

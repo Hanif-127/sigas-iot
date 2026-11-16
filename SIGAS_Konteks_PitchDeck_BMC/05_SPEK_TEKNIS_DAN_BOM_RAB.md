@@ -28,7 +28,7 @@ Tabel berikut adalah rincian biaya komponen nyata (*real purchasing cost*) per 1
 | 12B | **Konektor Aviation Plug 3-Pin 12 mm (GX12-3 Male-Female Set)** (Konektor logam ulir PnP lepas-pasang kabel sensor gas) | 1 set | Rp 8.000 | Rp 8.000 | Toko Konektor Industri |
 | **C. Casing & Aksesori Mekanis 3D Printing** | | | | | |
 | 13 | **Bahan Filamen 3D Printing PETG Solid (350 gram)** (Bodi boks, tutup, braket, clamp) | 350 g | Rp 100.000 / kg | Rp 35.000 | Brand Lokal (eSun / Sunlu PETG) |
-| 14 | **Paket Baut & Mur Logam** (4 Mur M4, 4 Baut M4x16mm, 4 Baut M3x25/30mm tutup, 2 Baut M4/M5 countersunk solenoid, 4 Baut M2.5x8mm) | 1 set | Rp 5.000 | Rp 5.000 | Toko Baut Mur Teknik |
+| 14 | **Paket Baut & Mur Logam** (4 Mur M4, 4 Baut M4x16mm, 4 Baut M3x25/30mm tutup, 4 Sekrup M3x10/12mm spacer PCB 1.5cm, 2 Baut M4/M5 countersunk solenoid, 4 Baut M2.5x8mm) | 1 set | Rp 6.000 | Rp 6.000 | Toko Baut Mur Teknik |
 | 15 | **Kabel Harness JST-XH & DuPont 4-Pin** (Konektor kabel sensor gantung 1.5 meter) | 1 set | Rp 6.000 | Rp 6.000 | Toko Perkabelan |
 | **D. Pengemasan & Kelengkapan Produk** | | | | | |
 | 16 | **Adaptor Daya Switching 12V 2A Standar SNI** (Catu daya utama listrik boks) | 1 pcs | Rp 20.000 | Rp 20.000 | Distributor Adaptor |

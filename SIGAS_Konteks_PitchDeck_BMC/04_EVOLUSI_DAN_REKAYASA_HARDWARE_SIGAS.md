@@ -129,6 +129,7 @@ flowchart LR
 | **Lubang Sakelar Override (Samping +X)** | **`Dia 12.30 mm (Z=29.5 mm)`** | Puncak teardrop $45^\circ$ anti-support + chamfer luar + teks `"OVERRIDE"` |
 | **Lubang Soket Aviation Sensor (Depan -Y)** | **`GX12-3 M12 D-Flat (12.35 × 11.45 mm)`** | Posisi `X=80, Z=27.5`, konektor logam 3-pin ulir *Plug-and-Play* kabel sensor gas + teks `"SENSOR"` |
 | **Lubang Soket Barel 12V DC (Depan -Y)** | **`M8×1 Double-Flat (8.35 × 7.45 mm)`** | Posisi Area 1 (`X=112, Z=27.5`), anti-putar sesuai spek `7×8 mm` + ceruk `Ø 10.5 mm` + teks `"12V DC"` |
+| **Tiang Spacer M3 PCB Bolong** | **`4 Tiang × 15.0 mm (1.5 cm)`** | Pitch **`68.0 × 58.0 mm`** (lubang PCB `Ø 3.0 mm`), tiang `Ø 8.0 mm` (kaki `Ø 11.0 mm`), pilot M3 `Ø 2.8 mm` dalam `12.5 mm` |
 | **Dudukan Buzzer Sirine SFM-27** | **`Dia Dalam 23.20 mm`** | 2 Tiang baut kuping pitch `29.80 mm` + celah kabel `7.0 mm` |
 | **Kunci Boks–Braket (Quick-Release)** | **`4 Pin Tirus + 2 Tuas Klep`** | 4 soket tirus tertutup (`X=7.8/156.5`, `Y=26..62`) + 2 ceruk klep (`Z=3.5..10.3`) |
 | **Braket Universal Tunggal** | **`213.0 x 93.9 x 16.5 mm`** | Pelat punggung datar solid `5.0 mm`, dinding `4.5 mm`, sayap `4.5 mm` + `8` rusuk |
