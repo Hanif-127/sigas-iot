@@ -25,7 +25,7 @@ Berikut adalah analisis mendalam **9 Blok Business Model Canvas (BMC)** produk S
 | • Laboratorium Perakitan & Kalibrasi Gas        |                        | • Demo Lapangan Bersama Dinas Pemadam Kebakaran |
 +--------------------------------------------------+------------------------+-------------------------------------------------+
 | 9. COST STRUCTURE                                                         | 5. REVENUE STREAMS                              |
-| • Biaya Bahan Baku / HPP Hardware (Rp 275.000 / unit)                    | • Penjualan Hardware Utama Unit Baru (Rp 499.000) |
+| • HPP Hardware Grosir Rp 301.500/unit (Ritel Eceran Rp 371.500/unit)      | • Penjualan Hardware Utama Unit Baru (Rp 499.000) |
 | • Biaya Operasional Cloud Server Firebase & Domain                       | • Penjualan Paket Klaster B2B Food Court (Diskon Grosir)|
 | • Biaya R&D, Pengujian & Sertifikasi Uji Mutu K3                          | • Jasa Instalasi & Pemasangan Lapangan (Rp 50.000) |
 | • Biaya Pemasaran, Brosur Edukasi & Komisi Mitra Koperasi                | • Penggantian & Kalibrasi Pod Sensor Tahunan (Rp 45.000) |
@@ -103,8 +103,8 @@ Dari mana saja aliran pemasukan SIGAS berasal?
 
 | No | Sumber Pendapatan | Deskripsi | Estimasi Harga / Margin |
 |:---|:---|:---|:---|
-| 1 | **Penjualan Unit Utama (B2C)** | 1 Paket Lengkap Boks SIGAS + Sensor Satelit + Adaptor 12V 2A + Braket | **Rp 499.000 / unit** (Margin Kotor 44.9%) |
-| 2 | **Paket Klaster B2B (Multi-Unit)** | Pembelian bundel 10–30 unit untuk pengelola food court dengan diskon volume 10% | **Rp 450.000 / unit** (Margin Kotor 38.9%) |
+| 1 | **Penjualan Unit Utama (B2C)** | 1 Paket Lengkap Boks SIGAS V3.0 + Sensor Pod MQ-6 (GX12-3) + Adaptor 12V 2A + Braket Universal | **Rp 499.000 / unit** (Margin Grosir 39,6% / Rp 197.500) |
+| 2 | **Paket Klaster B2B (Multi-Unit)** | Pembelian bundel 10–30 unit untuk pengelola food court dengan diskon volume 10% | **Rp 450.000 / unit** (Margin Grosir 33,0% / Rp 148.500) |
 | 3 | **Penjualan Pod Sensor Pengganti** | Pod sensor MQ-6 siap colok untuk penggantian berkala setiap 1.5 - 2 tahun | **Rp 45.000 / pod** (Margin Kotor 55.0%) |
 | 4 | **Jasa Pemasangan & Pengujian K3** | Layanan pasang di tempat dan pengujian kebocoran pipa bagi yang tidak ingin pasang sendiri | **Rp 50.000 / titik pasang** |
 | 5 | **Skema Cicilan Koperasi** | Kemitraan bagi hasil bunga cicilan ringan dengan koperasi pedagang | **Rp 45.000 / bulan $\times$ 12 bulan** |
@@ -158,18 +158,12 @@ Dari mana saja aliran pemasukan SIGAS berasal?
 
 Biaya diklasifikasikan menjadi Biaya Tetap (*Fixed Costs*) dan Biaya Variabel (*Variable Costs*):
 
-### A. Biaya Variabel per Unit Produk (HPP / COGS = Rp 275.000)
-* Katup Solenoid Kuningan 1/4'' 2W-025-08 + 2 Nepel Kuningan: **Rp 95.000**
-* Modul Mikrokontroler ESP32 DevKit V1 30-Pin: **Rp 45.000**
-* Modul Relay 2-Channel 5V Optocoupler: **Rp 12.000**
-* Modul Sensor Gas MQ-6 Terkalibrasi: **Rp 18.000**
-* Layar OLED 0.96'' I2C SSD1306: **Rp 20.000**
-* Modul Hardware RTC DS3231 + Baterai CR2032: **Rp 15.000**
-* Active Piezo Siren SFM-27 Ø 22.7 mm 12V: **Rp 10.000**
-* Tombol Sakelar Push Button 12 mm + DC Jack: **Rp 7.000**
-* Bahan Filamen 3D Printing (PETG Solid 350 gram): **Rp 35.000**
-* Mur Baut M2, M3, M4, Kabel JST, Timah Solder: **Rp 8.000**
-* Kotak Kardus Kemasan, Stiker Logo & Buku Panduan: **Rp 10.000**
+### A. Biaya Variabel per Unit Produk (HPP Ritel = Rp 371.500 | Skala Grosir ≥50 Unit = Rp 301.500)
+* **Aktuasi & Gas (`Rp 95.000` ritel / `Rp 80.000` grosir):** Katup Solenoid Kuningan 1/4'' 2W-025-08 (`Rp 75.000`) + 2 Nepel Hex `16 mm` (`Rp 15.000`) + 2 Klem Selang 5/8'' (`Rp 5.000`).
+* **Mikrokontroler, Sensor & Antarmuka (`Rp 180.500` ritel / `Rp 144.500` grosir):**
+  * ESP32 DevKit V1 30-Pin (`Rp 45.000`), Relay 2-Ch 5V (`Rp 12.000`), Sensor Gas MQ-6 (`Rp 18.000`), **Sensor Suhu DHT22** (`Rp 22.000`), OLED 0.96'' (`Rp 20.000`), RTC DS3231 + CR2032 (`Rp 15.000`), Sirine SFM-27 12V (`Rp 10.000`), **Rotary Encoder KY-040 + Knob** (`Rp 8.000`), **Push Button Logam 12mm** (`Rp 7.000`), Buck Converter (`Rp 8.000`), **Socket DC Barrel M8×1** (`Rp 3.500`), **Konektor Aviation Plug GX12-3 Set** (`Rp 8.000`), **PCB Bolong Pertinak 9,2×7,0 cm** (`Rp 4.000`).
+* **Casing 3D Print, Suction Cup & Fastener (`Rp 66.000` ritel / `Rp 53.000` grosir):** Filamen PETG Solid `360 gram` (`Rp 36.000`), **6× Suction Cup Ø 40 mm M4 + Mur Knurling** (`Rp 15.000`), Paket Baut M3/M4/M5/M2.5 + Sekrup/Fischer Dinding (`Rp 7.000`), Kabel 3-jalur sensor 1.5m & Timah (`Rp 8.000`).
+* **Adaptor & Kemasan (`Rp 30.000` ritel / `Rp 24.000` grosir):** Adaptor Daya 12V 2A SNI (`Rp 20.000`), Kardus Kemasan Sablon + Buku Panduan + Stiker QR (`Rp 10.000`).
 
 ### B. Biaya Operasional & Pemasaran (Fixed Costs per Bulan)
 * Listrik Farm 3D Printer & Bengkel Perakitan: **Rp 300.000 / bulan**

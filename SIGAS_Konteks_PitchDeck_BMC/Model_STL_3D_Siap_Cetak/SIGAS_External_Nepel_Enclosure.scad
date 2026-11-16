@@ -102,17 +102,17 @@ interlock_socket_d = 5.8; // Diameter lubang soket penerima di bodi bawah (clear
 
 // Parameter PCB Bolong Pertinak Single-Side 9.2 x 7.0 cm (Potongan 1/2 dari 18.4 x 7.0 cm)
 pcb_w          = 92.00;  // Lebar PCB (Sumbu X: 3.35mm potong + 68mm pitch + 20.65mm kaki pin emas)
-pcb_d          = 70.00;  // Kedalaman PCB (Sumbu Y: 5.20mm tepi + 58mm pitch + 6.80mm tepi)
+pcb_d          = 70.00;  // Kedalaman PCB (Sumbu Y: 6.00mm tepi + 58mm pitch + 6.00mm tepi -> simetris!)
 pcb_t          = 1.60;   // Ketebalan plat PCB pertinak
 pcb_post_h     = 15.00;  // Ketinggian tiang spacer PCB (1.5 cm / 15.0 mm untuk sekrup M3)
 
-// Posisi PCB & 4 Tiang Spacer M3 (Asimetris sesuai foto PCB 9.2 x 7.0 cm -> tepi 3.35mm di kiri, pin emas di kanan!)
+// Posisi PCB & 4 Tiang Spacer M3 (Simetris pada lebar Y 70 mm, tepi potong 3.35mm di kiri X)
 pcb_x0         = 58.65;  // Tepi kiri potongan 3.35mm berada 4.65mm aman dari sekat (X=54.0)
-pcb_y0         = 9.80;   // Tepi depan 5.20mm berada 6.80mm dari dinding depan (-Y=3.0)
-pcb_hole_off_x = 3.35;   // Jarak tepi potong ke lubang kiri (foto: 3.35 mm)
-pcb_hole_off_y = 5.20;   // Jarak tepi samping ke lubang depan (foto: 5.20 mm)
+pcb_y0         = (box_d - pcb_d) / 2;              // Y = 9.00 mm (simetris 6.00mm dari dinding depan & belakang)
 pcb_mount_dx   = 68.00;  // Pitch antar lubang sekrup M3 sumbu X (X = 62.0 & 130.0 mm)
 pcb_mount_dy   = 58.00;  // Pitch antar lubang sekrup M3 sumbu Y (Y = 15.0 & 73.0 mm)
+pcb_hole_off_x = 3.35;                             // Jarak tepi potong ke lubang kiri (foto: 3.35 mm)
+pcb_hole_off_y = (pcb_d - pcb_mount_dy) / 2;       // 6.00 mm simetris kiri & kanan pada bentang 58 mm!
 pcb_hole_dia   = 3.00;   // Diameter keempat lingkaran sekrup PCB (3.0 mm)
 
 // Parameter Soket Barel DC 12V (2.1 x 5.5 mm M8x1) & Soket Aviation Plug 3-Pin 12mm (GX12-3) di Dinding Depan (-Y)
@@ -1051,22 +1051,22 @@ module sigas_assembled_pcb_realistic() {
             }
         }
     }
-    // Strip Pin Konektor Emas di Sisi Kanan PCB Pertinak (X = 76 .. 91.5 mm)
+    // Strip Pin Konektor Emas di Sisi Kanan PCB Pertinak (Simetris terhadap pusat Y PCB!)
     color([0.90, 0.75, 0.24])
-        for (gy = [8.0 : 3.2 : pcb_d - 8.0]) {
-            translate([pcb_hole_off_x + pcb_mount_dx + 4.5, gy, pcb_t - 0.1])
+        for (gy = [-24.0 : 3.2 : 24.0]) {
+            translate([pcb_hole_off_x + pcb_mount_dx + 4.5, pcb_d/2 + gy - 0.9, pcb_t - 0.1])
                 cube([14.5, 1.8, 0.2]);
         }
-    translate([6.5, 18.0, pcb_t]) color([0.1, 0.65, 0.25]) cube([10.0, 20.5, 10.0]);
-    translate([18.5, 14.0, pcb_t]) {
+    translate([6.5, pcb_d/2 - 10.25, pcb_t]) color([0.1, 0.65, 0.25]) cube([10.0, 20.5, 10.0]);
+    translate([18.5, pcb_d/2 - 22.0, pcb_t]) {
         color([0.12, 0.12, 0.14]) cube([36.0, 44.0, 1.6]);
         for (rx = [2.0, 18.5]) {
-            color([0.05, 0.45, 0.85]) translate([rx, 12.0, 1.6]) cube([15.5, 19.0, 15.0]);
+            color([0.05, 0.45, 0.85]) translate([rx, 12.5, 1.6]) cube([15.5, 19.0, 15.0]);
         }
     }
-    translate([56.0, 14.0, pcb_t]) {
+    translate([56.0, pcb_d/2 - 22.0, pcb_t]) {
         color([0.08, 0.08, 0.10]) cube([26.0, 44.0, 1.6]);
-        color([0.78, 0.80, 0.84]) translate([4.0, 10.0, 1.6]) cube([16.0, 18.0, 3.0]);
+        color([0.78, 0.80, 0.84]) translate([4.0, 13.0, 1.6]) cube([16.0, 18.0, 3.0]);
     }
 }
 

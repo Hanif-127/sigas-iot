@@ -14,10 +14,13 @@
  *      - Relay Ch 1 (IN1): Sirine Buzzer 12V pada GPIO 18
  *      - Relay Ch 2 (IN2): Solenoid Valve 12V NC (Normally Closed) pada GPIO 19
  *      - Logika Optocoupler Active-LOW (LOW = 12V Mengalir, HIGH = 0V Putus)
- *   3. Tombol Fisik Multi-Fungsi (GPIO 4, Active-LOW):
+ *   3. Tombol Fisik Override Samping (GPIO 4, Metal 12mm Active-LOW):
  *      - Klik Singkat (< 2.5s) : Bisukan (Mute) Sirine Buzzer saat darurat
- *      - Tahan Sedang (2.5 - 8s): Toggle Manual Override (Putus/Buka Katup)
+ *      - Tahan Sedang (2.5 - 8s): Toggle Manual Override (Putus/Buka Katup Solenoid)
  *      - Tahan Lama (> 8s)      : Masuk Mode AP Web Config Portal (192.168.4.1)
+ *   3b. Rotary Encoder Switch KY-040 (Smart Timer Masak: CLK=25, DT=26, SW=32):
+ *      - Putar Kenop CLK/DT     : Atur durasi hitung mundur Timer Masak (menit)
+ *      - Klik SW                : Mulai / Jeda / Reset Timer; Auto Cut-Off Solenoid saat 00:00
  *   4. Fail-Safe Edge-Autonomous State Machine:
  *      - Beroperasi mandiri 100% tanpa internet / jika Wi-Fi putus
  *      - Loop keselamatan non-blocking (10 Hz sampling gas tanpa jeda)

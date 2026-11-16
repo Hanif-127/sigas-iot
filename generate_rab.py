@@ -149,37 +149,37 @@ p_t2.runs[0].font.name = 'Arial'
 p_t2.runs[0].font.size = Pt(10)
 
 pos1_items = [
-    ('ESP32 DevKit V1 38-Pin (Mikrokontroler IoT Dual-Core Wi-Fi/Bluetooth)', 2, 'Unit', 79000),
-    ('Sensor Gas Semikonduktor MQ-6 (Sensor Indikatif Deteksi LPG & Butana)', 4, 'Unit', 23000),
-    ('Motor Servo Metal Gear High-Torque TD8120MG 20 kg.cm (180 deg)', 2, 'Unit', 154000),
-    ('Modul Real-Time Clock RTC DS3231 I2C High Precision + Baterai', 2, 'Unit', 51000),
-    ('Adaptor Switching Power Supply 12V 5A DC Stabil', 2, 'Unit', 65000),
-    ('Modul Step-Down DC-DC LM2596 (Regulator Penurun Tegangan 12V ke 5V)', 4, 'Unit', 18000),
-    ('Buzzer Aktif 12V Suara Keras (Alarm Peringatan Lokal)', 2, 'Unit', 38000),
-    ('Filamen 3D Printing PETG Tahan Panas Dapur 1 kg (Casing Enclosure SIGAS)', 2, 'Roll', 145000),
-    ('Filamen 3D Printing Tough PLA High Impact 1 kg (Dudukan Mekanis & Tuas)', 2, 'Roll', 135000),
-    ('Regulator Gas LPG Tabung 3 kg SNI Tipe Putar (Spesimen Uji Mekanis)', 3, 'Unit', 95000),
-    ('Tabung Gas LPG 3 kg & Pengisian Refill Uji Kerapatan Katup', 3, 'Tabung', 160000),
-    ('Plat Aluminium & Bracket Pengait Leher Tabung Gas (Custom)', 2, 'Set', 125000),
-    ('Nepel Kuningan (Brass Nipple 3/8) & Klem Selang Gas Stainless Steel', 6, 'Set', 16000),
-    ('Kabel Silikon Fleksibel AWG 24 Tiga Jalur Tahan Panas (10 Meter)', 2, 'Roll', 42000),
-    ('Timah Solder Paragon 60/40 Grade Khusus Elektronika', 2, 'Roll', 42500),
-    ('Komponen Elektronika Pendukung (PCB Matrix, Terminal Block, LED, Sakelar)', 2, 'Paket', 55000),
-    ('Bahan Habis Pakai Uji Kerapatan (Cairan Indikator Sabun & Karet Seal Tabung)', 2, 'Paket', 20000),
-    ('Kertas HVS A4 80 gr dan ATK Perancangan Portofolio Desain (Maks. 2 Rim)', 1, 'Paket', 72000),
+    ('ESP32 DevKit V1 30-Pin (Mikrokontroler IoT Dual-Core Wi-Fi/BLE)', 4, 'Unit', 65000),
+    ('Katup Solenoid Kuningan 2W-025-08 (1/4" BSP, 12V DC Normal Close, Diafragma NBR)', 4, 'Unit', 90000),
+    ('Nepel Kuningan Hex 16 mm (1/4" ke Selang 3/8") & Klem Selang Stainless 5/8"', 8, 'Set', 18000),
+    ('Sensor Gas Semikonduktor MQ-6 (Deteksi Kebocoran LPG/Butana/Propana)', 6, 'Unit', 25000),
+    ('Sensor Suhu & Kelembaban DHT22 AM2302 (Deteksi Overheat Area Dapur)', 4, 'Unit', 30000),
+    ('Modul Layar OLED 0.96" I2C SSD1306 128x64 Pixel (Tampilan Timer & PPM Lokal)', 4, 'Unit', 28000),
+    ('Modul Real-Time Clock RTC DS3231 I2C Presisi + Baterai CR2032', 4, 'Unit', 25000),
+    ('Modul Relay 2-Channel 5V Optocoupler & Sirine Active Piezo SFM-27 12V (>95 dB)', 4, 'Set', 32000),
+    ('Modul Rotary Encoder Switch KY-040 + Knob Topi (Interactive Cooking Timer Atas)', 5, 'Unit', 15000),
+    ('Tombol Sakelar Logam Push Button 12 mm Momentary (Override/Mute Samping)', 5, 'Unit', 12000),
+    ('Konektor Aviation Plug GX12-3 12 mm (PnP Sensor) & Socket DC Barrel Gold M8x1', 5, 'Set', 20000),
+    ('Modul Step-Down Buck Converter LM2596/Mini360 & Adaptor Daya 12V 2A SNI', 4, 'Set', 40000),
+    ('PCB Bolong Pertinak 18,4x7,0 cm (Dipotong 9,2x7,0 cm) & Header Pin Elektronik', 6, 'Lembar', 15000),
+    ('Filamen 3D Printing PETG Tahan Panas Dapur 1 kg (Boks, Lid, Braket & Pod)', 3, 'Roll', 145000),
+    ('Suction Cup Ø 40 mm M4 + Mur Knurling (6x/unit) & Paket Baut Presisi M2.5/M3/M4/M5', 4, 'Set', 40000),
+    ('Kabel 3-Jalur Fleksibel GX12-3, Hookup Wire AWG22 & Timah Solder 60/40', 2, 'Paket', 78000),
+    ('Tabung LPG 3 kg, Regulator SNI, Selang & Cairan Uji Kebocoran Katup', 2, 'Set', 175000),
+    ('Kertas HVS A4 80 gr dan ATK Portofolio Desain & Pengujian', 1, 'Paket', 40000),
 ]
 
 pos2_items = [
-    ('Jasa 3D Printing Presisi Industri SLA/FDM Casing Kotak Utama & Tutup Cover', 2, 'Set', 225000),
-    ('Jasa Pemotongan Laser Cutting & Bending CNC Plat Baja Pengait Dudukan Regulator', 2, 'Set', 150000),
-    ('Sewa Layanan Cloud Database & Konektivitas API IoT Realtime (Firebase/Cloud Server 6 Bulan)', 1, 'Paket', 250000),
+    ('Jasa 3D Printing FDM Material PETG V3.0 (Bodi Hex-Sejajar, Tutup KY-040, Braket Universal, Pod & Clamp)', 3, 'Set', 175000),
+    ('Jasa Uji Kalibrasi Konsentrasi Gas PPM & Pengujian Tekanan/Kerapatan Katup Solenoid (Lab Eksternal)', 1, 'Paket', 225000),
+    ('Sewa Layanan Cloud Database & Konektivitas API IoT Realtime (Firebase/FCM Cloud Server 6 Bulan)', 1, 'Paket', 250000),
 ]
 
 pos3_items = [
     ('Pembelian Paket Data / Kuota Internet Sinkronisasi IoT & Tim (Maks. Rp100.000/bln)', 3, 'Bulan', 100000),
     ('Cetak Kemasan Box Hard-Cover Purwarupa SIGAS + Busa Pelindung Foam', 2, 'Kotak', 150000),
-    ('Cetak Stiker Label QR Code Identitas Alat, PIN Pairing & Branding Tahan Air (Vinyl Glossy)', 20, 'Lembar', 7500),
-    ('Cetak Modul Buku Panduan Keselamatan & SOP Operasional untuk Kios UMKM Mitra', 10, 'Buku', 15000),
+    ('Cetak Stiker Label QR Code Identitas Alat, Skala Dial Timer & Branding Tahan Air (Vinyl Glossy)', 20, 'Lembar', 7500),
+    ('Cetak Modul Buku Panduan Pemasangan Braket Universal, Timer KY-040 & SOP K3 UMKM Mitra', 10, 'Buku', 15000),
     ('Insentif Bahan Baku Kompensasi Kios untuk Pengujian Keterpakaian (UAT) di 2 UMKM Kuliner Purwokerto Selatan', 2, 'Kios', 50000),
 ]
 

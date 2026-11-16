@@ -124,9 +124,9 @@ flowchart TD
 
 ---
 
-## 8. Ringkasan Finansial Unit (Unit Economics)
+## 8. Ringkasan Finansial Unit (Unit Economics V3.0)
 
-* **Harga Pokok Produksi (HPP / COGS):** **`Rp 275.000,-`** per unit.
-* **Harga Jual Ritel (Selling Price):** **`Rp 499.000,-`** per unit.
-* **Margin Kotor per Unit:** **`Rp 224.000,-` (44.9% Gross Margin)**.
-* **Break-Even Point (BEP):** Tercapai pada penjualan **125 unit** (menutup biaya investasi awal riset, perkakas perakitan, dan cetakan 3D printing).
+* **Harga Pokok Produksi (HPP / COGS):** **`Rp 301.500,-`** per unit *(skala produksi grosir $\ge 50$ unit; pembelian eceran prototipe ritel **`Rp 371.500,-`** sudah termasuk KY-040, DHT22, GX12-3, DC Barrel M8×1, PCB Pertinak `9,2×7,0 cm`, dan 6 suction cup Ø 40 mm).*
+* **Harga Jual Ritel (Selling Price):** **`Rp 499.000,-`** per unit *(B2B Klaster 10+ unit: `Rp 450.000,-`)*.
+* **Margin Kotor per Unit (Skala Produksi):** **`Rp 197.500,-` (39,6% Gross Margin)** *(margin ritel eceran: `Rp 127.500,-` / `25,6%`)*.
+* **Break-Even Point (BEP):** Operasional bulanan impas pada **7 unit/bulan** (biaya tetap `Rp 1.200.000/bln`), dan pengembalian modal investasi awal farm 3D printer + ruang kalibrasi ($\approx \text{Rp 25 juta}$) tercapai pada penjualan **127 unit**.

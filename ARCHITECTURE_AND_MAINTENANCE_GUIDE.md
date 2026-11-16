@@ -15,6 +15,7 @@
 8. [Panduan Modifikasi UI/UX & Design System](#8-panduan-modifikasi-uiux--design-system)
 9. [Panduan Pemasangan Aset & Logo SIGAS](#9-panduan-pemasangan-aset--logo-sigas)
 10. [Panduan Build, Testing, & Deployment](#10-panduan-build-testing--deployment)
+11. [Pinout Hardware & Pengkabelan SIGAS V3.0](#11-pinout-hardware--pengkabelan-sigas-v30)
 
 ---
 
@@ -39,9 +40,10 @@ Aplikasi ini dibangun untuk memantau keselamatan kompor/regulator gas UMKM secar
 
 ```mermaid
 graph TD
-    A[Kompor / Regulator Gas UMKM] -->|Deteksi Kebocoran & Api| B[ESP32 Microcontroller]
-    B -->|Hardware Autocut <1 Detik| C[Servo TD8120MG & Buzzer]
-    B -->|Sinkronisasi Jam Buka/Tutup Toko| D[Hardware RTC DS3231]
+    A[Kompor / Regulator Gas UMKM] -->|Pod Satelit MQ-6 via GX12-3 & DHT22| B[ESP32 DevKit V1 Microcontroller]
+    B -->|Relay 2-Ch Autocut <1 Detik| C[Solenoid Valve 2W-025-08 12V NC & Sirine SFM-27]
+    T[Rotary Encoder KY-040 Timer Masak + Tombol Override 12mm] -->|GPIO 25/26/32 & GPIO 4| B
+    B -->|Sinkronisasi Jadwal Tutup Toko| D[Hardware RTC DS3231 & OLED SSD1306]
     B -->|Telemetry & Status Via WiFi| E[(Firebase Realtime Database)]
     E <-->|Sync State & Realtime Stream| F[SigasService State Manager]
     F <-->|UI Consumer / Animated Builders| G[Flutter Mobile App Material 3]
@@ -49,7 +51,7 @@ graph TD
 
 ### 3 Lapis Proteksi (Safety Hierarchy)
 1. **Lapis 1 - Proteksi Fisik Otonom (< 1 Detik)**:  
-   ESP32 langsung menutup servo secara mandiri jika MQ-6 mendeteksi kebocoran gas `>= 400 PPM` tanpa menunggu instruksi cloud/aplikasi.
+   ESP32 langsung memutus relay solenoid valve 12V NC (*Normally Closed*) secara mandiri jika MQ-6 mendeteksi kebocoran gas `>= 400 PPM` maupun saat timer masak `KY-040` habis (`00:00`), tanpa menunggu instruksi cloud/aplikasi.
 2. **Lapis 2 - Penguncian Jadwal RTC DS3231**:  
    Katup gas otomatis terkunci saat jam tutup toko (contoh: 21:00) berbasis waktu presisi hardware RTC, aman saat ditinggal malam hari.
 3. **Lapis 3 - Kendali Jarak Jauh IoT & Pemantauan**:  
@@ -109,7 +111,7 @@ Aplikasi menggunakan pola **Provider / ChangeNotifier** yang terpusat di [`Sigas
    - **Mode Akun Nyata**: Berlangganan langsung ke stream Firebase RTDB pada path `devices/{unitId}/telemetry`.
    - **Mode Tamu Demo**: Menjalankan internal ticker (`Timer.periodic`) untuk mensimulasikan fluktuasi sensor kompor secara realistis.
 4. **Safety Interlock**:
-   - Metode `toggleValve(...)` akan mengevaluasi kondisi sensor sebelum mengubah status servo:
+   - Metode `toggleValve(...)` akan mengevaluasi kondisi sensor sebelum mengubah status katup solenoid:
      ```dart
      if (targetState == ValveState.open && activeUnit.isDanger) {
        // Tolak pembukaan katup demi keselamatan!
@@ -303,6 +305,34 @@ flutter build apk --release
 ```
 Hasil file APK berada di:
 `sigas-mobile/build/app/outputs/flutter-apk/app-release.apk`
+
+---
+
+## 11. Pinout Hardware & Pengkabelan SIGAS V3.0
+
+Seluruh definisi pin resmi tersimpan di [`sigas-esp32/include/config.h`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/sigas-esp32/include/config.h) untuk perakitan di **PCB Bolong Pertinak 9,2 × 7,0 cm** (`pitch spacer 68 × 58 mm`):
+
+| Fungsi Komponen | Konstanta (`config.h`) | GPIO ESP32 | Jalur Fisik / Keterangan |
+| :--- | :--- | :---: | :--- |
+| **Sensor Gas MQ-6 (AOUT)** | `PIN_MQ6_ANALOG` | **GPIO 34** | ADC1_CH6 (aman saat WiFi aktif), masuk via **GX12-3 Pin 3** |
+| **Sensor Suhu/Kelembaban DHT22** | `PIN_DHT` | **GPIO 27** | Data 1-Wire (+ pull-up) pantau overheat dapur |
+| **Relay Ch 1 — Sirine Buzzer SFM-27** | `PIN_RELAY_BUZZER` | **GPIO 18** | Output Active ke Optocoupler IN1, beban 12V |
+| **Relay Ch 2 — Solenoid Valve NC** | `PIN_RELAY_SOLENOID` | **GPIO 19** | Output Active ke Optocoupler IN2, katup 2W-025-08 12V DC |
+| **Tombol Override Samping 12mm** | `PIN_BUTTON` | **GPIO 4** | Active-LOW (`INPUT_PULLUP`): Mute (<2.5s), Override (2.5–8s), AP (>8s) |
+| **I2C Data (OLED 0.96" & RTC DS3231)** | `PIN_I2C_SDA` | **GPIO 21** | Bus I2C bersama (OLED `0x3C`, RTC DS3231 `0x68`) |
+| **I2C Clock (OLED 0.96" & RTC DS3231)**| `PIN_I2C_SCL` | **GPIO 22** | Bus I2C bersama |
+| **Rotary Encoder Timer — CLK** | `PIN_ROTARY_CLK` | **GPIO 25** | Kanal A (`KY-040`), deteksi pulsa putar Timer Masak (atas tutup) |
+| **Rotary Encoder Timer — DT** | `PIN_ROTARY_DT` | **GPIO 26** | Kanal B (`KY-040`), penentu arah CW/CCW |
+| **Rotary Encoder Timer — SW** | `PIN_ROTARY_SW` | **GPIO 32** | Active-LOW (`INPUT_PULLUP`), tekan kenop Start/Pause/Reset Timer |
+
+### Pengkabelan Konektor Luar Boks Utama
+- **Soket Aviation Plug 3-Pin `GX12-3` (`12 mm` Depan, label `SENSOR`):**
+  - `Pin 1`: `+5V` (dari keluaran Buck Converter LM2596/Mini360 ke pemanas MQ-6)
+  - `Pin 2`: `GND` (Ground bersama)
+  - `Pin 3`: `SIGNAL (AOUT)` $\rightarrow$ `GPIO 34`
+- **Soket DC Barrel Gold `2.1×5.5 mm` (`M8×1` Depan Area 1, label `12V DC`):**
+  - Pin Tengah (*Center Positive*): `+12V` $\rightarrow$ input Buck Converter 5V (ESP32/sensor) + jalur `COM` Relay Solenoid 12V & Buzzer SFM-27
+  - Selongsong Luar (*Outer Sleeve*): `GND`
 
 ---
 
