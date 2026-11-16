@@ -137,9 +137,9 @@ Berikut adalah pembaruan strategis pada blok-blok kunci BMC SIGAS setelah integr
 
 | Produk / Layanan | Target Segmen | Harga Jual | HPP / COGS | Margin Kotor |
 |:---|:---|:---:|:---:|:---:|
-| **1. SIGAS V3.0 Standard Pack**<br>*(Boks + Rotary Timer KY-040 + Solenoid 1/4'' + Pod MQ-6 GX12-3 + DHT22 + 6× Suction Cup)* | Tier 1 (Warung & UMKM Mikro) | **Rp 499.000** | Rp 301.500 *(Grosir $\ge 50$; Ritel: Rp 371.500)* | **Rp 197.500 (39,6%)** |
-| **2. SIGAS V3.0 Pro Industrial Pack**<br>*(Boks + Rotary Timer + Heavy-Duty Solenoid 1/2'' + 2 Pod MQ-6 GX12-3)* | Tier 2 (Dapur MBG, Bakery, Pabrik Tahu, Olahan Gula/Susu) | **Rp 799.000** | Rp 426.500 *(Grosir $\ge 50$)* | **Rp 372.500 (46,6%)** |
-| **3. Paket Klaster B2B (10 Unit + Dashboard Pengelola)** | Tier 2 & Tier 3 (Sentra Kuliner, SPPG MBG, Cloud Kitchen) | **Rp 4.500.000 / 10 unit** | Rp 3.015.000 *(Grosir 10 unit)* | **Rp 1.485.000 (33,0%)** |
+| **1. SIGAS V3.0 Standard Pack**<br>*(Boks + Rotary Timer KY-040 + Solenoid 1/4'' + Pod MQ-6 Kompak 40×55mm + DHT22 + 5× Suction Cup)* | Tier 1 (Warung & UMKM Mikro) | **Rp 499.000** | Rp 298.500 *(Grosir $\ge 50$; Ritel: Rp 368.000)* | **Rp 200.500 (40,2%)** |
+| **2. SIGAS V3.0 Pro Industrial Pack**<br>*(Boks + Rotary Timer + Heavy-Duty Solenoid 1/2'' + 2 Pod MQ-6 Kompak)* | Tier 2 (Dapur MBG, Bakery, Pabrik Tahu, Olahan Gula/Susu) | **Rp 799.000** | Rp 423.500 *(Grosir $\ge 50$)* | **Rp 375.500 (47,0%)** |
+| **3. Paket Klaster B2B (10 Unit + Dashboard Pengelola)** | Tier 2 & Tier 3 (Sentra Kuliner, SPPG MBG, Cloud Kitchen) | **Rp 4.500.000 / 10 unit** | Rp 2.985.000 *(Grosir 10 unit)* | **Rp 1.515.000 (33,7%)** |
 | **4. Recurring Revenue: Kalibrasi & Pod Sensor Pengganti** | Seluruh Tier (Setiap 18–24 bulan) | **Rp 45.000 / pod** | Rp 20.000 | **Rp 25.000 (55,6%)** |
 | **5. Jasa Instalasi & Integrasi Pipa Manifold** | Tier 2 & Tier 3 | **Rp 50.000 – Rp 150.000 / titik** | Rp 20.000 | **60%+ Jasa** |
 

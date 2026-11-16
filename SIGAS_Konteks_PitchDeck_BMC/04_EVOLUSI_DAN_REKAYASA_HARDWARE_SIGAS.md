@@ -110,7 +110,7 @@ flowchart LR
 * **Konsolidasi 1 Braket untuk Semua Medan ([SIGAS_Universal_Bracket.stl](./Model_STL_3D_Siap_Cetak/SIGAS_Universal_Bracket.stl)):** Dipakai baik untuk **lantai keramik/marmer** (`4 suction cup Ø 40 mm M4`) maupun **dinding/kayu** (`copot kop & baut suction cup`, lalu sekrup via 4 lubang kuping + 2 lubang countersunk tengah tersembunyi).
 * **Pelat Punggung Datar Solid `5,0 mm` & `8` Rusuk Penguat:** Bebas emboss/cekungan dasar agar kekakuan struktur terjaga penuh; kuping sayap `4,5 mm` diperkuat 8 *buttress gussets* anti-lentur, dinding cradle `4,5 mm`, terbuka total di muka kunci pas depan-belakang & jalur kabel sensor (`21,0 mm`) / USB.
 * **Lepas-Pasang 1 Detik Tanpa Lubang Tembus:** Menggunakan **4 menara pengepas tirus lurus (`Z = 5..10 mm`, soket kubah kedap `X = 7,8 / 156,5 mm`)** + **2 tuas klep klik samping *quick-release* (`21,3 × 2,2 mm`)**.
-* **Pod Satelit MQ-6 Dual-Mount ([SIGAS_Satellite_MQ6_Pod.stl](./Model_STL_3D_Siap_Cetak/SIGAS_Satellite_MQ6_Pod.stl)):** Kuping `4,2 mm` offset `9,0 mm` mendukung langsung *suction cup* Ø `40 mm` M4 atau sekrup dinding tanpa braket tambahan.
+* **Pod Satelit MQ-6 Kompak Universal ([SIGAS_Satellite_MQ6_Pod.stl](./Model_STL_3D_Siap_Cetak/SIGAS_Satellite_MQ6_Pod.stl)):** Dikalibrasi kompak pas modul FC-22 `32×22×27 mm` (`40,0 × 55,0 × 36,0 mm`), dilengkapi **1 lubang kabel langsung `Ø 6,5 mm`** ke *Main Box* (tanpa soket panel tambahan + 2 tiang *strain relief* anti-tarik) dan **1 *section* kop karet indentik Braket Utama (`4,5 mm` + 2 rusuk segitiga, `offset 13,5 mm`)** untuk *suction cup* Ø `40 mm` M4 yang dapat dicopot & diganti baut/mur M4 maupun skrup dinding.
 
 ---
 
@@ -135,4 +135,4 @@ flowchart LR
 | **Dudukan Buzzer Sirine SFM-27** | **`Dia Dalam 23.20 mm`** | 2 Tiang baut kuping pitch `29.80 mm` + celah kabel `7.0 mm` |
 | **Kunci Boks–Braket (Quick-Release)** | **`4 Pin Tirus + 2 Tuas Klep`** | 4 soket tirus tertutup (`X=7.8/156.5`, `Y=26..62`) + 2 ceruk klep (`Z=3.5..10.3`) |
 | **Braket Universal Tunggal** | **`213.0 x 93.9 x 16.5 mm`** | Pelat punggung datar solid `5.0 mm`, dinding `4.5 mm`, sayap `4.5 mm` + `8` rusuk |
-| **Kuping Pod Satelit MQ-6** | **`Offset 9.0 mm (4.2 mm tebal)`** | Ø `17.0 mm`, lubang tembus Ø `4.5 mm`, support *suction cup* Ø `40 mm` / skrup dinding |
+| **Pod Satelit Sensor MQ-6 (Kompak V3.2)** | **`40.0 x 55.0 x 36.0 mm`** | Kalibrasi FC-22 `32×22×27 mm` (`clear bawah 9.4 mm`, *headroom* atas `3.7 mm`), 1 lubang kabel langsung `Ø 6.5 mm` (+ tiang *strain relief*), 1 kuping `4.5 mm` offset `13.5 mm` + 2 rusuk (*suction cup* Ø `40 mm` / copot $\rightarrow$ mur M4 atau skrup) |

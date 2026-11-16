@@ -35,7 +35,14 @@ SIGAS_Konteks_PitchDeck_BMC/
 │   ├── 07_Buzzer_SFM27_Technical_Drawing.png
 │   ├── 08_SIGAS_Bracket_Bayonet_Klep_Closeup.png
 │   ├── 09_SIGAS_HexSejajar_SlideRail_Closeup.png
-│   └── 10_KY040_Rotary_Encoder_SmartTimer.jpg
+│   ├── 21_SIGAS_PitchDeck_Render_Exploded_Transparent.png
+│   ├── 22_SIGAS_PitchDeck_Render_Internal_PCB_Transparent.png
+│   ├── 23_SIGAS_Partition_CableSlot_9.2mm_CloseUp.png
+│   ├── 24_SIGAS_Internal_PCB_Realistic_Detail.png
+│   ├── 25_SIGAS_MQ6_Pod_Assembled_Transparent.png  (Pod MQ-6 kompak 40x55x36mm, kabel langsung & 1 kop karet)
+│   ├── 26_SIGAS_MQ6_Pod_Exploded_Realistic_Transparent.png
+│   ├── 27_SIGAS_MQ6_Pod_SuctionWing_Rear_Transparent.png
+│   └── 28_SIGAS_MQ6_Pod_ScrewNut_Option_Transparent.png
 │
 ├── Model_STL_3D_Siap_Cetak/                  <-- Berkas STL terverifikasi 100% 2-manifold siap 3D print
 │   ├── SIGAS_Base_External_Nepel.stl
@@ -44,9 +51,10 @@ SIGAS_Konteks_PitchDeck_BMC/
 │   ├── SIGAS_Universal_Bracket.stl           (1 braket tunggal: lantai suction cup / copot kop -> dinding!)
 │   ├── SIGAS_Buzzer_Back_Clamp.stl
 │   ├── SIGAS_MQ6_Pod_Base.stl
+│   ├── SIGAS_MQ6_Pod_Lid.stl
 │   ├── SIGAS_Satellite_MQ6_Pod.stl
 │   ├── SIGAS_External_Nepel_Enclosure.scad   (Source code parametrik boks & braket universal)
-│   └── SIGAS_Satellite_MQ6_Pod.scad          (Source code parametrik pod sensor MQ-6)
+│   └── SIGAS_Satellite_MQ6_Pod.scad          (Source code parametrik pod sensor MQ-6 kompak V3.2)
 │
 └── Dokumen_Referensi_Lomba/                  <-- PDF laporan evaluasi rekayasa & dokumen produk APICTA
     ├── EVALUASI REKAYASA SISTEM KATUP PENGAMAN LPG.pdf
@@ -69,7 +77,7 @@ SIGAS_Konteks_PitchDeck_BMC/
 | **Solusi SIGAS (3-in-1)** | 1. **Interactive Rotary Cooking Timer (KY-040 di Atas + Override di Samping):** Putar durasi masak $\rightarrow$ waktu habis (`00:00`), katup solenoid otomatis memutus gas & mematikan kompor.<br>2. **Autonomous Floor-Level Gas Cutoff ($<0,2\text{ detik}$):** Pod sensor MQ-6 di lantai + katup solenoid kuningan 2W-025-08.<br>3. **RTC DS3231 Night Auto-Lockout & Cloud Flutter:** Kunci otomatis jam tutup toko & pantau multi-unit. |
 | **Keunggulan Desain Terkini (V3.0)** | 1. **Dinding Gas Bertingkat Hex-Sejajar & Rel Klik Visor:** Muka dinding depan-belakang ruang gas (`Y = 19..69 mm`) sejajar rata dengan muka luar hex kuningan `16 mm` (balok `37,1 mm` + nozle `Ø 13,5 × 23,1 mm`), dilengkapi zona kunci pas terbuka `38,0 mm` (`360°` leluasa diputar) dan visor tutup ber-rel C-channel dengan klip pegas pengunci.<br>2. **Validasi Dimensi Solenoid 75,5mm & Isolasi Solid 3.0mm:** Sekat pemisah `3.0 mm` + U-notch kabel koil, tinggi total boks `85,0 mm` (`base 66,5 + tutup 18,5 mm`, *headroom* aman `3,5 mm` di atas puncak mur kubah + ring `1 mm` solenoid `75,5 mm`), dan 2 lubang baut solenoid diagonal as-ke-as **`30,8 mm` (`dY = 23,1 mm`, `dX = 20,37 mm`)** *countersunk* rata `Z = 0` untuk house mur `Ø 7,85 mm` (`tinggi balok 19,1/18,1 mm`).<br>3. **1 Braket Tunggal Universal Quick-Release (8-Point Load Sharing):** Satu `SIGAS_Universal_Bracket.stl` berpelat punggung datar solid `5.0 mm` & `8` rusuk sayap untuk **lantai (4 suction cup Ø 40 mm M4)** maupun **dinding/kayu (copot kop baut -> sekrup langsung)**. Mengunci lurus via **4 menara pin tirus tertutup (soket kedap)** + **2 klep klik samping cepat-lepas** dalam 1 detik.<br>4. **Cradle OLED, DHT22 & Buzzer Monolitik:** Dudukan ngetrep tanpa lem untuk OLED 0.96" SSD1306, sensor suhu/kelembaban DHT22, rotary timer KY-040, dan Buzzer Piezo SFM-27 Ø 22.7 mm. |
 | **Target Pasar** | 4.5+ Juta UMKM Kuliner Indonesia, Pengelola Sentra Kuliner / Food Court, Kantin Sekolah / Kampus. |
-| **Estimasi HPP / Jual** | HPP Grosir ($\ge 50$ unit): **`Rp 301.500`** *(HPP Eceran Ritel: **`Rp 371.500`**)* — Harga Jual: **Rp 450.000** (Klaster B2B) – **Rp 499.000** (Ritel B2C) $\rightarrow$ Margin Kotor Grosir **39,6%** (`Rp 197.500/unit`). |
+| **Estimasi HPP / Jual** | HPP Grosir ($\ge 50$ unit): **`Rp 298.500`** *(HPP Eceran Ritel: **`Rp 368.000`**)* — Harga Jual: **Rp 450.000** (Klaster B2B) – **Rp 499.000** (Ritel B2C) $\rightarrow$ Margin Kotor Grosir **40,2%** (`Rp 200.500/unit`). |
 
 ---
 

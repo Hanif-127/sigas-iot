@@ -1,56 +1,78 @@
 // ==============================================================================
 // PROYEK: SIGAS (Sistem Integrasi Gas Aman) - STEAMPreneur SMK 2026
-// BERKAS: SIGAS_Satellite_MQ6_Pod.scad
-// KOMPONEN: Benda 2 - Casing Satelit Sensor Gas LPG (MQ-6 Floor Pod)
-// FITUR REKAYASA:
-// 1. Kisi Intake Gas LPG 360° Pelindung Air (Anti-Splash Floor Louvers):
-//    - Posisi rendah menyapu lantai tempat gas LPG (lebih berat dari udara) mengumpul
-// 2. Efek Cerobong Konveksi (Heat Chimney):
-//    - Lubang udara panas tepat di atas kubah kasa sensor MQ-6 agar suhu heater stabil
-// 3. Penahan Tarik Kabel Terintegrasi (Zig-Zag Cable Strain Relief):
-//    - Mencegah tarikan kabel menarik pin header modul MQ-6
-// 4. Dual Pemasangan: Ceruk pad anti-selip di bawah + kuping baut M3/skrup dinding
-// 5. Jendela Peephole LED Status PCB + Embos "MQ-6 LPG"
+// BERKAS: SIGAS_Satellite_MQ6_Pod.scad (REVISI COMPACT V3.2 - FC-22 32x22x27mm)
+// KOMPONEN: Benda 2 - Housing Satelit Sensor Gas LPG (MQ-6 Floor/Wall Pod)
+// FITUR REKAYASA TERBARU:
+// 1. Ukuran Kompak & Ergonomis (40.0 x 55.0 x 36.0 mm — "Sedikit Ngepas, Nyaman"):
+//    - Dirancang khusus agar modul MQ-6 FC-22 (32 x 22 x 27 mm) masuk presisi tanpa
+//      kelonggaran berlebih, namun tetap bebas jepitan & bebas benturan pin kabel.
+//    - Ruang bawah PCB 9.4 mm menampung lega trimpot 3362, LM393 & 6 pin sensor;
+//      headroom atas 3.7 mm di atas kasa stainless Ø 16.8 mm menuju kisi cerobong.
+// 2. 1 Lubang Kabel Langsung Menembus Box (Tanpa Soket Panel di Pod Sensor):
+//    - Cukup 1 lubang bulat Ø 6.5 mm berchamfer halus di dinding depan (-Y) untuk
+//      kabel sensor 3-jalur langsung masuk dari Main Box (port GX12-3), lengkap
+//      dengan sepasang tiang penahan tarik (S-curve strain relief) di dalam boks!
+// 3. 1 Section Kop Karet Serbaguna Identik Main Box (Dinding Belakang +Y):
+//    - 1 kuping heavy-duty tebal 4.5 mm + 2 rusuk penguat segitiga (buttress gussets)
+//      + lubang M4 Ø 4.5 mm ber-chamfer.
+//    - Pasang 1x Kop Karet Ø 40 mm + Mur Knurling Ø 13 mm, ATAU copot kopnya dan
+//      ganti langsung dengan baut + mur M4 maupun skrup dinding / kayu!
 // ==============================================================================
 
-$fn = 60;
+$fn = 64;
 
 // ==============================================================================
-// 1. PARAMETER DIMENSI UTAMA (Satuan: mm)
+// 1. PARAMETER DIMENSI COMPACT V3.2 (Satuan: mm)
 // ==============================================================================
-pod_w       = 46.0;   // Lebar luar casing (Sumbu X)
-pod_d       = 56.0;   // Kedalaman luar casing (Sumbu Y: memuat PCB 32.5mm + kabel + strain relief)
-base_h      = 24.0;   // Tinggi bodi bawah
-lid_h       = 11.0;   // Tinggi tutup atas (total tinggi terpasang = 35.0 mm)
+pod_w       = 40.0;   // Lebar luar housing kompak (Sumbu X, memuat pas PCB 22mm + rail + plenum udara)
+pod_d       = 55.0;   // Kedalaman luar housing kompak (Sumbu Y: 32mm PCB + 16.6mm ruang kabel depan)
+base_h      = 25.0;   // Tinggi bodi bawah
+lid_h       = 11.0;   // Tinggi tutup atas (Total tinggi terpasang = 36.0 mm)
 wall_t      = 2.4;    // Ketebalan dinding
-floor_t     = 2.6;    // Ketebalan lantai
-lid_top_t   = 2.6;    // Ketebalan plafon tutup
-corner_r    = 4.5;    // Radius sudut halus
+floor_t     = 2.4;    // Ketebalan lantai
+lid_top_t   = 2.4;    // Ketebalan plafon tutup
+corner_r    = 4.0;    // Radius sudut halus
 
-// Dimensi Modul Sensor MQ-6 Standar (FC-22 / Flying-Fish PCB)
-mq_pcb_w    = 21.0;   // Lebar PCB MQ-6
-mq_pcb_d    = 33.0;   // Panjang PCB MQ-6
-mq_pcb_t    = 1.6;    // Tebal PCB
-mq_can_dia  = 17.5;   // Diameter silinder kasa logam sensor MQ-6
-mq_can_h    = 16.5;   // Tinggi kasa logam dari permukaan PCB
-mq_pcb_z    = floor_t + 4.0; // Tinggi standoff PCB dari lantai (clearance pin solder bawah)
+// Dimensi Akurat Modul Sensor MQ-6 FC-22 (32.0 x 22.0 x 27.0 mm)
+mq_pcb_w      = 22.0;   // Lebar PCB biru FC-22 (22 mm)
+mq_pcb_d      = 32.0;   // Panjang PCB biru FC-22 (32 mm)
+mq_pcb_t      = 1.6;    // Tebal PCB
+mq_pcb_tol    = 0.35;   // Toleransi celah slip-fit per sisi
+mq_hole_dx    = 17.0;   // Jarak lubang sudut PCB arah X (17 mm)
+mq_hole_dy    = 27.0;   // Jarak lubang sudut PCB arah Y (27 mm)
+mq_base_dia   = 20.0;   // Diameter cincin klem nikel & resin bakelit MQ-6 (20 mm)
+mq_mesh_dia   = 16.8;   // Diameter kasa stainless SUS316 100-mesh (16.8 mm)
+mq_head_h     = 16.5;   // Tinggi elemen MQ-6 di atas PCB (16.5 mm)
+mq_standoff_h = 9.4;    // Tinggi penyangga PCB dari lantai dalam (clearance bawah 9.4 mm > 8.5 mm!)
+mq_pcb_z      = floor_t + mq_standoff_h; // Z = 11.8 mm (Atas PCB 13.4 mm; puncak sensor 29.9 mm < plafon 33.6 mm)
 
-// Posisi Titik Tengah Kasa Sensor MQ-6 (Sumbu X & Y)
-mq_cx       = pod_w / 2;
-mq_cy       = 22.0;   // Posisi maju ke depan agar ruang belakang lega untuk tekukan kabel
+// Posisi Tengah PCB & Elemen Sensor (Ruang kabel depan Y = 2.4 .. 19.0 mm = 16.6 mm; belakang PCB = 51.0 mm)
+mq_cx         = pod_w / 2;       // 20.0 mm (Simetris tengah)
+mq_pcb_cy     = 35.0;            // PCB menempati Y = 19.0 .. 51.0 mm
+mq_head_cy    = mq_pcb_cy + 4.5; // Pusat kasa MQ-6 di Y = 39.5 mm
 
-// Tiang Baut Penutup Sudut (M3)
-px1 = corner_r + 1.5;
-px2 = pod_w - (corner_r + 1.5);
-py1 = corner_r + 1.5;
-py2 = pod_d - (corner_r + 1.5);
-boss_od        = 8.5;
-screw_m3_pilot = 2.7;
+// 4 Tiang Baut Penutup Sudut M3 (Bentang X antara boss = 23.2 mm -> 100% BEBAS PCB 22.0 mm!)
+px1 = corner_r + 0.9;            // 4.9 mm
+px2 = pod_w - (corner_r + 0.9);  // 35.1 mm
+py1 = corner_r + 0.9;            // 4.9 mm
+py2 = pod_d - (corner_r + 0.9);  // 50.1 mm
+boss_od        = 7.0;            // Ø 7.0 mm (Aman dengan clear X = 31.6 - 8.4 = 23.2 mm > 22.0 mm!)
+screw_m3_pilot = 2.6;
 screw_m3_clear = 3.4;
 screw_m3_head  = 6.0;
 
-// Port Kabel Satelit (Kabel 4-inti diameter ~5.5-6.5 mm)
-cable_dia   = 6.4;
+// 1 Lubang Kabel Langsung Menembus Box (Dinding Depan -Y = 0, Tanpa Soket Panel!)
+cable_port_x   = pod_w / 2; // 20.0 mm (Tengah simetris)
+cable_port_z   = 11.5;      // Sejajar tinggi pin header & ruang kabel depan
+cable_hole_dia = 6.5;       // Ø 6.5 mm pass-through kabel sensor 3-jalur (+ chamfer anti-lecet)
+
+// 1 Section Kop Karet Serbaguna Identik Main Box di Dinding Belakang (+Y = pod_d)
+wing_t           = 4.5;       // Ketebalan kuping sayap sama persis dengan Main Box (4.5 mm)
+wing_pad_r       = 10.5;      // Radius ujung bulat kuping (Ø 21.0 mm)
+wing_stud_offset = 13.5;      // Jarak sumbu lubang M4 dari dinding luar belakang (identik Main Box 13.5 mm!)
+suction_stud_dia = 4.5;       // Lubang tembus M4 (Kop Karet M4 / Baut + Mur M4 / Skrup Dinding)
+suction_cup_dia  = 40.0;      // Diameter karet kop hisap (Ø 40 mm)
+suction_nut_dia  = 13.0;      // Diameter mur knurling atas M4 (Ø 13 mm)
 
 // ==============================================================================
 // 2. HELPER PRIMITIVES
@@ -65,207 +87,300 @@ module rounded_box(w, d, h, r) {
 }
 
 // ==============================================================================
-// 3. MODUL: BODI BAWAH POD MQ-6 (BASE)
+// 3. MODUL: BODI BAWAH HOUSING SENSOR MQ-6 (BASE)
 // ==============================================================================
 module sigas_mq6_pod_base() {
     difference() {
         union() {
-            // A. Cangkang Bodi Bawah
+            // A. Cangkang Bodi Bawah Kompak (40 x 55 x 25 mm)
             difference() {
                 rounded_box(pod_w, pod_d, base_h, corner_r);
                 translate([wall_t, wall_t, floor_t])
                     rounded_box(pod_w - 2*wall_t, pod_d - 2*wall_t, base_h + 2, corner_r - 1.5);
             }
-            
+
             // B. 4 Tiang Baut Sudut M3 Solid
             for (p = [[px1, py1], [px2, py1], [px1, py2], [px2, py2]]) {
                 translate([p[0], p[1], floor_t - 0.5])
                     cylinder(d=boss_od, h=base_h - floor_t + 0.5);
             }
-            
-            // C. Dudukan Rel / Standoff Penyangga PCB MQ-6
-            // Rel pengapit kiri dan kanan PCB (panjang 34mm, celah tepat 21.4mm)
-            for (sx = [-mq_pcb_w/2 - 2.2, mq_pcb_w/2 + 0.2]) {
-                translate([mq_cx + sx, mq_cy - mq_pcb_d/2 + 1, floor_t - 0.5])
-                    cube([2.0, mq_pcb_d - 2, (mq_pcb_z - floor_t) + 3.0]);
+
+            // C. 4 Dudukan Penyangga Sudut PCB FC-22 (Tinggi 9.4 mm)
+            for (sx = [-mq_hole_dx/2, mq_hole_dx/2]) {
+                for (sy = [-mq_hole_dy/2, mq_hole_dy/2]) {
+                    translate([mq_cx + sx, mq_pcb_cy + sy, floor_t - 0.2])
+                        cylinder(d=5.4, h=mq_standoff_h + 0.2);
+                }
             }
-            // Bantalan penahan PCB di bagian bawah
-            for (sy = [mq_cy - 10, mq_cy + 10]) {
-                translate([mq_cx - mq_pcb_w/2, sy, floor_t - 0.5])
-                    cube([mq_pcb_w, 3.0, mq_pcb_z - floor_t + 0.5]);
-            }
-            
-            // D. Pilar Penahan Tarik Kabel Zig-Zag (Strain Relief Baffles) di Ruang Belakang
-            translate([mq_cx - 7.0, pod_d - 14.0, floor_t - 0.5])
-                cube([4.0, 4.0, base_h - floor_t - 4.0]);
-            translate([mq_cx + 3.0, pod_d - 10.0, floor_t - 0.5])
-                cube([4.0, 4.0, base_h - floor_t - 4.0]);
-                
-            // E. Kuping Pemasangan Serbaguna (Suction Cup Ø 40 mm M4 di Lantai ATAU Copot Kop -> Skrup Dinding)
-            // Dipertebal 4.2 mm & berjarak sumbu 9.0 mm di luar dinding agar mur knurling Ø 13 mm bebas berputar
+
+            // D. Rel Pengapit Samping Kiri & Kanan + Stopper Belakang & Sudut Depan PCB (22.7 x 32.7 mm)
             for (side = [-1, 1]) {
-                translate([pod_w/2 + side * (pod_w/2 + 9.0), pod_d/2, 0]) {
-                    hull() {
-                        cylinder(d=17.0, h=4.2);
-                        translate([-side * 9.0, 0, 0]) cylinder(d=14.0, h=4.2);
-                    }
+                rx = (side == -1) ? (mq_cx - mq_pcb_w/2 - mq_pcb_tol - 1.6) : (mq_cx + mq_pcb_w/2 + mq_pcb_tol);
+                translate([rx, mq_pcb_cy - mq_pcb_d/2 + 2.5, floor_t - 0.2])
+                    cube([1.6, mq_pcb_d - 5.0, mq_standoff_h + mq_pcb_t + 1.8]);
+            }
+            // Stopper dinding belakang (+Y) & 2 sudut depan (celah tengah lebar untuk 4-pin header)
+            translate([mq_cx - mq_pcb_w/2 + 1.5, mq_pcb_cy + mq_pcb_d/2 + mq_pcb_tol, floor_t - 0.2])
+                cube([mq_pcb_w - 3.0, 1.6, mq_standoff_h + mq_pcb_t + 1.8]);
+            for (side = [-1, 1]) {
+                fx = (side == -1) ? (mq_cx - mq_pcb_w/2 - 0.2) : (mq_cx + mq_pcb_w/2 - 3.2);
+                translate([fx, mq_pcb_cy - mq_pcb_d/2 - mq_pcb_tol - 1.6, floor_t - 0.2])
+                    cube([3.4, 1.6, mq_standoff_h + mq_pcb_t + 1.8]);
+            }
+
+            // E. Sepasang Tiang Penahan Tarik Kabel Internal (Strain-Relief Anchor Posts) di Belakang Lubang Kabel
+            // Kabel diselipkan membentuk tikungan S halus di antara 2 tiang agar tarikan luar tidak menarik pin PCB!
+            translate([mq_cx - 5.5, 6.2, floor_t - 0.2])
+                cylinder(d=3.4, h=14.0);
+            translate([mq_cx + 3.2, 8.8, floor_t - 0.2])
+                cylinder(d=3.4, h=14.0);
+
+            // F. 1 SECTION KOP KARET SERBAGUNA IDENTIK MAIN BOX (Dinding Belakang +Y, Simetris Tengah)
+            // Cukup 1 kuping kokoh tebal 4.5 mm + 2 rusuk penguat segitiga (Flanking Buttress Gussets):
+            // - Pakai 1x Kop Karet Ø 40 mm + Mur Knurling Ø 13 mm, ATAU copot kop & pasang mur / skrup!
+            hull() {
+                translate([mq_cx, pod_d + wing_stud_offset, 0])
+                    cylinder(r=wing_pad_r, h=wing_t);
+                translate([mq_cx, pod_d - 1.0, 0])
+                    cylinder(d=24.0, h=wing_t);
+            }
+            // 2 Rusuk Segitiga Penopang Sayap di Kiri & Kanan Zona Mur Ø 13 mm (Luar Radius Jari!)
+            for (side = [-1, 1]) {
+                gx = mq_cx + side * 8.6 - 1.3;
+                hull() {
+                    translate([gx, pod_d - 1.5, wing_t - 0.5])
+                        cube([2.6, 2.5, 13.5]);
+                    translate([gx, pod_d + wing_stud_offset - 2.0, 0])
+                        cube([2.6, 3.0, wing_t]);
                 }
             }
         }
-        
-        // --- PEMOTONGAN LUBANG & KISI VENTILASI ---
-        
-        // 1. Lubang Pilot Baut Sudut M3
+
+        // --- PEMOTONGAN LUBANG KABEL, LUBANG BAUT & KISI VENTILASI GAS ---
+
+        // 1. Lubang Pilot Baut Sudut M3 (Kedalaman 14 mm)
         for (p = [[px1, py1], [px2, py1], [px1, py2], [px2, py2]]) {
-            translate([p[0], p[1], floor_t + 2.0])
-                cylinder(d=screw_m3_pilot, h=base_h);
+            translate([p[0], p[1], base_h - 14.0])
+                cylinder(d=screw_m3_pilot, h=15.0);
         }
-        
-        // 2. Lubang Tembus M4 Kuping Pemasangan (Suction Cup Drat M4 / Skrup Kayu & Dinding)
-        for (side = [-1, 1]) {
-            translate([pod_w/2 + side * (pod_w/2 + 9.0), pod_d/2, -1]) {
-                cylinder(d=4.5, h=6.0);
+
+        // 2. Lubang Pilot Baut Opsional M2.5 (Ø 2.2 mm) di 2 Sudut Belakang Standoff PCB
+        for (sx = [-mq_hole_dx/2, mq_hole_dx/2]) {
+            translate([mq_cx + sx, mq_pcb_cy + mq_hole_dy/2, mq_pcb_z - 6.0])
+                cylinder(d=2.2, h=7.0);
+        }
+
+        // 3. 1 LUBANG KABEL LANGSUNG MENEMBUS BOX SENSOR (Dinding Depan -Y = 0, Z = 11.5 mm)
+        // Lubang bulat Ø 6.5 mm berchamfer halus luar & dalam agar jaket kabel aman anti-lecet
+        translate([cable_port_x, 0, cable_port_z]) {
+            rotate([-90, 0, 0]) {
+                translate([0, 0, -1.5])
+                    cylinder(d=cable_hole_dia, h=wall_t + 3.0);
+                // Chamfer bibir luar (-Y) & dalam (+Y)
+                translate([0, 0, -0.4])
+                    cylinder(d1=cable_hole_dia + 2.0, d2=cable_hole_dia, h=1.1);
+                translate([0, 0, wall_t - 0.7])
+                    cylinder(d1=cable_hole_dia, d2=cable_hole_dia + 1.8, h=1.1);
             }
         }
-        
-        // 3. Kisi Intake Gas 360° di Sekitar Sensor (Celah Louver Anti-Cipratan Air Pel)
-        // Sisi Depan (-Y): 4 celah vertikal
-        for (gx = [-10.5, -3.5, 3.5, 10.5]) {
-            translate([mq_cx + gx - 1.5, -1, floor_t + 4.0])
-                cube([3.0, wall_t + 3.0, 12.0]);
+
+        // 4. LUBANG TEMBUS M4 PADA SECTION KOP KARET TUNGGAL (Kop Karet M4 / Baut + Mur / Skrup)
+        translate([mq_cx, pod_d + wing_stud_offset, -1]) {
+            cylinder(d=suction_stud_dia, h=wing_t + 2.0);
+            // Countersink chamfer atas (Ø 7.6 mm sedalam 1.0 mm) untuk kepala skrup / mur M4
+            translate([0, 0, wing_t - 1.0])
+                cylinder(d1=suction_stud_dia, d2=7.6, h=1.2);
         }
-        // Sisi Kiri & Kanan (+X / -X): 4 celah tiap sisi tepat sejajar kasa sensor
-        for (gy = [-9.0, -3.0, 3.0, 9.0]) {
-            translate([-1, mq_cy + gy - 1.5, floor_t + 4.0])
-                cube([wall_t + 3.0, 3.0, 12.0]);
-            translate([pod_w - wall_t - 2.0, mq_cy + gy - 1.5, floor_t + 4.0])
-                cube([wall_t + 3.0, 3.0, 12.0]);
+
+        // 5. Kisi Intake Gas LPG Samping Kiri (-X) & Kanan (+X) Anti-Cipratan Air Pel
+        // 5 celah vertikal simetris tiap sisi sejajar ruang sensor MQ-6 (Y = 23..47 mm, Z = 7.8..21.8 mm)
+        for (gy = [-11.6, -5.8, 0.0, 5.8, 11.6]) {
+            translate([-1, mq_pcb_cy + gy - 1.3, floor_t + 5.4])
+                cube([wall_t + 2.5, 2.6, 14.0]);
+            translate([pod_w - wall_t - 1.5, mq_pcb_cy + gy - 1.3, floor_t + 5.4])
+                cube([wall_t + 2.5, 2.6, 14.0]);
         }
-        
-        // 4. U-Slot Lubang Keluar Kabel Satelit di Dinding Belakang
-        translate([mq_cx, pod_d + 1, base_h - 4.0]) {
-            rotate([90, 0, 0])
-                cylinder(d=cable_dia, h=wall_t*3);
-            translate([-cable_dia/2, -(wall_t*3), 0])
-                cube([cable_dia, wall_t*3, 10.0]);
-        }
-        
-        // 5. Ceruk Pad Karet Anti-Selip / Double-Tape 3M di Bawah Alas (0.8mm)
-        translate([wall_t + 4.0, wall_t + 4.0, -0.2])
-            rounded_box(pod_w - 2*(wall_t + 4.0), pod_d - 2*(wall_t + 4.0), 1.0, 2.0);
     }
 }
 
 // ==============================================================================
-// 4. MODUL: TUTUP ATAS POD MQ-6 (LID - CHIMNEY VENT & LED VIEW)
+// 4. MODUL: TUTUP ATAS HOUSING SENSOR MQ-6 (LID - KISI CEROBONG SIMETRIS)
 // ==============================================================================
 module sigas_mq6_pod_lid() {
-    ceiling_z = lid_h - lid_top_t;
-    
+    ceiling_z = lid_h - lid_top_t; // 11.0 - 2.4 = 8.6 mm
+
     difference() {
         union() {
-            // Plat Tutup Luar Rata Sempurna (Cetak terbalik 100% tanpa support)
+            // A. Cangkang Tutup Atas Rata Sempurna (Cetak terbalik 100% tanpa support)
             rounded_box(pod_w, pod_d, lid_h, corner_r);
+
+            // B. Bibir Penuntun Dalam (Inner Lip) yang Dibebaskan di 4 Tiang Sudut
+            difference() {
+                translate([wall_t + 0.3, wall_t + 0.3, -1.6])
+                    rounded_box(pod_w - 2*(wall_t + 0.3), pod_d - 2*(wall_t + 0.3), 1.8, corner_r - 1.5);
+                translate([wall_t + 1.5, wall_t + 1.5, -2.5])
+                    rounded_box(pod_w - 2*(wall_t + 1.5), pod_d - 2*(wall_t + 1.5), 4.0, corner_r - 2.0);
+                // Bebaskan 4 tiang baut sudut M3 agar lid menutup rapat 100%!
+                for (p = [[px1, py1], [px2, py1], [px1, py2], [px2, py2]]) {
+                    translate([p[0], p[1], -2.5])
+                        cylinder(d=boss_od + 0.8, h=4.0);
+                }
+            }
         }
-        
+
         // Rongga Dalam Tutup
-        translate([wall_t + 1.2, wall_t + 1.2, -2])
-            rounded_box(pod_w - 2*(wall_t + 1.2), pod_d - 2*(wall_t + 1.2), ceiling_z + 2, corner_r - 1.5);
-            
+        translate([wall_t + 1.5, wall_t + 1.5, -2.5])
+            rounded_box(pod_w - 2*(wall_t + 1.5), pod_d - 2*(wall_t + 1.5), ceiling_z + 2.5, corner_r - 2.0);
+
         // 4 Lubang Baut Tembus Sudut M3 Countersunk
         for (p = [[px1, py1], [px2, py1], [px1, py2], [px2, py2]]) {
             translate([p[0], p[1], -4])
                 cylinder(d=screw_m3_clear, h=lid_h + 10);
-            translate([p[0], p[1], lid_h - 2.8])
-                cylinder(d=screw_m3_head, h=3.5);
+            translate([p[0], p[1], lid_h - 2.6])
+                cylinder(d=screw_m3_head, h=3.2);
         }
-        
-        // Lubang Ventilasi Efek Cerobong Radial (Tepat di Atas Kubah Kasa MQ-6)
-        translate([mq_cx, mq_cy, -2]) {
-            // Lubang pusat
-            cylinder(d=4.5, h=lid_h + 6);
-            // Cincin dalam (6 lubang)
+
+        // Kisi Cerobong Radial Simetris Tepat di Atas Kasa Stainless Ø 16.8 mm Sensor MQ-6 (mq_cx, mq_head_cy)
+        translate([mq_cx, mq_head_cy, -2]) {
+            // Lubang pusat Ø 4.8 mm
+            cylinder(d=4.8, h=lid_h + 6);
+            // Cincin dalam: 6 lubang Ø 3.2 mm pada radius 5.2 mm
             for (a = [0 : 60 : 300]) {
                 rotate([0, 0, a])
-                translate([6.0, 0, 0])
+                translate([5.2, 0, 0])
                     cylinder(d=3.2, h=lid_h + 6);
             }
-            // Cincin luar (12 celah melengkung / lubang)
+            // Cincin luar: 12 lubang Ø 2.6 mm pada radius 9.4 mm
             for (a = [15 : 30 : 345]) {
                 rotate([0, 0, a])
-                translate([11.0, 0, 0])
-                    cylinder(d=3.0, h=lid_h + 6);
+                translate([9.4, 0, 0])
+                    cylinder(d=2.6, h=lid_h + 6);
             }
         }
-        
-        // Lubang Intip Indikator LED Power & Status PCB MQ-6 (Peephole 3mm)
-        translate([mq_cx - 6.0, mq_cy + 14.0, -2])
-            cylinder(d=3.0, h=lid_h + 6);
-            
-        // Penjepit Kabel Atas di Dinding Belakang (Menahan kabel agar tidak copot)
-        translate([mq_cx, pod_d + 1, 2.0])
-            rotate([90, 0, 0])
-            cylinder(d=cable_dia, h=wall_t*3);
-            
-        // Embos Cekung Label "MQ-6 LPG"
-        translate([mq_cx, pod_d - 10.0, lid_h - 0.8])
+
+        // Embos Cekung Label "MQ-6 LPG" di Bagian Depan Tutup
+        translate([mq_cx, 14.5, lid_h - 0.8])
             linear_extrude(height = 1.0)
-            text("MQ-6 LPG", size=5.2, font="Arial:style=Bold", halign="center", valign="center");
+            text("MQ-6 LPG", size=3.8, font="Arial:style=Bold", halign="center", valign="center");
     }
 }
 
 // ==============================================================================
-// 5. VISUALISASI MODUL SENSOR MQ-6 REALISTIS (REFERENSI)
+// 5. VISUALISASI REALISTIS MODUL MQ-6 FC-22 (32x22x27mm), KABEL LANGSUNG & KOP KARET
 // ==============================================================================
-module mq6_module_reference() {
-    translate([mq_cx, mq_cy, mq_pcb_z]) {
-        // PCB Biru Modul MQ-6 (21 x 33 x 1.6 mm)
-        color([0.08, 0.28, 0.65])
-            translate([-mq_pcb_w/2, -mq_pcb_d/2, 0])
-            cube([mq_pcb_w, mq_pcb_d, mq_pcb_t]);
-            
-        // Kasa Logam Stainless Sensor Gas MQ-6
-        color([0.75, 0.78, 0.82])
-            translate([0, -4.0, mq_pcb_t])
-            cylinder(d=mq_can_dia, h=mq_can_h);
-        // Cincin Bakelit Hitam di Kaki Sensor
-        color([0.12, 0.12, 0.14])
-            translate([0, -4.0, mq_pcb_t])
-            cylinder(d=mq_can_dia + 2.0, h=3.5);
-            
-        // Trimpot Biru Pengatur Sensitivitas
-        color([0.15, 0.45, 0.85])
-            translate([2.0, 7.0, mq_pcb_t])
-            cube([7.5, 7.5, 4.5]);
-            
-        // Pin Header 4-Pin (VCC, GND, DO, AO) mengarah ke belakang
-        color([0.15, 0.15, 0.15])
-            translate([-5.0, mq_pcb_d/2 - 1, mq_pcb_t])
-            cube([10.0, 2.5, 2.5]);
-        color([0.85, 0.72, 0.25])
-            for (px = [-3.81, -1.27, 1.27, 3.81]) {
-                translate([px, mq_pcb_d/2 + 4.0, mq_pcb_t + 1.2])
-                    rotate([90, 0, 0])
-                    cylinder(d=0.8, h=8.0);
+module mq6_fc22_module_realistic() {
+    translate([mq_cx, mq_pcb_cy, mq_pcb_z]) {
+        // 1. Papan PCB Biru FC-22 (22.0 x 32.0 x 1.6 mm)
+        difference() {
+            color([0.06, 0.34, 0.68])
+                translate([-mq_pcb_w/2, -mq_pcb_d/2, 0])
+                cube([mq_pcb_w, mq_pcb_d, mq_pcb_t]);
+            for (sx = [-mq_hole_dx/2, mq_hole_dx/2]) {
+                for (sy = [-mq_hole_dy/2, mq_hole_dy/2]) {
+                    translate([sx, sy, -0.5])
+                        cylinder(d=3.0, h=mq_pcb_t + 1.0);
+                }
             }
+        }
+        // Cincin Pad Timah di Lubang Sudut PCB
+        color([0.82, 0.84, 0.88])
+        for (sx = [-mq_hole_dx/2, mq_hole_dx/2]) {
+            for (sy = [-mq_hole_dy/2, mq_hole_dy/2]) {
+                difference() {
+                    translate([sx, sy, -0.05]) cylinder(d=4.4, h=mq_pcb_t + 0.1);
+                    translate([sx, sy, -0.5]) cylinder(d=3.0, h=mq_pcb_t + 1.0);
+                }
+            }
+        }
+
+        // 2. SISI ATAS PCB (+Z): Elemen Sensor Gas MQ-6 (Ø 20.0 mm Base/Clamp + Ø 16.8 mm Mesh, Tinggi 16.5 mm)
+        translate([0, 4.5, mq_pcb_t]) {
+            color([0.12, 0.12, 0.14]) cylinder(d=mq_base_dia, h=4.2);
+            color([0.84, 0.86, 0.90]) {
+                translate([0, 0, 4.2]) cylinder(d=mq_base_dia, h=2.5);
+                translate([0, 0, 6.7]) cylinder(d1=mq_base_dia, d2=17.6, h=0.6);
+            }
+            color([0.74, 0.76, 0.80]) {
+                translate([0, 0, 7.3]) cylinder(d=mq_mesh_dia, h=8.2);
+                translate([0, 0, 15.5]) scale([1, 1, 0.18]) sphere(d=mq_mesh_dia);
+            }
+        }
+
+        // 3. SISI BAWAH PCB (-Z): Trimpot Biru 3362, IC LM393, 6 Kaki Pin, & 4-Pin Header (Total 27.0 mm)
+        color([0.82, 0.84, 0.88])
+        for (a = [0, 45, 135, 180, 225, 315]) {
+            rotate([0, 0, a])
+            translate([4.75, 4.5, -6.5]) cylinder(d=1.0, h=6.6);
+        }
+        translate([-2.5, -12.5, -5.2]) {
+            color([0.10, 0.44, 0.86]) cube([7.0, 7.0, 5.2]);
+            color([0.92, 0.92, 0.95]) translate([3.5, 3.5, -0.3]) cylinder(d=3.4, h=0.4);
+        }
+        color([0.14, 0.15, 0.18])
+            translate([-7.5, -4.5, -1.8]) cube([4.2, 5.2, 1.8]);
+        color([0.12, 0.12, 0.14])
+            translate([-5.08, -mq_pcb_d/2, -2.6]) cube([10.16, 2.54, 2.6]);
+        color([0.88, 0.76, 0.26])
+        for (px = [-3.81, -1.27, 1.27, 3.81]) {
+            translate([px, -mq_pcb_d/2 + 1.27, -2.8])
+                rotate([90, 0, 0]) cylinder(d=0.65, h=7.2);
+        }
     }
+}
+
+module pod_direct_cable_realistic() {
+    // Kabel Sensor Langsung Menembus 1 Lubang Dinding Depan (-Y = 0, Z = cable_port_z) Tanpa Soket Panel!
+    translate([cable_port_x, 0, cable_port_z]) {
+        rotate([-90, 0, 0]) {
+            // 1. Karet Grommet Pelindung Anti-Lecet di Bibir Lubang Ø 6.5 mm
+            color([0.14, 0.15, 0.17]) {
+                translate([0, 0, -1.5]) cylinder(d=8.8, h=1.8);
+                translate([0, 0, -3.5]) cylinder(d1=6.5, d2=8.0, h=2.2);
+                translate([0, 0, 0.0])  cylinder(d=6.4, h=wall_t + 1.5);
+            }
+            // 2. Kabel Bulat 3-Jalur Langsung Masuk Menuju Ruang Depan PCB & Menuju Main Box
+            color([0.10, 0.11, 0.13]) {
+                translate([0, 0, -24.0]) cylinder(d=5.2, h=30.0);
+            }
+        }
+    }
+}
+
+module suction_cup_40mm_pod_realistic() {
+    // 1x Karet Dome Suction Cup Transparan (Ø 40 mm di bawah Z=0) - Sama Persis Main Box!
+    color([0.85, 0.90, 0.95, 0.65]) {
+        translate([0, 0, -11.0]) cylinder(d1=suction_cup_dia, d2=14.0, h=9.0);
+        translate([0, 0, -2.0])  cylinder(d=14.0, h=2.0);
+    }
+    // Kerah Metal & Drat M4 Menembus Kuping Sayap (Bisa Dicopot & Diganti Baut + Mur / Skrup!)
+    color([0.75, 0.78, 0.82]) {
+        translate([0, 0, -2.5]) cylinder(d=12.0, h=2.5);
+        cylinder(d=4.0, h=wing_t + 6.5);
+    }
+    // Mur Knurling Atas (Ø 13 mm) di Atas Plat Sayap
+    color([0.82, 0.85, 0.88, 0.90])
+        translate([0, 0, wing_t + 0.2]) cylinder(d=suction_nut_dia, h=5.0);
 }
 
 // ==============================================================================
 // 6. KONTROL TAMPILAN RENDERING (NUMERIK)
 // ==============================================================================
-// MODE = 0 : Assembly Exploded View
+// MODE = 0 : Assembly Exploded View (Compact 40x55x36mm, Direct Cable, 1 Kop Karet)
 // MODE = 1 : Print Bodi Bawah (Base)
-// MODE = 2 : Print Tutup Atas (Lid - Otomatis terbalik rata di bed)
+// MODE = 2 : Print Tutup Atas (Lid - Terbalik rata di bed)
 // MODE = 3 : Print Keduanya di Bed Printer
+// MODE = 4 : Assembly Terpasang Penuh (Closed Assembled View)
 
 MODE = 0;
 
 if (MODE == 0) {
     color([0.22, 0.28, 0.38]) sigas_mq6_pod_base();
-    translate([0, 0, base_h + 22])
+    translate([mq_cx, pod_d + wing_stud_offset, 0])
+        suction_cup_40mm_pod_realistic();
+    pod_direct_cable_realistic();
+    mq6_fc22_module_realistic();
+    translate([0, 0, base_h + 24])
         color([0.28, 0.36, 0.48, 0.92]) sigas_mq6_pod_lid();
-    mq6_module_reference();
 }
 else if (MODE == 1) {
     sigas_mq6_pod_base();
@@ -277,7 +392,16 @@ else if (MODE == 2) {
 }
 else if (MODE == 3) {
     sigas_mq6_pod_base();
-    translate([pod_w + 16, pod_d, lid_h])
+    translate([pod_w + 14, pod_d, lid_h])
         rotate([180, 0, 0])
         sigas_mq6_pod_lid();
+}
+else if (MODE == 4) {
+    color([0.22, 0.28, 0.38]) sigas_mq6_pod_base();
+    translate([mq_cx, pod_d + wing_stud_offset, 0])
+        suction_cup_40mm_pod_realistic();
+    pod_direct_cable_realistic();
+    mq6_fc22_module_realistic();
+    translate([0, 0, base_h])
+        color([0.28, 0.36, 0.48, 0.95]) sigas_mq6_pod_lid();
 }

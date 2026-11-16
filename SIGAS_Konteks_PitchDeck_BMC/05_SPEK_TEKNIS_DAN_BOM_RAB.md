@@ -29,16 +29,16 @@ Tabel berikut adalah rincian biaya komponen nyata (*real purchasing cost*) untuk
 | 15 | **Konektor Aviation Plug 3-Pin 12 mm (GX12-3 Male–Female Set)** (*Plug-and-Play* kabel sensor MQ-6) | 1 set | Rp 8.000 | Rp 8.000 | Rp 6.500 | Dinding depan Zona Kanan (`"SENSOR"`) |
 | 16 | **PCB Bolong Single-Side Pertinak 9,2 × 7,0 cm** ($\frac{1}{2}$ potong papan `18,4 × 7,0 cm`, pitch `68 × 58 mm`) | $\frac{1}{2}$ papan | Rp 4.000 | Rp 4.000 | Rp 3.500 | Di atas 4 spacer M3 `15.0 mm` Zona Kanan |
 | **C. Casing 3D Print PETG, Suction Cup & Fastener** | | | | | | |
-| 17 | **Filamen 3D Printing PETG Solid** (Base, Tutup, Braket Universal, Pod Satelit MQ-6, 2 Back Clamp) | 360 g | Rp 100.000 / kg | Rp 36.000 | Rp 29.000 | Tahan suhu dapur ($\approx 80^\circ\text{C}$ HDT) |
-| 18 | **Suction Cup Kop Karet Ø 40 mm + Baut M4 & Mur Knurling Ø 13 mm** (4× Braket Universal + 2× Pod MQ-6) | 6 pcs | Rp 2.500 | Rp 15.000 | Rp 12.000 | Tempel keramik/marmer tanpa bor meja |
-| 19 | **Paket Baut, Mur & Sekrup Presisi** (`4× M3×25/30mm` tutup, `4× M3×10/12mm` spacer PCB 15mm, `2× M4/M5 countersunk` solenoid, `2× M2.5×8mm` buzzer, `4× sekrup/fischer dinding`) | 1 set | Rp 7.000 | Rp 7.000 | Rp 5.500 | Kit rakit penuh tanpa lem |
-| 20 | **Kabel 3-Jalur GX12-3 (1.5 m), Kabel Hookup, Pin Header & Timah Solder** | 1 set | Rp 8.000 | Rp 8.000 | Rp 6.500 | Harness internal + tali sensor satelit |
+| 17 | **Filamen 3D Printing PETG Solid** (Base, Tutup, Braket Universal, Pod Satelit MQ-6 Kompak, 2 Back Clamp) | 350 g | Rp 100.000 / kg | Rp 35.000 | Rp 28.000 | Tahan suhu dapur ($\approx 80^\circ\text{C}$ HDT) |
+| 18 | **Suction Cup Kop Karet Ø 40 mm + Baut M4 & Mur Knurling Ø 13 mm** (4× Braket Universal + 1× Pod MQ-6, lepas-pasang/ganti skrup) | 5 pcs | Rp 2.500 | Rp 12.500 | Rp 10.000 | Tempel keramik/kaca atau copot $\rightarrow$ skrup/mur M4 |
+| 19 | **Paket Baut, Mur & Sekrup Presisi** (`4× M3×25/30mm` tutup, `4× M3×10/12mm` spacer PCB 15mm, `2× M4/M5 countersunk` solenoid, `2× M2.5×8mm` buzzer, `5× sekrup/fischer/mur M4 dinding`) | 1 set | Rp 7.000 | Rp 7.000 | Rp 5.500 | Kit rakit penuh tanpa lem |
+| 20 | **Kabel 3-Jalur GX12-3 (1.5 m), Kabel Hookup, Pin Header & Timah Solder** | 1 set | Rp 8.000 | Rp 8.000 | Rp 6.500 | Harness internal + kabel langsung masuk Pod MQ-6 (`Ø 6.5 mm`) |
 | **D. Adaptor & Kemasan Produk** | | | | | | |
 | 21 | **Adaptor Daya Switching 12V 2A Standar SNI** (Jack DC 2.1 × 5.5 mm) | 1 pcs | Rp 20.000 | Rp 20.000 | Rp 16.000 | Catu daya utama boks SIGAS |
 | 22 | **Kardus Kemasan Sablon + Buku Panduan Bergambar + Stiker QR Onboarding** | 1 set | Rp 10.000 | Rp 10.000 | Rp 8.000 | Siap distribusi & aktivasi aplikasi |
-| **TOTAL HARGA POKOK PRODUKSI (HPP / COGS) PER UNIT** | | | | **`Rp 371.500`** | **`Rp 301.500`** | Ritel 1 unit vs Produksi Grosir ($\ge$ 50 unit) |
+| **TOTAL HARGA POKOK PRODUKSI (HPP / COGS) PER UNIT** | | | | **`Rp 368.000`** | **`Rp 298.500`** | Ritel 1 unit vs Produksi Grosir ($\ge$ 50 unit) |
 | **HARGA JUAL RITEL RESMI (RRP)** | | | | **`Rp 499.000`** | **`Rp 499.000`** | Paket lengkap *plug-and-play* |
-| **MARGIN KOTOR PENJUALAN PER UNIT** | | | | **`Rp 127.500` (25,6%)** | **`Rp 197.500` (39,6%)** | **Margin sehat 39,6% pada skala produksi** |
+| **MARGIN KOTOR PENJUALAN PER UNIT** | | | | **`Rp 131.000` (26,3%)** | **`Rp 200.500` (40,2%)** | **Margin sehat 40,2% pada skala produksi** |
 
 ---
 

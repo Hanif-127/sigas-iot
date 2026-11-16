@@ -84,7 +84,7 @@
 ---
 
 ### Slide 07: Pod Sensor Satelit MQ-6 (Floor-Level Gas Sensing)
-* **Elemen Visual:** Render 3D Pod Satelit MQ-6 gantung lantai & suction cup: `06_SIGAS_Satellite_MQ6_Pod_DualMount.png`
+* **Elemen Visual:** Render 3D PBR Pod Satelit MQ-6 kompak (`40×55×36 mm`) kabel langsung & 1 kop karet serbaguna (*copy-paste* aset transparan `25_SIGAS_MQ6_Pod_Assembled_Transparent.png`, `26_SIGAS_MQ6_Pod_Exploded_Realistic_Transparent.png`, `27_SIGAS_MQ6_Pod_SuctionWing_Rear_Transparent.png`, `28_SIGAS_MQ6_Pod_ScrewNut_Option_Transparent.png`).
 * **Headline:** **Prinsip Fisika Fluida: Sensor Menggantung di Dekat Lantai**
 * **Argumen Ilmiah:**
   * Gas LPG terdiri dari Propana ($\text{C}_3\text{H}_8$) dan Butana ($\text{C}_4\text{H}_{10}$) dengan massa jenis $\approx 1.5 - 2.0\times$ lebih berat daripada udara.
@@ -121,18 +121,18 @@
 ---
 
 ### Slide 10: Rincian Finansial & Unit Economics (Financial Highlights)
-* **Elemen Visual:** Grafik batang HPP Grosir (`Rp 301.500`) vs Harga Jual (`Rp 499.000`) dan proyeksi BEP (*Break-Even Point*).
+* **Elemen Visual:** Grafik batang HPP Grosir (`Rp 298.500`) vs Harga Jual (`Rp 499.000`) dan proyeksi BEP (*Break-Even Point*).
 * **Headline:** **Unit Economics Sehat dengan Margin Kotor ~40% pada Skala Produksi**
 * **Struktur Biaya per Unit (Skala Grosir $\ge 50$ Unit):**
   * Solenoid Valve Kuningan 1/4'' 2W-025-08, 2 Nepel Hex & 2 Klem: **Rp 80.000** *(Ritel: Rp 95.000)*
   * Elektronik, Sensor & Antarmuka (ESP32, MQ-6, DHT22, OLED, RTC, Relay, Buzzer SFM-27, KY-040, Tombol 12mm, Buck, DC Jack M8×1, GX12-3, PCB Pertinak `9,2×7,0 cm`): **Rp 144.500** *(Ritel: Rp 180.500)*
-  * Casing 3D Print PETG (`360g`), 6× Suction Cup Ø 40 mm M4, Baut M3/M4/M5 & Kabel Harness: **Rp 53.000** *(Ritel: Rp 66.000)*
+  * Casing 3D Print PETG (`350g`), 5× Suction Cup Ø 40 mm M4, Baut M3/M4/M5 & Kabel Harness: **Rp 50.000** *(Ritel: Rp 62.500)*
   * Adaptor Daya 12V 2A + Kardus Kemasan, Panduan & Stiker QR: **Rp 24.000** *(Ritel: Rp 30.000)*
-  * **Total HPP Grosir ($\ge 50$ unit): `Rp 301.500,-`** *(HPP Prototipe Eceran 1 unit: `Rp 371.500,-`)*
-  * **Harga Jual Ritel: `Rp 499.000,-`** $\rightarrow$ **Margin Kotor: `Rp 197.500,-` (`39,6%`)**
-  * **Titik Impas (BEP):** **7 Unit/bulan** (operasional) & **127 Unit** (pengembalian modal awal Rp 25 juta).
+  * **Total HPP Grosir ($\ge 50$ unit): `Rp 298.500,-`** *(HPP Prototipe Eceran 1 unit: `Rp 368.000,-`)*
+  * **Harga Jual Ritel: `Rp 499.000,-`** $\rightarrow$ **Margin Kotor: `Rp 200.500,-` (`40,2%`)**
+  * **Titik Impas (BEP):** **6 Unit/bulan** (operasional) & **125 Unit** (pengembalian modal awal Rp 25 juta).
 * **Script Presenter:**  
-  > *"Walaupun V3.0 kini sudah dilengkapi fitur penuh mulai dari sensor gas GX12-3 lepas-pasang, sensor suhu DHT22, rotary cooking timer KY-040, hingga 6 kop suction cup tanpa bor, struktur HPP grosir kami tetap sangat kompetitif di Rp 301.500 per unit. Dengan harga jual Rp 499.000, SIGAS mempertahankan margin kotor hampir 40%, sehingga biaya operasional bulanan langsung impas hanya dengan 7 unit per bulan dan BEP investasi awal di 127 unit."*
+  > *"Walaupun V3.0 kini sudah dilengkapi fitur penuh mulai dari sensor gas GX12-3 lepas-pasang ke Pod kompak 40×55 mm, sensor suhu DHT22, rotary cooking timer KY-040, hingga 5 kop suction cup tanpa bor, struktur HPP grosir kami tetap sangat kompetitif di Rp 298.500 per unit. Dengan harga jual Rp 499.000, SIGAS mempertahankan margin kotor 40,2%, sehingga biaya operasional bulanan langsung impas hanya dengan 6 unit per bulan dan BEP investasi awal di 125 unit."*
 
 ---
 
