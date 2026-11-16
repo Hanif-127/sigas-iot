@@ -100,8 +100,9 @@ flowchart LR
 * **Jendela Tembus Penuh:** Bukaan kaca OLED berukuran presisi **`27,00 mm x 15,55 mm`** menembus rata (*flush*) tanpa saku menjorok yang menimbun debu minyak.
 * **Tumpuan Monolitik & Klem Belakang ([SIGAS_OLED_Back_Clamp.stl](./Model_STL_3D_Siap_Cetak/SIGAS_OLED_Back_Clamp.stl)):** Mengunci PCB OLED dari belakang memakai kancing *snap-fit* samping dan jendela kabel `15,0 x 10,0 mm` untuk konektor DuPont 4-pin tanpa perekat/lem.
 
-#### 5. Dudukan Ngetrep Rotary Encoder KY-040 ("TIMER MASAK") di Atas + Relokasi Tombol Override `12.30 mm` ke Samping Kanan + Casing Buzzer SFM-27
+#### 5. Dudukan Ngetrep Rotary Encoder KY-040 ("TIMER MASAK") + Jendela Sensor Suhu DHT22 di Atas + Relokasi Tombol Override `12.30 mm` ke Samping Kanan + Casing Buzzer SFM-27
 * **Rotary Encoder Switch KY-040 di Atas Tutup (`(X=106,0, Y=64,5)`):** Lubang poros drat `M7` berdiameter **`7,30 mm`** dilengkapi 12 garis skala *dial* melingkar, label *debossed* **`"TIMER MASAK"`**, serta **dudukan ngetrep anti-putar ganda** di plafon dalam (`kerah persegi 13,6 mm` pengunci bodi metal + `penjepit sudut PCB 19,4 mm`) sehingga modul KY-040 mustahil ikut berputar saat kenop diputar.
+* **Jendela & Dudukan Terintegrasi Sensor Suhu/Kelembaban DHT22 di Atas Tutup (`(X=71,5, Y=39,0)`):** Dipasang menghadap ke luar pada permukaan tutup atas di sebelah kiri layar OLED agar sensor AM2302 (`15,30 × 25,20 × 7,80 mm`) membaca suhu/kelembaban aktual udara dapur tanpa bias panas internal (*self-heating*) regulator/ESP32. Dilengkapi jendela tembus **`14,30 × 19,00 mm`** dengan bezel luar `1,80 mm`, kantong presisi **`15,70 × 20,40 mm`**, *shelf* penahan kuping baut + lubang pilot sekrup **`M2,5/M3`**, `4` tonjolan *snap-fit* `45°` bebas *support*, celah `-Y` selebar `11,2 mm` untuk 4 pin ke `GPIO 27`, serta label *debossed* **`"DHT22"`**.
 * **Relokasi Tombol Sakelar Logam `12,30 mm` (`"OVERRIDE"`) ke Dinding Samping Kanan (`X=165,0, Y=44,0, Z=29,5`):** Diposisikan `18,0 mm` di atas bibir Braket Universal dan `19,0 mm` di atas permukaan PCB dengan puncak *teardrop* $45^\circ$ (cetak 100% bebas *support*), memisahkan interaksi harian (Timer di atas) dari tombol intervensi darurat (Override di samping).
 * **Dudukan Terintegrasi Buzzer SFM-27 (`Ø 22,7 mm`):** Selongsong ngetrep `ID 23,2 mm` $\times$ tinggi `6,5 mm`, 2 tiang baut kuping pitch `29,8 mm`, celah kabel `7,0 mm`, kisi akustik 7 lubang (`6,0 mm` pusat + `6 × 2,8 mm`), serta klem belakang terpisah ([SIGAS_Buzzer_Back_Clamp.stl](./Model_STL_3D_Siap_Cetak/SIGAS_Buzzer_Back_Clamp.stl)).
 
@@ -125,6 +126,7 @@ flowchart LR
 | **Lubang Baut & Drain Solenoid** | **`5.0 × 6.0 mm` & `Ø 6.5 mm`** | *Countersink* rata `Z=0` (`Ø 8.8 mm`) untuk house mur `Ø 7.85 mm` sejajar |
 | **Radius Sudut Membulat Luar** | **`R 5.0 mm`** | 4 Tiang baut M3 konsentris sudut bertingkat + pin interlocking |
 | **Jendela Layar OLED 0.96"** | **`27.00 x 15.55 mm`** | Through-cut lurus tembus rata tanpa selaput sisa |
+| **Jendela & Dudukan DHT22 (Atas)** | **`14.30 x 19.00 mm`** | Posisi `(X=71,5, Y=39,0)`, kantong `15,70 × 20,40 mm` bezel `1,80 mm`, *shelf* pilot M2.5/M3 + snap `45°` + celah pin `-Y` + teks `"DHT22"` |
 | **Dudukan Rotary Timer KY-040 (Atas)** | **`Lubang M7 Ø 7.30 mm`** | Kerah anti-putar `13.6 x 13.6 mm` + penjepit PCB `19.4 mm` + 12 skala dial |
 | **Lubang Sakelar Override (Samping +X)** | **`Dia 12.30 mm (Z=29.5 mm)`** | Puncak teardrop $45^\circ$ anti-support + chamfer luar + teks `"OVERRIDE"` |
 | **Lubang Soket Aviation Sensor (Depan -Y)** | **`GX12-3 M12 D-Flat (12.35 × 11.45 mm)`** | Posisi `X=80, Z=27.5`, konektor logam 3-pin ulir *Plug-and-Play* kabel sensor gas + teks `"SENSOR"` |

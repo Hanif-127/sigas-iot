@@ -18,7 +18,7 @@ Tabel berikut adalah rincian biaya komponen nyata (*real purchasing cost*) untuk
 | 4 | **ESP32 DevKit V1 30-Pin** (WiFi + BLE, Dual-Core 240 MHz, 4 MB Flash) | 1 pcs | Rp 45.000 | Rp 45.000 | Rp 38.000 | Terpasang di PCB Pertinak Zona Kanan |
 | 5 | **Modul Relay 2-Channel 5V Optocoupler** (Pemicu Solenoid 12V & Sirine SFM-27 terisolasi) | 1 pcs | Rp 12.000 | Rp 12.000 | Rp 9.500 | Zona Kanan PCB Pertinak |
 | 6 | **Modul Sensor Gas MQ-6 LPG/Propane** (Analog Output ADC1 terkalibrasi) | 1 pcs | Rp 18.000 | Rp 18.000 | Rp 14.000 | Dalam **Pod Satelit MQ-6** (kabel 1.5 m) |
-| 7 | **Sensor Suhu & Kelembaban DHT22 (AM2302)** (1-Wire digital akurasi $\pm 0.5^\circ\text{C}$) | 1 pcs | Rp 22.000 | Rp 22.000 | Rp 17.000 | Sensor suhu ambien/overheat dapur (`GPIO 27`) |
+| 7 | **Sensor Suhu & Kelembaban DHT22 (AM2302)** (1-Wire digital akurasi $\pm 0.5^\circ\text{C}$) | 1 pcs | Rp 22.000 | Rp 22.000 | Rp 17.000 | Jendela & cradle tutup atas (`X=71,5 Y=39,0` $\rightarrow$ `GPIO 27`) |
 | 8 | **Modul Layar OLED 0.96'' I2C SSD1306** (128×64 pixel, 4-pin) | 1 pcs | Rp 20.000 | Rp 20.000 | Rp 16.000 | Jendela tutup atas + `SIGAS_OLED_Back_Clamp` |
 | 9 | **Modul RTC DS3231 I2C + Baterai CR2032** (Pewaktu jadwal tutup toko presisi TCXO) | 1 pcs | Rp 15.000 | Rp 15.000 | Rp 12.000 | Zona Kanan PCB Pertinak (`GPIO 21/22`) |
 | 10 | **Active Piezo Siren SFM-27 Ø 22.7 mm 12V** ($>95\text{ dB}$, continuous beep) | 1 pcs | Rp 10.000 | Rp 10.000 | Rp 8.000 | Plafon tutup atas + `SIGAS_Buzzer_Back_Clamp` |

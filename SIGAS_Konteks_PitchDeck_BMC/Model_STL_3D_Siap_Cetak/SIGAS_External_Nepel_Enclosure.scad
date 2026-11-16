@@ -9,9 +9,9 @@
 // 2. Zona Kunci Pas Terbuka Lebar (Wrench Bay 38.0 mm: X = 9.2 .. 47.2 mm):
 //    - Kunci pas 16 mm leluasa menjepit seluruh bidang hex & berputar bebas tanpa mentok
 //    - Tutup Atas dilengkapi Visor Pelindung Atas ber-arch rapi di atas hex (Z >= 25.5 mm)
-// 3. Antarmuka Industrial Lengkap: OLED 0.96", Rotary Timer KY-040 (Atas), Tombol Override (Samping),
-//    Soket Barel 12V DC M8x1 & Soket Aviation Plug 3-Pin 12mm GX12-3 PnP Sensor Gas (Depan), Buzzer SFM-27,
-//    & 1 Braket Tunggal Quick-Release Suction Cup / Dinding!
+// 3. Antarmuka Industrial Lengkap: OLED 0.96", Jendela DHT22, Rotary Timer KY-040 (Atas),
+//    Tombol Override (Samping), Soket Barel 12V DC M8x1 & Aviation Plug 3-Pin GX12-3 (Depan),
+//    Buzzer SFM-27, & 1 Braket Tunggal Quick-Release Suction Cup / Dinding!
 // ==============================================================================
 
 $fn = 60; // Resolusi silinder halus
@@ -130,7 +130,7 @@ gx12_flat      = 11.45;  // Bidang rata D-flat anti-putar GX12-3 (11.0 mm + 0.45
 gx12_flange_dia= 15.2;   // Diameter cincin bahu luar GX12-3 (15.0 mm)
 
 // ==============================================================================
-// 4. PARAMETER ANTARMUKA TUTUP ATAS (OLED, ROTARY TIMER KY-040, BUZZER) & TOMBOL SAMPING
+// 4. PARAMETER ANTARMUKA TUTUP ATAS (OLED, JENDELA DHT22, KY-040, BUZZER) & TOMBOL
 // ==============================================================================
 oled_cx        = partition_x + partition_t + elec_bay_w/2; // Tengah ruang elektronik (X = 108.0 mm)
 oled_cy        = 35.0;   // Y tengah OLED
@@ -139,6 +139,18 @@ oled_win_h     = 15.55;  // Tinggi bukaan kaca OLED (15.55 mm spesifik jangka so
 oled_pocket_w  = 28.2;   // Lebar rongga tumpuan penahan PCB OLED
 oled_pocket_h  = 28.0;   // Panjang rongga tumpuan penahan PCB OLED
 oled_pocket_dp = 3.2;    // Kedalaman kantong dudukan OLED (PCB 1.6mm + kaca 1.4mm)
+
+// Parameter Jendela & Dudukan Sensor Suhu/Kelembaban DHT22 (Datasheet AM2302: 15.30 x 25.20 x 7.80 mm)
+dht_cx         = 71.5;   // Tengah X di kiri OLED (antara sekat X=54 & cradle OLED X=92.1!)
+dht_cy         = 39.0;   // Tengah Y bagian kisi sensor (sejajar rapi dengan OLED & Buzzer)
+dht_win_w      = 14.30;  // Lebar jendela tembus atas (memamerkan penuh kisi ventilasi, bibir tahan 0.7mm/sisi)
+dht_win_h      = 19.00;  // Tinggi jendela tembus atas (bibir tahan 0.7mm/sisi agar aman tak tembus keluar)
+dht_pocket_w   = 15.70;  // Lebar rongga bodi DHT22 (15.30 + 0.40 mm clearance cetak)
+dht_pocket_h   = 20.40;  // Tinggi rongga kisi bodi DHT22 (20.00 + 0.40 mm clearance)
+dht_tab_l      = 5.60;   // Panjang ruang kuping baut atas +Y (5.20 + 0.40 mm clearance)
+dht_depth      = 7.80;   // Ketebalan bodi DHT22 (7.80 mm spesifik datasheet)
+dht_recess_up  = 1.20;   // Masuk ke plafon 3.0mm -> menyisakan bezel atas kokoh 1.80 mm (total Z = 16.7 mm)
+dht_front_step = 5.80;   // Jarak muka kisi depan ke bahu depan kuping baut (datasheet: ~5.8 mm)
 
 // Parameter Modul Rotary Encoder Switch KY-040 di Tutup Atas (Interactive Cooking Timer)
 ky_cx          = 106.0;  // Titik pusat poros putar KY-040 di bawah layar OLED
@@ -680,6 +692,41 @@ module sigas_lid_y_nepel() {
                 translate([9.7, -ky_pcb_w/2 - 1.8, ceiling_z - 7.6])
                     cube([1.8, ky_pcb_w + 3.6, 7.7]);
             }
+
+            // G. Dudukan & Pengunci Sensor Suhu DHT22 (Integrated Under-Lid DHT22 Cradle)
+            // Menahan bodi DHT22 (15.30 x 25.20 x 7.80 mm) dari bawah tanpa lem:
+            // Bahu shelf +Y menahan kuping baut di Z = (lid_h - 1.8) - 5.8 = 10.9 mm (ada lubang pilot M2.5/M3!),
+            // dinding samping menjepit bodi hingga Z = 7.8 mm (+ snap-nib 45° bebas support), & sisi -Y terbuka untuk 4 pin!
+            translate([dht_cx, dht_cy, 0]) {
+                dht_wall_t = 1.8;
+                dht_cradle_bot = (lid_h - 1.80) - dht_depth - 1.10; // Z = 16.7 - 7.8 - 1.1 = 7.80 mm
+                dht_tab_seat_z = (lid_h - 1.80) - dht_front_step;    // Z = 16.7 - 5.8 = 10.90 mm
+                difference() {
+                    union() {
+                        // Kerangka kotak luar cradle (dari Z=dht_cradle_bot hingga plafon dalam ceiling_z + 0.2)
+                        translate([-(dht_pocket_w/2 + dht_wall_t), -(dht_pocket_h/2 + dht_wall_t), dht_cradle_bot])
+                            rounded_box(dht_pocket_w + 2*dht_wall_t, dht_pocket_h + dht_tab_l + 2*dht_wall_t, (ceiling_z + 0.2) - dht_cradle_bot, 1.5);
+                    }
+                    // 1. Potong rongga dalam bodi kisi + kuping atas (15.70 x 26.00 mm)
+                    translate([-dht_pocket_w/2, -dht_pocket_h/2, dht_cradle_bot - 1.0])
+                        cube([dht_pocket_w, dht_pocket_h + dht_tab_l, (ceiling_z + 2.0) - dht_cradle_bot]);
+                    // 2. Buka celah -Y untuk jalan 4 kaki pin (11.2 mm lebar di tengah, sisakan pipi penahan tepi!)
+                    translate([-5.6, -(dht_pocket_h/2 + dht_wall_t + 1.0), dht_cradle_bot - 1.0])
+                        cube([11.2, dht_wall_t + 3.0, (ceiling_z + 1.5) - dht_cradle_bot]);
+                }
+                // 3. Shelf penyangga kuping baut (+Y = +10.2 .. +15.8 mm) turun dari plafon ke Z = 10.90 mm
+                translate([-dht_pocket_w/2 - 0.1, dht_pocket_h/2, dht_tab_seat_z])
+                    cube([dht_pocket_w + 0.2, dht_tab_l + 0.1, (ceiling_z + 0.2) - dht_tab_seat_z]);
+                // 4. Dua tonjolan snap-fit 45° di dinding kiri-kanan untuk menahan belakang bodi (Z = 7.9 .. 8.8 mm)
+                for (side = [-1, 1]) {
+                    for (py = [-5.0, 5.0]) {
+                        translate([side * dht_pocket_w/2, py, 8.35])
+                            rotate([90, 0, 0])
+                            linear_extrude(height = 5.0, center = true)
+                            polygon([[0, -0.45], [-side * 0.40, 0], [0, 0.45]]);
+                    }
+                }
+            }
         }
         
         // --- PROSES PEMOTONGAN LUBANG PADA TUTUP ---
@@ -759,6 +806,25 @@ module sigas_lid_y_nepel() {
         translate([ky_cx, ky_cy + 14.2, lid_h - 0.6])
             linear_extrude(height = 1.0)
             text("TIMER MASAK", size=2.5, font="Arial:style=Bold", halign="center", valign="center");
+
+        // 10. Jendela Tembus & Kantong Dudukan Sensor Suhu DHT22 (Di Kiri OLED: X = 71.5, Y = 39.0)
+        translate([dht_cx, dht_cy, 0]) {
+            // a. Jendela tembus atas memamerkan penuh kisi ventilasi DHT22 (14.30 x 19.00 mm)
+            translate([0, 0, lid_h/2])
+                cube([dht_win_w, dht_win_h, lid_h * 3], center=true);
+            // b. Kantong ceruk 1.20 mm masuk ke plafon atas (Z = 15.50 .. 16.70 mm, bezel luar kokoh 1.80 mm)
+            translate([0, 0, ceiling_z + dht_recess_up/2 - 0.1])
+                cube([dht_pocket_w, dht_pocket_h, dht_recess_up + 0.3], center=true);
+            // c. Lubang baut pilot M2.5/M3 pada shelf kuping DHT22 (2.27 mm di atas bahu kisi -> total 12.47 mm dari pusat)
+            // Kedalaman berhenti di Z = 17.0 mm (aman menyisakan kulit atas 1.50 mm tanpa tembus luar!)
+            translate([0, dht_pocket_h/2 + 2.27, (lid_h - 1.80) - dht_front_step - 0.5])
+                cylinder(d=2.2, h=(lid_h - 1.50) - ((lid_h - 1.80) - dht_front_step - 0.5));
+        }
+
+        // 11. Label Teks "DHT22" Debossed 0.6mm di Bawah Jendela DHT22
+        translate([dht_cx, dht_cy - dht_win_h/2 - 4.0, lid_h - 0.6])
+            linear_extrude(height = 1.0)
+            text("DHT22", size=2.4, font="Arial:style=Bold", halign="center", valign="center");
     }
 }
 
@@ -1209,6 +1275,44 @@ module gx12_3pin_aviation_socket_realistic() {
     }
 }
 
+// Modul Visual Realistis Sensor Suhu & Kelembaban DHT22 / AM2302 (15.30 x 25.20 x 7.80 mm)
+// Titik Z = 0 berada pada permukaan kisi ventilasi depan; muka depan ke belakang di -Z.
+module dht22_sensor_realistic() {
+    // 1. Bodi Utama Ber-Kisi Putih (15.30 x 20.00 x 5.80 mm depan + 2.00 mm plat belakang = 7.80 mm)
+    color([0.96, 0.96, 0.97]) {
+        translate([-15.30/2, -20.0/2, -5.80])
+            cube([15.30, 20.00, 5.80]);
+        // Plat belakang penuh termasuk kuping baut (+Y = +10.0 .. +15.2 mm)
+        difference() {
+            hull() {
+                translate([-15.30/2, -20.0/2, -7.80])
+                    cube([15.30, 22.00, 2.00]);
+                translate([-5.50, 10.0 + 3.80, -7.80])
+                    cube([11.00, 1.40, 2.00]);
+            }
+            // Lubang sekrup M3 pada kuping atas (2.93 mm dari puncak = +10.0 + 2.27 = +12.27 mm)
+            translate([0, 12.27, -8.2])
+                cylinder(d=3.10, h=3.0);
+        }
+    }
+    // 2. Simulasi Kisi Ventilasi Gelap 4 x 5 Kotak pada Muka Atas (+Z = 0)
+    color([0.16, 0.18, 0.22]) {
+        for (gx = [-4.65 : 3.10 : 4.65]) {
+            for (gy = [-6.20 : 3.10 : 6.20]) {
+                translate([gx - 0.95, gy - 0.95, -0.35])
+                    cube([1.90, 1.90, 0.40]);
+            }
+        }
+    }
+    // 3. 4 Pin Kaki Logam Menghadap -Y (Pitch 2.54 mm, Bentang 7.62 mm, Panjang 7.50 mm)
+    color([0.82, 0.84, 0.88]) {
+        for (px = [-3.81, -1.27, 1.27, 3.81]) {
+            translate([px, -10.0 - 7.50, -6.20])
+                cube([0.60, 7.50, 0.30]);
+        }
+    }
+}
+
 // ==============================================================================
 // 12. KONTROL TAMPILAN RENDERING (NUMERIK)
 // ==============================================================================
@@ -1245,11 +1349,13 @@ if (MODE == 0) {
     translate([gx12_x, 0, gx12_z])
         gx12_3pin_aviation_socket_realistic();
     
-    // 3. Tutup Atas (Terangkat +52mm Exploded View) + Modul Rotary Timer KY-040
+    // 3. Tutup Atas (Terangkat +52mm Exploded View) + Modul Rotary Timer KY-040 + Sensor DHT22
     translate([0, 0, base_h + 52])
         color([0.28, 0.36, 0.48, 0.88]) sigas_lid_y_nepel();
     translate([ky_cx, ky_cy, base_h + 52 + lid_h - lid_top_t])
         ky040_rotary_encoder_realistic();
+    translate([dht_cx, dht_cy, base_h + 52 + lid_h - 1.80 - 14.0])
+        dht22_sensor_realistic();
         
     // 4. Modul Layar OLED 0.96" + Tutup Belakang OLED
     translate([oled_cx - oled_pocket_w/2 + 0.2, oled_cy - oled_pocket_h/2 + 0.2, base_h + 52 + lid_h - lid_top_t - 2.8]) {
@@ -1338,6 +1444,8 @@ else if (MODE == 7) {
         color([0.28, 0.36, 0.48, 0.94]) sigas_lid_y_nepel();
     translate([ky_cx, ky_cy, base_h + lid_h - lid_top_t])
         ky040_rotary_encoder_realistic();
+    translate([dht_cx, dht_cy, base_h + lid_h - 1.80])
+        dht22_sensor_realistic();
     translate([sol_cx, sol_cy, floor_t])
         solenoid_2w025_assembly_y();
     translate([pcb_x0, pcb_y0, floor_t + pcb_post_h])
