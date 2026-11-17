@@ -8,7 +8,9 @@ import '../models/user_profile.dart';
 /// Service Autentikasi Pengguna & Profil Usaha SIGAS
 class AuthService extends ChangeNotifier {
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final GoogleSignIn _googleSignIn = GoogleSignIn();
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    serverClientId: '658686453379-o9b05jok7pp355nf08obln57qmdv3h2l.apps.googleusercontent.com',
+  );
   FirebaseDatabase? _db;
 
   User? _currentUser;
@@ -226,6 +228,10 @@ class AuthService extends ChangeNotifier {
     } on FirebaseAuthException catch (e) {
       return _mapAuthError(e.code);
     } catch (e) {
+      final errStr = e.toString();
+      if (errStr.contains('10') || errStr.contains('sign_in_failed')) {
+        return 'Sertifikat SHA-1 belum terdaftar di Firebase Console (Error 10).\nSilakan daftarkan SHA-1 atau gunakan Masuk dengan Email / Mode Tamu.';
+      }
       return 'Gagal login Google: $e';
     } finally {
       _setLoading(false);
