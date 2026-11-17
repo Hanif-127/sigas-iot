@@ -28,8 +28,9 @@ class _ScheduleTabState extends State<ScheduleTab> {
   int? _syncedDaysMask;
 
   static const List<Map<String, dynamic>> _timerPresets = [
-    {'label': '15 Detik (Uji Cepat)', 'sec': 15},
+    {'label': '3 Menit (Seduh)', 'sec': 180},
     {'label': '5 Menit (Rebus)', 'sec': 300},
+    {'label': '10 Menit (Tumis)', 'sec': 600},
     {'label': '15 Menit (Kukus)', 'sec': 900},
     {'label': '30 Menit (Kaldu)', 'sec': 1800},
     {'label': '60 Menit (Ungkep)', 'sec': 3600},
@@ -75,6 +76,180 @@ class _ScheduleTabState extends State<ScheduleTab> {
     final m = (totalSeconds ~/ 60).toString().padLeft(2, '0');
     final s = (totalSeconds % 60).toString().padLeft(2, '0');
     return '$m:$s';
+  }
+
+  Future<void> _showCustomTimerInputDialog(int currentSeconds) async {
+    final lang = LanguageService.instance;
+    final int initialMinutes = currentSeconds ~/ 60;
+    final int initialSecs = currentSeconds % 60;
+
+    final minController = TextEditingController(text: initialMinutes.toString());
+    final secController = TextEditingController(text: initialSecs.toString().padLeft(2, '0'));
+
+    final result = await showDialog<int>(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySubtle,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.timer_outlined, color: AppColors.primary, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  lang.t('Atur Durasi Timer', 'Set Custom Timer'),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                lang.t(
+                  'Masukkan durasi timer pemutusan kompor (hingga 180 menit):',
+                  'Enter stove cut-off timer duration (up to 180 minutes):',
+                ),
+                style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Menit
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          lang.t('Menit', 'Minutes'),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: minController,
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
+                          decoration: InputDecoration(
+                            contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                            filled: true,
+                            fillColor: AppColors.surfaceSubtle,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: AppColors.border),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+                    child: Text(
+                      ':',
+                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                    ),
+                  ),
+                  // Detik
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          lang.t('Detik', 'Seconds'),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: secController,
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
+                          decoration: InputDecoration(
+                            contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                            filled: true,
+                            fillColor: AppColors.surfaceSubtle,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: AppColors.border),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Center(
+                child: Text(
+                  lang.t('Rentang: 10 detik s/d 180 menit', 'Range: 10 seconds up to 180 minutes'),
+                  style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(null),
+              child: Text(
+                lang.t('Batal', 'Cancel'),
+                style: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w600),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              ),
+              onPressed: () {
+                final int m = int.tryParse(minController.text.trim()) ?? 0;
+                final int s = int.tryParse(secController.text.trim()) ?? 0;
+                final total = (m * 60 + s).clamp(10, 10800);
+                Navigator.of(ctx).pop(total);
+              },
+              child: Text(
+                lang.t('Terapkan', 'Apply'),
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (result != null) {
+      setState(() {
+        _draftTimerSeconds = result;
+      });
+      final unit = widget.service.currentUnit;
+      if (unit.timerActive) {
+        widget.service.startCookingTimer(result);
+      } else {
+        widget.service.setCookingTimerDraftSeconds(result);
+      }
+    }
   }
 
   Future<void> _pickTime({required bool isOpenTime}) async {
@@ -321,31 +496,49 @@ class _ScheduleTabState extends State<ScheduleTab> {
                               }
                             },
                           ),
-                          Column(
-                            children: [
-                              Text(
-                                _formatDurationMMSS(displayedSec),
-                                style: TextStyle(
-                                  fontSize: 34,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.5,
-                                  color: unit.timerActive
-                                      ? AppColors.primaryAccent
-                                      : AppColors.textPrimary,
-                                ),
+                          InkWell(
+                            onTap: () => _showCustomTimerInputDialog(displayedSec),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              child: Column(
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        _formatDurationMMSS(displayedSec),
+                                        style: TextStyle(
+                                          fontSize: 34,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 1.5,
+                                          color: unit.timerActive
+                                              ? AppColors.primaryAccent
+                                              : AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      const Icon(
+                                        Icons.edit_outlined,
+                                        size: 16,
+                                        color: AppColors.primary,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    unit.timerActive
+                                        ? LanguageService.instance.t('Otomatis Tutup Katup saat 00:00', 'Auto Cut-Off at 00:00')
+                                        : LanguageService.instance.t('Ketuk untuk ubah / Putar Knop', 'Tap to edit / Turn Rotary Knob'),
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textMuted,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                unit.timerActive
-                                    ? 'Otomatis Tutup Katup saat 00:00'
-                                    : 'Putar Knop KY-040 atau Pilih Durasi',
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                           _buildStepButton(
                             label: '+1m',

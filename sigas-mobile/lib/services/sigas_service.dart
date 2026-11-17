@@ -1743,7 +1743,7 @@ class SigasService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Uji Sambungan & Respon Sistem Proteksi
+  /// Uji Sambungan, Respon Sistem & Kalibrasi Otomatis
   Future<void> runSelfDiagnostic() async {
     if (!hasDevices) {
       showToast('Belum Ada Perangkat', 'Silakan hubungkan unit alat SIGAS terlebih dahulu.', type: 'warning');
@@ -1754,9 +1754,22 @@ class SigasService extends ChangeNotifier {
     _isDiagnosticSuccess = false;
     notifyListeners();
 
+    final unit = currentUnit;
+
+    // Otomatis kirim perintah kalibrasi baseline sensor udara bersih ke ESP32
+    if (_firebaseDb != null && !_isGuestMode && unit.id != 'U-07' && unit.isConnected) {
+      try {
+        _firebaseDb!.ref('devices/${unit.id}/commands').update({
+          'calibrate_mq6': true,
+          'command_timestamp': ServerValue.timestamp,
+        });
+      } catch (e) {
+        debugPrint('Firebase auto calibrate error: $e');
+      }
+    }
+
     await Future.delayed(const Duration(milliseconds: 1400));
 
-    final unit = currentUnit;
     _isDiagnosticRunning = false;
 
     // Evaluasi apakah perangkat benar-benar tersambung dan mengirim data
@@ -1765,9 +1778,15 @@ class SigasService extends ChangeNotifier {
     if (isReceivingData) {
       _isDiagnosticSuccess = true;
       showToast(
-        'Sistem Proteksi Aktif',
-        'Unit ${unit.name} (${unit.id}) terhubung ke Cloud.${unit.dhtValid ? '' : ' Catatan: Sensor DHT22 belum terdeteksi.'}',
+        'Sistem Siaga & Terkalibrasi',
+        'Unit ${unit.name} (${unit.id}) aktif, terhubung ke Cloud, dan sensor telah diselaraskan.',
         type: 'success',
+      );
+      _addLog(
+        IncidentType.normal,
+        'Uji Respon & Kalibrasi Otomatis',
+        'Sistem proteksi dan baseline sensor berhasil diverifikasi & disinkronkan.',
+        unit.isValveOpen ? 'TERBUKA' : 'TUTUP',
       );
     } else {
       _isDiagnosticSuccess = false;

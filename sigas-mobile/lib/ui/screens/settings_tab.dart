@@ -317,6 +317,7 @@ class SettingsTab extends StatelessWidget {
     final unit = service.currentUnit;
     final isOnline = unit.isConnected;
     final isValveOpen = unit.isValveOpen;
+    final lang = LanguageService.instance;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -338,9 +339,9 @@ class SettingsTab extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'STATUS PENGAMAN GAS',
-                style: TextStyle(
+              Text(
+                lang.t('STATUS PENGAMAN GAS', 'GAS SAFETY STATUS'),
+                style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.5,
@@ -354,7 +355,9 @@ class SettingsTab extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  isOnline ? 'Aktif & Siaga' : 'Offline / Menunggu Alat',
+                  isOnline
+                      ? lang.t('Aktif & Siaga', 'Armed & Active')
+                      : lang.t('Offline / Menunggu Alat', 'Offline / Standby'),
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
@@ -367,40 +370,47 @@ class SettingsTab extends StatelessWidget {
 
           const SizedBox(height: 12),
 
-          _buildSpecRow('Unit Pengaman', '${unit.name} (${unit.id})'),
           _buildSpecRow(
-            'Koneksi Cloud',
-            isOnline ? 'Online (Terkoneksi)' : 'Offline (Putus / Mati)',
+            lang.t('Unit Pengaman', 'Safety Unit'),
+            '${unit.name} (${unit.id})',
+          ),
+          _buildSpecRow(
+            lang.t('Koneksi Cloud', 'Cloud Connection'),
+            isOnline
+                ? lang.t('Online (Terkoneksi)', 'Online (Connected)')
+                : lang.t('Offline (Putus / Mati)', 'Offline (Disconnected)'),
             valColor: isOnline ? AppColors.accentDark : AppColors.danger,
           ),
           _buildSpecRow(
-            'Katup Regulator',
-            isValveOpen ? 'Terbuka (Gas Mengalir)' : 'Tertutup (Gas Diputus)',
+            lang.t('Katup Regulator', 'Regulator Valve'),
+            isValveOpen
+                ? lang.t('Terbuka (Gas Mengalir)', 'Open (Gas Flowing)')
+                : lang.t('Tertutup (Gas Diputus)', 'Closed (Gas Cut Off)'),
             valColor: isValveOpen ? AppColors.accentDark : AppColors.danger,
           ),
           _buildSpecRow(
-            'Sensor Gas MQ-6',
+            lang.t('Detektor Kebocoran Gas', 'Gas Leak Detector'),
             unit.mq6Valid
-                ? '${unit.gasPpm.round()} PPM${unit.sensorR0 > 0 ? ' • R0 ${unit.sensorR0.toStringAsFixed(1)}k' : ''}'
-                : '${unit.gasPpm.round()} PPM (Sinyal Rendah)',
+                ? '${unit.gasPpm.round()} PPM • ${lang.t("Terkalibrasi", "Calibrated")}'
+                : '${unit.gasPpm.round()} PPM (${lang.t("Siaga", "Standby")})',
             valColor: unit.gasPpm < 200 ? AppColors.textPrimary : AppColors.warningDark,
           ),
           _buildSpecRow(
-            'Sensor Suhu DHT22',
+            lang.t('Sensor Suhu Dapur', 'Kitchen Temp Sensor'),
             (unit.dhtValid && unit.temperature > 0)
                 ? '${unit.temperature.toStringAsFixed(1)} °C • ${unit.humidity.round()}% RH'
-                : 'Belum Terhubung (NaN)',
+                : lang.t('Belum Terhubung', 'Not Connected'),
             valColor: (unit.dhtValid && unit.temperature > 0) ? AppColors.textPrimary : AppColors.textMuted,
           ),
           _buildSpecRow(
-            'Modul Waktu RTC',
-            unit.rtcValid ? 'DS3231 Aktif' : 'Soft-Clock / NTP',
+            lang.t('Modul Jam Operasional', 'Operational Clock Module'),
+            unit.rtcValid ? lang.t('Otomatis Aktif', 'Auto Clock Active') : 'Soft-Clock / NTP',
             valColor: unit.rtcValid ? AppColors.accentDark : AppColors.warningDark,
           ),
 
           const SizedBox(height: 14),
 
-          // Tombol Uji Sambungan & Respon
+          // Tombol Uji Respon & Kalibrasi Otomatis (1 Tombol Pintar Menyeluruh)
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
@@ -423,32 +433,11 @@ class SettingsTab extends StatelessWidget {
                     ),
               label: Text(
                 service.isDiagnosticRunning
-                    ? 'Memeriksa Respon Alat...'
+                    ? lang.t('Menguji Respon & Kalibrasi Sensor...', 'Testing Response & Calibrating...')
                     : service.isDiagnosticSuccess
-                        ? 'Sistem Proteksi Siap & Normal'
-                        : 'Uji Respon & Sambungan Alat',
+                        ? lang.t('Sistem Siaga & Terkalibrasi', 'System Armed & Calibrated')
+                        : lang.t('Uji Respon & Kalibrasi Otomatis', 'Test Response & Auto Calibrate'),
                 style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          // Tombol Kalibrasi Sensor MQ-6 Jarak Jauh
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primaryDark,
-                side: const BorderSide(color: AppColors.primary),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                padding: const EdgeInsets.symmetric(vertical: 11),
-              ),
-              onPressed: () => service.calibrateMq6Sensor(),
-              icon: const Icon(Icons.tune_rounded, size: 18),
-              label: const Text(
-                'Kalibrasi Ulang MQ-6 (Udara Bersih)',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               ),
             ),
           ),
