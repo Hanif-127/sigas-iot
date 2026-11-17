@@ -45,4 +45,10 @@
 #define RELAY_ACTIVE                LOW   // LOW = Relay ON (12V Mengalir)
 #define RELAY_INACTIVE              HIGH  // HIGH = Relay OFF (0V Terputus)
 
+// ============================================================================
+// KONFIGURASI ORIENTASI LAYAR OLED (SSD1306 128x64)
+// ============================================================================
+// 0 = Normal (pin/kabel di atas), 2 = Flip 180 derajat (terbalik di enclosure)
+#define OLED_ROTATION               0
+
 #endif // CONFIG_H

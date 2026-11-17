@@ -198,6 +198,12 @@ void updateCookingTimer();
 void evaluateSafetyLogic(const DateTime& now);
 void handleButton();
 
+void drawOledCentered(int16_t y, const String& text);
+
+void drawOledRightAligned(int16_t rightX, int16_t y, const String& text);
+
+void drawOledBanner(bool inverted, const String& text);
+
 void renderOled(const String& timeStr);
 
 void startConfigPortal();
@@ -260,18 +266,18 @@ void setup() {
 
   // 6. Inisialisasi Bus I2C (OLED SSD1306 & RTC DS3231)
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
+  Wire.setTimeOut(50);
 
   if (display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS)) {
     oledFound = true;
-    display.clearDisplay();
-    display.setTextColor(SSD1306_WHITE);
+    display.setRotation(OLED_ROTATION);
+    display.setTextWrap(false);
     display.setTextSize(1);
-    display.setCursor(18, 12);
-    display.println("PROYEK  S I G A S");
-    display.setCursor(10, 26);
-    display.println("Sistem Proteksi Gas");
-    display.setCursor(14, 44);
-    display.println("Memulai Subsistem...");
+    display.clearDisplay();
+    drawOledBanner(true, "PROYEK  S I G A S");
+    display.setTextColor(SSD1306_WHITE);
+    drawOledCentered(26, "Sistem Proteksi Gas");
+    drawOledCentered(44, "Memulai Subsistem...");
     display.display();
     delay(1000);
   } else {
@@ -339,19 +345,18 @@ void loop() {
       lastOledMillis = nowMillis;
       if (oledFound) {
         display.clearDisplay();
-        display.fillRect(0, 0, 128, 13, SSD1306_WHITE);
-        display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
-        display.setCursor(6, 3);
-        display.print("MODE KONFIGURASI WEB");
+        display.setTextSize(1);
+        display.setTextWrap(false);
+        drawOledBanner(true, "MODE KONFIGURASI WEB");
 
         display.setTextColor(SSD1306_WHITE);
-        display.setCursor(4, 18);
+        display.setCursor(2, 18);
         display.print("Hotspot: " AP_SETUP_SSID);
-        display.setCursor(4, 28);
+        display.setCursor(2, 29);
         display.print("Pass   : " AP_SETUP_PASSWORD);
-        display.setCursor(4, 40);
+        display.setCursor(2, 40);
         display.print("Browser: 192.168.4.1");
-        display.setCursor(4, 52);
+        display.setCursor(2, 51);
         display.print("Unit   : " + storedDeviceId);
         display.display();
       }
@@ -593,12 +598,13 @@ void calibrateMQ6(bool forceRecalibrate) {
   if (oledFound) {
     for (int s = 4; s > 0; s--) {
       display.clearDisplay();
-      display.setTextColor(SSD1306_WHITE);
       display.setTextSize(1);
-      display.setCursor(18, 12);
-      display.println("PROYEK  S I G A S");
-      display.setCursor(14, 28);
-      display.printf("Pemanasan MQ-6 (%ds)", s);
+      display.setTextWrap(false);
+      drawOledBanner(true, "PROYEK  S I G A S");
+      display.setTextColor(SSD1306_WHITE);
+      char buf[28];
+      snprintf(buf, sizeof(buf), "Pemanasan MQ-6 (%ds)", s);
+      drawOledCentered(26, String(buf));
       display.drawRect(14, 44, 100, 8, SSD1306_WHITE);
       display.fillRect(16, 46, (5 - s) * 24, 4, SSD1306_WHITE);
       display.display();
@@ -1075,76 +1081,89 @@ void handleButton() {
 // ============================================================================
 // ANTARMUKA GRAFIS LAYAR OLED 0.96" SSD1306 (DASHBOARD REAL-TIME)
 // ============================================================================
+void drawOledCentered(int16_t y, const String& text) {
+  if (text.length() == 0) return;
+  int16_t x1, y1;
+  uint16_t w, h;
+  display.getTextBounds(text, 0, y, &x1, &y1, &w, &h);
+  int16_t x = ((SCREEN_WIDTH - (int16_t)w) / 2) - x1;
+  if (x < 0) x = 0;
+  display.setCursor(x, y);
+  display.print(text);
+}
+
+void drawOledRightAligned(int16_t rightX, int16_t y, const String& text) {
+  if (text.length() == 0) return;
+  int16_t x1, y1;
+  uint16_t w, h;
+  display.getTextBounds(text, 0, y, &x1, &y1, &w, &h);
+  int16_t x = rightX - (int16_t)w - x1;
+  if (x < 0) x = 0;
+  display.setCursor(x, y);
+  display.print(text);
+}
+
+void drawOledBanner(bool inverted, const String& text) {
+  if (inverted) {
+    display.fillRect(0, 0, 128, 14, SSD1306_WHITE);
+    display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
+  } else {
+    display.drawRect(0, 0, 128, 14, SSD1306_WHITE);
+    display.setTextColor(SSD1306_WHITE);
+  }
+  drawOledCentered(3, text);
+}
+
 void renderOled(const String& timeStr) {
   if (!oledFound) return;
 
   display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextWrap(false);
   unsigned long nowMillis = millis();
+  char buf[28];
 
-  // 1. Header Banner Dinamis sesuai State Machine
+  // 1. Header Banner Dinamis sesuai State Machine (Y=0..13, pas zona Kuning OLED Dual-Color)
   switch (currentState) {
     case STATE_NORMAL:
-      display.fillRect(0, 0, 128, 13, SSD1306_WHITE);
-      display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
-      display.setCursor(6, 3);
       if (timerActive) {
-        display.printf("TIMER MASAK: %02d:%02d", timerRemainingSec / 60, timerRemainingSec % 60);
+        snprintf(buf, sizeof(buf),
+                 timerPaused ? "TIMER JEDA %02d:%02d" : "TIMER MASAK %02d:%02d",
+                 timerRemainingSec / 60, timerRemainingSec % 60);
+        drawOledBanner(true, String(buf));
       } else {
-        display.print("SIGAS | KONDISI AMAN");
+        drawOledBanner(true, "SIGAS | KONDISI AMAN");
       }
       break;
 
     case STATE_WARNING:
-      display.drawRect(0, 0, 128, 13, SSD1306_WHITE);
-      display.setTextColor(SSD1306_WHITE);
-      display.setCursor(6, 3);
       if (dhtValid && temperatureC >= TEMP_WARNING_THRESHOLD && filteredGasPpm < GAS_WARNING_THRESHOLD) {
-        display.print("WASPADA: SUHU PANAS!");
+        drawOledBanner(false, "WASPADA: SUHU PANAS");
       } else {
-        display.print("WASPADA: REMBESAN GAS");
+        drawOledBanner(false, "WASPADA: GAS REMBES");
       }
       break;
 
-    case STATE_EMERGENCY:
-      if ((nowMillis / 300) % 2 == 0) {
-        display.fillRect(0, 0, 128, 13, SSD1306_WHITE);
-        display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
-      } else {
-        display.drawRect(0, 0, 128, 13, SSD1306_WHITE);
-        display.setTextColor(SSD1306_WHITE);
-      }
-      display.setCursor(6, 3);
+    case STATE_EMERGENCY: {
+      bool invertBanner = ((nowMillis / 300) % 2 == 0);
       if (dhtValid && temperatureC >= TEMP_EMERGENCY_THRESHOLD && filteredGasPpm < GAS_EMERGENCY_THRESHOLD) {
-        display.print("! BAHAYA SUHU >55C !");
+        drawOledBanner(invertBanner, "! BAHAYA SUHU >55C !");
       } else {
-        display.print("! BAHAYA GAS BOCOR !");
+        drawOledBanner(invertBanner, "! BAHAYA GAS BOCOR !");
       }
       break;
+    }
 
     case STATE_SCHEDULED_LOCK:
-      display.fillRect(0, 0, 128, 13, SSD1306_WHITE);
-      display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
-      display.setCursor(8, 3);
-      display.print("SIGAS | TOKO TUTUP");
+      drawOledBanner(true, "SIGAS | TOKO TUTUP");
       break;
 
     case STATE_MANUAL_OVERRIDE:
-      display.fillRect(0, 0, 128, 13, SSD1306_WHITE);
-      display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
-      display.setCursor(8, 3);
-      display.print("OVERRIDE: CUT-OFF");
+      drawOledBanner(true, "OVERRIDE: CUT-OFF");
       break;
 
     case STATE_TIMER_LOCK:
-      if ((nowMillis / 400) % 2 == 0) {
-        display.fillRect(0, 0, 128, 13, SSD1306_WHITE);
-        display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
-      } else {
-        display.drawRect(0, 0, 128, 13, SSD1306_WHITE);
-        display.setTextColor(SSD1306_WHITE);
-      }
-      display.setCursor(6, 3);
-      display.print("TIMER HABIS: CUT-OFF");
+      drawOledBanner(((nowMillis / 400) % 2 == 0), "TIMER HABIS: TUTUP!");
       break;
 
     default:
@@ -1153,87 +1172,108 @@ void renderOled(const String& timeStr) {
 
   display.setTextColor(SSD1306_WHITE);
 
-  // 2. Pembacaan Sensor Gas & Tag Status
-  display.setCursor(4, 16);
-  display.printf("GAS : %4d PPM", (int)filteredGasPpm);
-  display.setCursor(84, 16);
+  // 2. Pembacaan Sensor Gas (X=2..73) & Badge Status Rata-Kanan (X>=90..125)
+  display.setCursor(2, 17);
+  snprintf(buf, sizeof(buf), "GAS:%4d PPM", (int)filteredGasPpm);
+  display.print(buf);
+
+  String gasBadge;
   if (currentState == STATE_EMERGENCY) {
-    display.print("[BAHAYA]");
+    gasBadge = "BAHAYA";
   } else if (currentState == STATE_WARNING) {
-    display.print("[WASPD]");
+    gasBadge = "WASPD";
   } else if (currentState == STATE_TIMER_LOCK) {
-    display.print("[SELESAI]");
+    gasBadge = "HABIS";
+  } else if (currentState == STATE_SCHEDULED_LOCK) {
+    gasBadge = "KUNCI";
+  } else if (currentState == STATE_MANUAL_OVERRIDE) {
+    gasBadge = "MANUL";
   } else {
-    display.print("[ AMAN ]");
+    gasBadge = "[AMAN]";
   }
+  drawOledRightAligned(126, 17, gasBadge);
 
-  // 3. Progress Bar Grafik Kadar Gas (0 - 1000 PPM)
-  display.drawRect(4, 26, 120, 6, SSD1306_WHITE);
-  int barW = map(constrain((int)filteredGasPpm, 0, 1000), 0, 1000, 0, 116);
+  // 3. Progress Bar Grafik Kadar Gas (0 - 1000 PPM, Y=26..31)
+  display.drawRect(2, 26, 124, 6, SSD1306_WHITE);
+  int barW = map(constrain((int)filteredGasPpm, 0, 1000), 0, 1000, 0, 120);
   if (barW > 0) {
-    display.fillRect(6, 28, barW, 2, SSD1306_WHITE);
+    display.fillRect(4, 28, barW, 2, SSD1306_WHITE);
   }
 
-  // 4. Status Katup Solenoid & Buzzer
-  display.setCursor(4, 35);
-  display.print("KATUP: ");
+  // 4. Status Katup Solenoid (Pill X=40..79) & Buzzer dengan Prefix (X>=84..125)
+  display.setCursor(2, 35);
+  display.print("KATUP:");
+  const char* valveLabel = valveIsOpen ? "BUKA" : "TUTUP";
   if (valveIsOpen) {
-    display.fillRect(42, 34, 46, 10, SSD1306_WHITE);
+    display.fillRect(40, 34, 40, 9, SSD1306_WHITE);
     display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
-    display.setCursor(46, 35);
-    display.print("BUKA");
   } else {
-    display.drawRect(42, 34, 46, 10, SSD1306_WHITE);
+    display.drawRect(40, 34, 40, 9, SSD1306_WHITE);
     display.setTextColor(SSD1306_WHITE);
-    display.setCursor(46, 35);
-    display.print("TUTUP");
   }
+  int16_t vx1, vy1;
+  uint16_t vw, vh;
+  display.getTextBounds(valveLabel, 0, 35, &vx1, &vy1, &vw, &vh);
+  display.setCursor(40 + ((40 - (int16_t)vw) / 2) - vx1, 35);
+  display.print(valveLabel);
 
   display.setTextColor(SSD1306_WHITE);
-  display.setCursor(93, 35);
+  String bzText;
   if (currentState == STATE_EMERGENCY) {
-    display.print(isBuzzerMuted ? "MUTED" : "ALARM");
+    bzText = isBuzzerMuted ? "BZ:MUTE" : "BZ:ALRM";
   } else if (timerExpiredLock && (nowMillis - timerAlarmStartMillis < TIMER_ALARM_DURATION_MS)) {
-    display.print("DONE!");
+    bzText = "BZ:DONE";
   } else {
-    display.print("OFF");
+    bzText = "BZ:OFF";
   }
+  drawOledRightAligned(126, 35, bzText);
 
-  // 5. Data Lingkungan Dapur DHT22 ATAU Status Smart Timer Masak (KY-040)
-  display.setCursor(4, 46);
+  // 5. Overlay Pengaturan Rotary Timer (2.5 detik) ATAU Data Lingkungan DHT22 Utuh (Y=45..51)
   if (nowMillis < rotaryOverlayUntilMillis) {
     if (timerRemainingSec == 0) {
-      display.print("TIMER: 00:00 [OFF]");
+      drawOledCentered(45, "TIMER: 00:00 [OFF]");
     } else if (!timerActive) {
-      display.printf("SET %02d:%02d [KLIK=ON]", timerRemainingSec / 60, timerRemainingSec % 60);
+      snprintf(buf, sizeof(buf), "SET %02d:%02d [KLIK=ON]",
+               timerRemainingSec / 60, timerRemainingSec % 60);
+      drawOledCentered(45, String(buf));
     } else {
-      display.printf("TMR %02d:%02d [%s]",
-                     timerRemainingSec / 60, timerRemainingSec % 60,
-                     timerPaused ? "JEDA" : "AKTIF");
-    }
-  } else if (timerActive || timerRemainingSec > 0) {
-    if (dhtValid) {
-      display.printf("%2.1fC | TMR %02d:%02d%s",
-                     temperatureC,
-                     timerRemainingSec / 60, timerRemainingSec % 60,
-                     timerPaused ? "P" : "");
-    } else {
-      display.printf("TIMER: %02d:%02d %s",
-                     timerRemainingSec / 60, timerRemainingSec % 60,
-                     timerPaused ? "[JEDA]" : "[ON]");
+      snprintf(buf, sizeof(buf), "TMR %02d:%02d [%s]",
+               timerRemainingSec / 60, timerRemainingSec % 60,
+               timerPaused ? "JEDA" : "AKTIF");
+      drawOledCentered(45, String(buf));
     }
   } else if (dhtValid) {
-    display.printf("%2.1f C | %2.0f %%RH", temperatureC, humidityPercent);
+    display.setCursor(2, 45);
+    snprintf(buf, sizeof(buf), "%.1f C | %.0f%% RH", temperatureC, humidityPercent);
+    display.print(buf);
   } else {
+    display.setCursor(2, 45);
     display.print("DHT: Membaca...");
   }
 
-  // 6. Jam RTC Real-Time & Indikator Cloud
-  display.drawLine(0, 55, 128, 55, SSD1306_WHITE);
-  display.setCursor(4, 57);
+  // 6. Garis Pemisah (Y=53), Jam RTC, ID Unit & Status Wi-Fi (Y=55..61, Margin Bawah 2 px)
+  display.drawLine(0, 53, 128, 53, SSD1306_WHITE);
+  display.setCursor(2, 55);
   display.print(timeStr);
-  display.setCursor(102, 57);
-  display.print((WiFi.status() == WL_CONNECTED) ? "[ON]" : "[--]");
+
+  String wifiTag = (WiFi.status() == WL_CONNECTED) ? "[ON]" : "[--]";
+  drawOledRightAligned(126, 55, wifiTag);
+
+  if (storedDeviceId.length() > 0) {
+    int16_t tx1, ty1, wx1, wy1, idx1, idy1;
+    uint16_t tw, th, ww, wh, idw, idh;
+    display.getTextBounds(timeStr, 2, 55, &tx1, &ty1, &tw, &th);
+    display.getTextBounds(wifiTag, 0, 55, &wx1, &wy1, &ww, &wh);
+    int16_t wifiStartX = 126 - (int16_t)ww - wx1;
+    int16_t gapLeft = tx1 + (int16_t)tw + 3;
+    int16_t gapRight = wifiStartX - 3;
+    display.getTextBounds(storedDeviceId, 0, 55, &idx1, &idy1, &idw, &idh);
+    if ((int16_t)idw <= (gapRight - gapLeft)) {
+      int16_t idX = gapLeft + ((gapRight - gapLeft) - (int16_t)idw) / 2 - idx1;
+      display.setCursor(idX, 55);
+      display.print(storedDeviceId);
+    }
+  }
 
   display.display();
 }
