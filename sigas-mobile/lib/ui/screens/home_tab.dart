@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../models/kitchen_unit.dart';
 import '../../services/sigas_service.dart';
+import '../../services/language_service.dart';
 import '../widgets/circular_gas_gauge.dart';
 import '../widgets/sensor_metrics_row.dart';
 import '../widgets/valve_control_card.dart';
@@ -270,7 +271,7 @@ class HomeTab extends StatelessWidget {
 
           // Tombol Edit / Ganti Nama
           IconButton(
-            tooltip: 'Ganti Nama & Ikon',
+            tooltip: LanguageService.instance.t('Ganti Nama & Ikon', 'Rename & Change Icon'),
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -294,7 +295,7 @@ class HomeTab extends StatelessWidget {
 
           // Tombol Tambah Perangkat Cepat
           IconButton(
-            tooltip: 'Tambah Perangkat',
+            tooltip: LanguageService.instance.t('Tambah Perangkat', 'Add Device'),
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -333,7 +334,7 @@ class HomeTab extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  unit.isConnected ? 'Aktif' : 'Offline',
+                  unit.isConnected ? LanguageService.instance.t('Aktif', 'Online') : 'Offline',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,

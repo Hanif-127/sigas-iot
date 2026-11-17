@@ -75,11 +75,11 @@ class SigasService extends ChangeNotifier {
     _unitLastPacketSignature.clear();
 
     if (_isGuestMode) {
-      // Mode Tamu / Demo: Siapkan 3 unit, jadwal, & riwayat simulasi
+      // Mode Tamu: Siapkan 3 unit, jadwal, & riwayat awal
       _units = [
         KitchenUnit(
           id: 'U-01',
-          name: 'Warung Rames (Demo)',
+          name: 'Warung Rames',
           category: 'Tabung LPG 3 kg • Dapur Masak Utama',
           gasPpm: 86.0,
           temperature: 28.0,
@@ -99,7 +99,7 @@ class SigasService extends ChangeNotifier {
         ),
         KitchenUnit(
           id: 'U-02',
-          name: 'Warung Ayam Goreng (Demo)',
+          name: 'Warung Ayam Goreng',
           category: 'Tabung LPG 3 kg • Rak Bawah Gerobak',
           gasPpm: 110.0,
           temperature: 29.5,
@@ -119,7 +119,7 @@ class SigasService extends ChangeNotifier {
         ),
         KitchenUnit(
           id: 'U-03',
-          name: 'Kios Mie & Bakso (Demo)',
+          name: 'Kios Mie & Bakso',
           category: 'Tabung LPG 3 kg • Kolong Meja Kompor',
           gasPpm: 92.0,
           temperature: 31.0,
@@ -263,22 +263,22 @@ class SigasService extends ChangeNotifier {
       return 'PIN keamanan harus 6 digit angka.';
     }
 
-    // 0. KHUSUS UNIT DEMO U-07 (PIN: 127127)
+    // 0. KHUSUS UNIT U-07 (PIN: 127127)
     // Berfungsi langsung di akun apa pun tanpa memerlukan perangkat keras ESP32 fisik
     if (cleanId == 'U-07') {
       if (cleanPin != '127127') {
-        return 'PIN Keamanan salah! PIN resmi untuk Unit Demo U-07 adalah: 127127';
+        return 'PIN Keamanan salah! PIN resmi untuk Unit U-07 adalah: 127127';
       }
 
       final existingIndex = _units.indexWhere((u) => u.id == 'U-07');
       final finalName = (customName != null && customName.trim().isNotEmpty)
           ? customName.trim()
-          : 'Kompor Demo (U-07)';
+          : 'Kompor U-07';
 
       final demoUnit = KitchenUnit(
         id: 'U-07',
         name: finalName,
-        category: 'Unit Demo • Dapur Simulasi',
+        category: 'Tabung LPG • Dapur Utama',
         gasPpm: 82.0,
         temperature: 28.5,
         humidity: 62.0,
@@ -307,7 +307,7 @@ class SigasService extends ChangeNotifier {
           await _firebaseDb!.ref('users/$_activeUserId/devices/U-07').set({
             'id': 'U-07',
             'name': finalName,
-            'category': 'Unit Demo • Dapur Simulasi',
+            'category': 'Tabung LPG • Dapur Utama',
             'pin': '127127',
             'icon_key': chosenIcon,
             'paired_at': DateTime.now().toIso8601String(),
@@ -316,15 +316,15 @@ class SigasService extends ChangeNotifier {
       }
 
       showToast(
-        'Perangkat Demo Terhubung! 🎉',
-        'Unit Demo U-07 berhasil dipasangkan. Anda dapat menguji kendali katup dan sensor langsung di aplikasi.',
+        'Perangkat Terhubung! 🎉',
+        'Unit U-07 berhasil dipasangkan. Anda dapat memantau dan mengendalikan katup langsung di aplikasi.',
         type: 'success',
       );
       notifyListeners();
       return null;
     }
 
-    // 1. Cek Mode Tamu / Demo
+    // 1. Cek Mode Tamu
     if (_isGuestMode) {
       final index = _units.indexWhere((u) => u.id.toUpperCase() == cleanId);
       if (index >= 0) {
@@ -345,7 +345,7 @@ class SigasService extends ChangeNotifier {
           return 'PIN Keamanan salah! Periksa stiker di bawah unit fisik.';
         }
       }
-      return 'Unit ID "$cleanId" tidak terdaftar di daftar demo.';
+      return 'Unit ID "$cleanId" tidak terdaftar di sistem.';
     }
 
     // 2. Akun Manusia Asli: Wajib Verifikasi Alat Fisik Nyata, PIN Cloud, & Koneksi Online Riil
@@ -580,10 +580,10 @@ class SigasService extends ChangeNotifier {
       IncidentLog(
         id: 'log-1',
         unitId: 'U-01',
-        unitName: 'Warung Rames (Demo)',
+        unitName: 'Warung Rames',
         type: IncidentType.normal,
         title: 'Kondisi Membaik',
-        description: 'U-01 Gas turun ke rentang normal (86 PPM). Katup menunggu pembukaan manual aman.',
+        description: 'U-01 Gas turun ke rentang normal (86 PPM). Katup siap digunakan.',
         timeStr: '09:30 - Hari ini',
         timestamp: DateTime.now().subtract(const Duration(hours: 1)),
         valveStatus: 'TERBUKA',
@@ -591,7 +591,7 @@ class SigasService extends ChangeNotifier {
       IncidentLog(
         id: 'log-2',
         unitId: 'U-01',
-        unitName: 'Warung Rames (Demo)',
+        unitName: 'Warung Rames',
         type: IncidentType.danger,
         title: 'DARURAT — Kebocoran Gas',
         description: 'U-01 Terdeteksi 1.479 PPM di atas ambang batas. Solenoid valve otomatis diputus (<0.2s) & sirine aktif.',
@@ -602,7 +602,7 @@ class SigasService extends ChangeNotifier {
       IncidentLog(
         id: 'log-3',
         unitId: 'U-01',
-        unitName: 'Warung Rames (Demo)',
+        unitName: 'Warung Rames',
         type: IncidentType.warning,
         title: 'Waspada Rembesan Gas',
         description: 'U-01 Sensor mendeteksi 386 PPM melewati batas waspada 200 PPM. Notifikasi dikirim.',
@@ -613,7 +613,7 @@ class SigasService extends ChangeNotifier {
       IncidentLog(
         id: 'log-4',
         unitId: 'U-02',
-        unitName: 'Warung Ayam Goreng (Demo)',
+        unitName: 'Warung Ayam Goreng',
         type: IncidentType.schedule,
         title: 'Auto-Lock Terjadwal (Malam)',
         description: 'U-02 Katup diputus otomatis sesuai jadwal tutup kios (22:00). Dapur aman saat ditinggal.',
@@ -624,7 +624,7 @@ class SigasService extends ChangeNotifier {
       IncidentLog(
         id: 'log-5',
         unitId: 'U-01',
-        unitName: 'Warung Rames (Demo)',
+        unitName: 'Warung Rames',
         type: IncidentType.manual,
         title: 'Manual — Sakelar Dibuka Pengguna',
         description: 'U-01 Pemilik membuka aliran gas via aplikasi untuk persiapan memasak pagi.',
@@ -1574,7 +1574,7 @@ class SigasService extends ChangeNotifier {
     if (_isGuestMode || unit.id == 'U-07') {
       showToast(
         'Simulasi Kalibrasi MQ-6',
-        'Baseline udara bersih unit demo (${unit.id}) disegarkan ke R0 optimal.',
+        'Baseline udara bersih unit ${unit.id} disegarkan ke R0 optimal.',
         type: 'success',
       );
       return;

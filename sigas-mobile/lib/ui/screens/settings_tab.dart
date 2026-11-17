@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../services/sigas_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/language_service.dart';
 import 'edit_business_profile_dialog.dart';
 import '../widgets/emergency_sop_dialog.dart';
 import '../widgets/emergency_contacts_dialog.dart';
@@ -44,6 +45,11 @@ class SettingsTab extends StatelessWidget {
           ),
 
           const SizedBox(height: 10),
+
+          // Pengaturan Pilihan Bahasa (ID / EN)
+          _buildLanguageCard(context),
+
+          const SizedBox(height: 14),
 
           // 1. Status Kesehatan Alat Pengaman
           _buildDeviceHealthCard(context),
@@ -158,6 +164,71 @@ class SettingsTab extends StatelessWidget {
           ),
 
           const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLanguageCard(BuildContext context) {
+    final lang = LanguageService.instance;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySubtle,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.translate_rounded, color: AppColors.primary, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    lang.t('Bahasa Aplikasi', 'App Language'),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    lang.isEnglish ? 'English (EN)' : 'Bahasa Indonesia (ID)',
+                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment<bool>(value: false, label: Text('ID', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
+              ButtonSegment<bool>(value: true, label: Text('EN', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
+            ],
+            selected: {lang.isEnglish},
+            onSelectionChanged: (Set<bool> newSelection) {
+              lang.setEnglish(newSelection.first);
+            },
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
         ],
       ),
     );

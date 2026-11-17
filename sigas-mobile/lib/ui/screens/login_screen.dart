@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_config.dart';
 import '../../services/auth_service.dart';
+import '../../services/language_service.dart';
 
 class LoginScreen extends StatefulWidget {
   final AuthService authService;
@@ -92,6 +93,38 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  // Tombol Pilihan Bahasa (ID / EN)
+                  Align(
+                    alignment: Alignment.topRight,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => setState(() => LanguageService.instance.toggle()),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.language_rounded, size: 14, color: AppColors.primary),
+                            const SizedBox(width: 5),
+                            Text(
+                              LanguageService.instance.isEnglish ? 'EN (English)' : 'ID (Indonesia)',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
 
                   // Logo & Brand Header
                   ClipRRect(
@@ -130,9 +163,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Pusat Pemantauan & Keselamatan Dapur UMKM',
+                    LanguageService.instance.t(
+                      'Pusat Pemantauan & Keselamatan Dapur UMKM',
+                      'SME Kitchen Gas Safety & Monitoring Platform',
+                    ),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.textSecondary,
                     ),
@@ -183,7 +219,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                       child: Center(
                                         child: Text(
-                                          'Masuk Akun',
+                                          LanguageService.instance.t('Masuk Akun', 'Sign In'),
                                           style: TextStyle(
                                             fontSize: 13,
                                             fontWeight: !_isRegisterMode
@@ -220,7 +256,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                       child: Center(
                                         child: Text(
-                                          'Daftar Baru',
+                                          LanguageService.instance.t('Daftar Baru', 'Register'),
                                           style: TextStyle(
                                             fontSize: 13,
                                             fontWeight: _isRegisterMode
@@ -405,7 +441,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                     )
                                   : Text(
-                                      _isRegisterMode ? 'Daftar Akun Pengelola' : 'Masuk ke Sistem',
+                                      _isRegisterMode
+                                          ? LanguageService.instance.t('Daftar Akun Pengelola', 'Create Business Account')
+                                          : LanguageService.instance.t('Masuk ke Sistem', 'Sign In to System'),
                                       style: const TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w700,
@@ -415,10 +453,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           if (_isRegisterMode) ...[
                             const SizedBox(height: 8),
-                            const Text(
-                              '📧 Tautan verifikasi resmi Google akan dikirimkan ke email Anda untuk aktivasi akun nyata.',
+                            Text(
+                              LanguageService.instance.t(
+                                '📧 Tautan verifikasi resmi Google akan dikirimkan ke email Anda untuk aktivasi akun nyata.',
+                                '📧 Official verification link will be sent to your email to activate your account.',
+                              ),
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                              style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                             ),
                           ],
                           const SizedBox(height: 16),
@@ -430,8 +471,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 12),
                                 child: Text(
-                                  'ATAU',
-                                  style: TextStyle(
+                                  LanguageService.instance.t('ATAU', 'OR'),
+                                  style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.textMuted,
@@ -469,9 +510,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 10),
-                                  const Text(
-                                    'Lanjutkan dengan Akun Google',
-                                    style: TextStyle(
+                                  Text(
+                                    LanguageService.instance.t('Lanjutkan dengan Akun Google', 'Continue with Google Account'),
+                                    style: const TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.textPrimary,
@@ -487,13 +528,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 18),
 
-                  // Tombol Masuk Mode Pratinjau / Tamu
+                  // Tombol Masuk Mode Tamu
                   TextButton.icon(
                     onPressed: _handleGuestAuth,
                     icon: const Icon(Icons.storefront_outlined, size: 16, color: AppColors.primary),
-                    label: const Text(
-                      'Jelajahi Pratinjau Kios (Mode Tamu)',
-                      style: TextStyle(
+                    label: Text(
+                      LanguageService.instance.t('Masuk Sebagai Tamu (Tanpa Akun)', 'Continue as Guest (No Account)'),
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textSecondary,

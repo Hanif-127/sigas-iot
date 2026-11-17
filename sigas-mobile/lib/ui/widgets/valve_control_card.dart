@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../models/kitchen_unit.dart';
+import '../../services/language_service.dart';
 
 /// Widget Kartu Kendali Katup Gas Manual — Dark premium design
 /// Custom animated toggle, gradient background, safety interlock.
@@ -21,32 +22,39 @@ class ValveControlCard extends StatelessWidget {
   bool get isOpen => valveStatus == ValveStatus.open;
 
   void _showConfirmationDialog(BuildContext context) {
+    final lang = LanguageService.instance;
     if (isEmergency) {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           backgroundColor: AppColors.surfaceElevated,
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 28),
-              SizedBox(width: 8),
+              const Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 28),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Interlock Keselamatan',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  lang.t('Interlock Keselamatan', 'Safety Interlock'),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
           ),
-          content: const Text(
-            'Katup gas terkunci otomatis demi keselamatan karena kadar gas atau suhu terdeteksi berbahaya.\n\nPastikan ventilasi dapur dibuka dan sumber gas diperiksa sebelum mereset sistem.',
-            style: TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.4),
+          content: Text(
+            lang.t(
+              'Katup gas terkunci otomatis demi keselamatan karena kadar gas atau suhu terdeteksi berbahaya.\n\nPastikan ventilasi dapur dibuka dan sumber gas diperiksa sebelum mereset sistem.',
+              'Gas valve is locked for safety due to hazardous gas or temperature levels detected.\n\nPlease ensure kitchen is well-ventilated before resetting.',
+            ),
+            style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.4),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Mengerti', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryAccent)),
+              child: Text(
+                lang.t('Mengerti', 'Understood'),
+                style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryAccent),
+              ),
             ),
           ],
         ),
@@ -69,21 +77,27 @@ class ValveControlCard extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(
-              willClose ? 'Putus Aliran Gas?' : 'Buka Aliran Gas?',
+              willClose ? lang.t('Putus Aliran Gas?', 'Cut Off Gas Supply?') : lang.t('Buka Aliran Gas?', 'Open Gas Supply?'),
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ],
         ),
         content: Text(
           willClose
-              ? 'Solenoid Valve 12V NC akan memutus suplai gas instan (<0.2 detik) untuk menghentikan aliran ke kompor.'
-              : 'Pastikan kompor dan selang berada dalam kondisi aman sebelum menyalakan kembali aliran gas regulator.',
+              ? lang.t(
+                  'Solenoid Valve 12V NC akan memutus suplai gas instan (<0.2 detik) untuk menghentikan aliran ke kompor.',
+                  '12V NC Solenoid Valve will immediately cut gas supply (<0.2s) to stop fuel flow to stove.',
+                )
+              : lang.t(
+                  'Pastikan kompor dan selang berada dalam kondisi aman sebelum menyalakan kembali aliran gas regulator.',
+                  'Ensure stove and hoses are safe before reopening gas regulator valve.',
+                ),
           style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal', style: TextStyle(color: AppColors.textMuted)),
+            child: Text(lang.t('Batal', 'Cancel'), style: const TextStyle(color: AppColors.textMuted)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -95,7 +109,7 @@ class ValveControlCard extends StatelessWidget {
               Navigator.pop(ctx);
               onToggle();
             },
-            child: Text(willClose ? 'Ya, Putus Gas' : 'Ya, Buka Gas'),
+            child: Text(willClose ? lang.t('Ya, Putus Gas', 'Yes, Cut Gas') : lang.t('Ya, Buka Gas', 'Yes, Open Gas')),
           ),
         ],
       ),
@@ -104,6 +118,7 @@ class ValveControlCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService.instance;
     final statusColor = isOpen ? AppColors.accent : AppColors.danger;
 
     return Container(
@@ -148,9 +163,9 @@ class ValveControlCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Kendali Katup Gas',
-                      style: TextStyle(
+                    Text(
+                      lang.t('Kendali Katup Gas', 'Gas Valve Control'),
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         color: AppColors.textPrimary,
@@ -175,7 +190,7 @@ class ValveControlCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          isOpen ? 'Gas Mengalir' : 'Gas Diputus',
+                          isOpen ? lang.t('Gas Mengalir', 'Gas Flow Active') : lang.t('Gas Diputus', 'Gas Cut Off'),
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,

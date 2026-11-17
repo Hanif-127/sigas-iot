@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../services/sigas_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/language_service.dart';
 import 'home_tab.dart';
 import 'schedule_tab.dart';
 import 'history_tab.dart';
@@ -29,7 +30,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: widget.service,
+      animation: Listenable.merge([widget.service, LanguageService.instance]),
       builder: (context, _) {
         final service = widget.service;
         final toast = service.activeToast;
@@ -91,11 +92,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             ),
           ),
           const SizedBox(width: 12),
-          const Column(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              const Text(
                 'SIGAS Mobile',
                 style: TextStyle(
                   fontSize: 17,
@@ -105,18 +106,49 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 ),
               ),
               Text(
-                'Sistem Proteksi Gas UMKM',
-                style: TextStyle(fontSize: 10, color: AppColors.textMuted, fontWeight: FontWeight.w600),
+                LanguageService.instance.t('Sistem Proteksi Gas UMKM', 'SME Kitchen Gas Safety System'),
+                style: const TextStyle(fontSize: 10, color: AppColors.textMuted, fontWeight: FontWeight.w600),
               ),
             ],
           ),
         ],
       ),
       actions: [
+        // Tombol Ganti Bahasa (ID / EN)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => LanguageService.instance.toggle(),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.primarySubtle,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.language_rounded, size: 14, color: AppColors.primary),
+                  const SizedBox(width: 4),
+                  Text(
+                    LanguageService.instance.isEnglish ? 'EN' : 'ID',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.only(right: 8),
           child: IconButton(
-            tooltip: 'Pindai QR Alat',
+            tooltip: LanguageService.instance.t('Pindai QR Alat', 'Scan Device QR'),
             icon: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
@@ -270,26 +302,26 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         surfaceTintColor: Colors.transparent,
         indicatorColor: AppColors.primaryLight,
         onDestinationSelected: (idx) => setState(() => _activeTabIndex = idx),
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined, color: AppColors.textMuted),
-            selectedIcon: Icon(Icons.home_rounded, color: AppColors.primary),
-            label: 'Beranda',
+            icon: const Icon(Icons.home_outlined, color: AppColors.textMuted),
+            selectedIcon: const Icon(Icons.home_rounded, color: AppColors.primary),
+            label: LanguageService.instance.t('Beranda', 'Home'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined, color: AppColors.textMuted),
-            selectedIcon: Icon(Icons.calendar_month_rounded, color: AppColors.primary),
-            label: 'Jadwal',
+            icon: const Icon(Icons.calendar_month_outlined, color: AppColors.textMuted),
+            selectedIcon: const Icon(Icons.calendar_month_rounded, color: AppColors.primary),
+            label: LanguageService.instance.t('Jadwal', 'Schedule'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.history_rounded, color: AppColors.textMuted),
-            selectedIcon: Icon(Icons.history_rounded, color: AppColors.primary),
-            label: 'Riwayat',
+            icon: const Icon(Icons.history_rounded, color: AppColors.textMuted),
+            selectedIcon: const Icon(Icons.history_rounded, color: AppColors.primary),
+            label: LanguageService.instance.t('Riwayat', 'History'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings_outlined, color: AppColors.textMuted),
-            selectedIcon: Icon(Icons.settings_rounded, color: AppColors.primary),
-            label: 'Pengaturan',
+            icon: const Icon(Icons.settings_outlined, color: AppColors.textMuted),
+            selectedIcon: const Icon(Icons.settings_rounded, color: AppColors.primary),
+            label: LanguageService.instance.t('Pengaturan', 'Settings'),
           ),
         ],
       ),

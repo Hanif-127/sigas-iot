@@ -34,7 +34,7 @@ class AuthService extends ChangeNotifier {
   }
 
   String get displayName {
-    if (_isGuest) return _userProfile?.fullName ?? 'Pengelola Kios (Demo)';
+    if (_isGuest) return _userProfile?.fullName ?? 'Pengelola Kios';
     return _userProfile?.fullName ??
         _currentUser?.displayName ??
         _currentUser?.email?.split('@').first ??
@@ -42,7 +42,7 @@ class AuthService extends ChangeNotifier {
   }
 
   String get email {
-    if (_isGuest) return 'demo@sigas.id';
+    if (_isGuest) return 'tamu@sigas.id';
     return _currentUser?.email ?? 'Tidak ada email';
   }
 

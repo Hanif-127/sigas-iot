@@ -25,12 +25,23 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
   );
 
   bool _isProcessing = false;
-  bool _isTorchOn = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startCameraExplicitly();
+    });
+  }
+
+  Future<void> _startCameraExplicitly() async {
+    try {
+      await _controller.start();
+      if (mounted) setState(() {});
+    } catch (e) {
+      debugPrint('Error starting camera: $e');
+    }
   }
 
   @override
@@ -443,7 +454,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
 
               const SizedBox(height: 12),
 
-              // Chip Isi Cepat Unit Demo U-07
+              // Chip Isi Cepat Unit Siap Pakai U-07
               InkWell(
                 onTap: () {
                   setDialogState(() {
@@ -461,11 +472,11 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                   ),
                   child: const Row(
                     children: [
-                      Icon(Icons.science_rounded, size: 15, color: AppColors.primary),
+                      Icon(Icons.kitchen_rounded, size: 15, color: AppColors.primary),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Coba Unit Demo (ID: U-07 • PIN: 127127)',
+                          'Isi Cepat Unit Siap Pakai (ID: U-07 • PIN: 127127)',
                           style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
                         ),
                       ),
@@ -542,17 +553,28 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         actions: [
-          IconButton(
-            icon: Icon(
-              _isTorchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
-              color: _isTorchOn ? Colors.amber : Colors.white,
-            ),
-            onPressed: () {
-              _controller.toggleTorch();
-              setState(() => _isTorchOn = !_isTorchOn);
+          ValueListenableBuilder<MobileScannerState>(
+            valueListenable: _controller,
+            builder: (context, state, child) {
+              final isTorchOn = state.torchState == TorchState.on;
+              return IconButton(
+                tooltip: isTorchOn ? 'Matikan Senter' : 'Nyalakan Senter',
+                icon: Icon(
+                  isTorchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+                  color: isTorchOn ? Colors.amber : Colors.white,
+                ),
+                onPressed: () async {
+                  try {
+                    await _controller.toggleTorch();
+                  } catch (e) {
+                    debugPrint('Torch error: $e');
+                  }
+                },
+              );
             },
           ),
           IconButton(
+            tooltip: 'Putar Kamera',
             icon: const Icon(Icons.flip_camera_ios_rounded),
             onPressed: () => _controller.switchCamera(),
           ),

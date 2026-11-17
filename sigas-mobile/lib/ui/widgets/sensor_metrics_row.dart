@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
+import '../../services/language_service.dart';
 
 /// Widget Baris Metrik Sensor — Light mode, aksen biru.
 class SensorMetricsRow extends StatelessWidget {
@@ -18,6 +19,7 @@ class SensorMetricsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService.instance;
     final bool hasTemp = isConnected && dhtValid && temperature > 0.0;
     final bool hasHum = isConnected && dhtValid && humidity > 0.0;
 
@@ -28,10 +30,10 @@ class SensorMetricsRow extends StatelessWidget {
             icon: Icons.thermostat_rounded,
             iconColor: hasTemp ? AppColors.warning : AppColors.textMuted,
             iconBg: hasTemp ? AppColors.warningLight : AppColors.surfaceSubtle,
-            label: 'Suhu Dapur',
+            label: lang.t('Suhu Dapur', 'Kitchen Temp'),
             value: hasTemp ? '${temperature.toStringAsFixed(1)}°' : '--',
             unit: hasTemp ? 'C' : '',
-            subText: hasTemp ? null : (!isConnected ? 'Alat Offline' : 'Belum Ada Sensor'),
+            subText: hasTemp ? null : (!isConnected ? lang.t('Alat Offline', 'Device Offline') : lang.t('Belum Ada Sensor', 'No Sensor Detected')),
             isWarning: hasTemp && temperature >= 45.0,
             hasData: hasTemp,
           ),
@@ -42,10 +44,10 @@ class SensorMetricsRow extends StatelessWidget {
             icon: Icons.water_drop_rounded,
             iconColor: hasHum ? AppColors.accent : AppColors.textMuted,
             iconBg: hasHum ? AppColors.accentLight : AppColors.surfaceSubtle,
-            label: 'Kelembapan',
+            label: lang.t('Kelembapan', 'Humidity'),
             value: hasHum ? '${humidity.round()}' : '--',
             unit: hasHum ? '%' : '',
-            subText: hasHum ? null : (!isConnected ? 'Alat Offline' : 'Belum Ada Sensor'),
+            subText: hasHum ? null : (!isConnected ? lang.t('Alat Offline', 'Device Offline') : lang.t('Belum Ada Sensor', 'No Sensor Detected')),
             isWarning: false,
             hasData: hasHum,
           ),

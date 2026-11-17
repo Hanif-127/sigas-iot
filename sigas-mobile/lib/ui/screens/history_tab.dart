@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../constants/app_colors.dart';
 import '../../models/incident_log.dart';
 import '../../services/sigas_service.dart';
+import '../../services/language_service.dart';
 import '../widgets/telemetry_chart_widget.dart';
 
 /// Tab 3: Riwayat Kejadian & Grafik Telemetri Real-time (Proposal Hal 6 & 7)
@@ -111,9 +112,9 @@ class _HistoryTabState extends State<HistoryTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'RIWAYAT KEJADIAN',
-                style: TextStyle(
+              Text(
+                LanguageService.instance.t('RIWAYAT KEJADIAN', 'INCIDENT HISTORY'),
+                style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 0.6,
@@ -130,7 +131,10 @@ class _HistoryTabState extends State<HistoryTab> {
                 ),
                 onPressed: _exportCsv,
                 icon: const Icon(Icons.file_download_outlined, size: 16),
-                label: const Text('Ekspor CSV', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                label: Text(
+                  LanguageService.instance.t('Ekspor CSV', 'Export CSV'),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),

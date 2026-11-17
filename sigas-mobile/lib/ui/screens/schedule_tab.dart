@@ -3,6 +3,7 @@ import '../../constants/app_colors.dart';
 import '../../models/kitchen_unit.dart';
 import '../../models/schedule_model.dart';
 import '../../services/sigas_service.dart';
+import '../../services/language_service.dart';
 
 /// Tab 2: Jadwal Operasional Toko & Auto-Lock Regulator (Proposal Hal 2 & 10)
 class ScheduleTab extends StatefulWidget {
@@ -27,7 +28,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
   int? _syncedDaysMask;
 
   static const List<Map<String, dynamic>> _timerPresets = [
-    {'label': '15 Detik (Demo)', 'sec': 15},
+    {'label': '15 Detik (Uji Cepat)', 'sec': 15},
     {'label': '5 Menit (Rebus)', 'sec': 300},
     {'label': '15 Menit (Kukus)', 'sec': 900},
     {'label': '30 Menit (Kaldu)', 'sec': 1800},
@@ -507,32 +508,42 @@ class _ScheduleTabState extends State<ScheduleTab> {
           // BAGIAN 2: JADWAL OPERASIONAL BUKA & TUTUP DAPUR (RTC DS3231)
           // =================================================================
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'JADWAL BUKA & TUTUP DAPUR (RTC)',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
-                  color: AppColors.textMuted,
+              Expanded(
+                child: Text(
+                  LanguageService.instance.t('JADWAL BUKA & TUTUP DAPUR (RTC)', 'KITCHEN SCHEDULE (RTC)'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                    color: AppColors.textMuted,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    unit.scheduleEnabled ? 'Auto-Lock Aktif' : 'Nonaktif',
+                    unit.scheduleEnabled
+                        ? LanguageService.instance.t('Auto-Lock Aktif', 'Auto-Lock Active')
+                        : LanguageService.instance.t('Nonaktif', 'Disabled'),
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: unit.scheduleEnabled ? AppColors.primaryAccent : AppColors.textMuted,
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  Switch(
-                    value: unit.scheduleEnabled,
-                    activeThumbColor: AppColors.primaryAccent,
-                    onChanged: (val) => widget.service.toggleScheduleEnabled(val),
+                  const SizedBox(width: 4),
+                  Transform.scale(
+                    scale: 0.8,
+                    child: Switch(
+                      value: unit.scheduleEnabled,
+                      activeThumbColor: AppColors.primaryAccent,
+                      onChanged: (val) => widget.service.toggleScheduleEnabled(val),
+                    ),
                   ),
                 ],
               ),
