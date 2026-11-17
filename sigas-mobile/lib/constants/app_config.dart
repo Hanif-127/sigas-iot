@@ -3,7 +3,7 @@ class AppConfig {
   // Informasi Aplikasi
   static const String appName = 'SIGAS Mobile';
   static const String appSubtitle = 'Sistem Proteksi Gas UMKM';
-  static const String version = '1.0.0';
+  static const String version = '1.0.4';
 
   // Ambang Batas Sensor Gas MQ-6 (PPM)
   static const double gasNormalMax = 200.0;   // < 200 PPM: Kondisi Normal (Aman)

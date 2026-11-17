@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
+import '../../constants/app_config.dart';
 import '../../services/sigas_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/language_service.dart';
@@ -151,9 +152,9 @@ class SettingsTab extends StatelessWidget {
           Center(
             child: Column(
               children: [
-                const Text(
-                  'SIGAS Smart Gas Safety System • v1.0.0',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+                Text(
+                  'SIGAS Smart Gas Safety System • v${AppConfig.version}',
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 2),
                 Text(
