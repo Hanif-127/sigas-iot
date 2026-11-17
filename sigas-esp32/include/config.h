@@ -51,4 +51,10 @@
 // 0 = Normal (pin/kabel di atas), 2 = Flip 180 derajat (terbalik di enclosure)
 #define OLED_ROTATION               0
 
+// ============================================================================
+// OFFSET KALIBRASI SUHU & KELEMBABAN (DHT22)
+// ============================================================================
+#define DHT_TEMP_OFFSET_C           0.0f  // Koreksi offset suhu (Celcius)
+#define DHT_HUM_OFFSET_PCT          0.0f  // Koreksi offset kelembaban (%RH)
+
 #endif // CONFIG_H

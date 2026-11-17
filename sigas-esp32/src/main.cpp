@@ -41,6 +41,7 @@
 #include <DNSServer.h>
 #include <Preferences.h>
 #include <Wire.h>
+#include <time.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <RTClib.h>
@@ -112,7 +113,10 @@ String storedSsid = "";
 String storedPassword = "";
 String storedDeviceId = DEFAULT_DEVICE_ID;
 String storedPairingPin = DEFAULT_PAIRING_PIN;
-float sensorR0 = 3.00f; // Baseline hambatan udara bersih MQ-6 (kOhm)
+float sensorR0 = MQ6_R0_DEFAULT_KOHM;          // Baseline hambatan udara bersih MQ-6 (kOhm)
+float calibratedBaselineR0 = MQ6_R0_DEFAULT_KOHM; // Jangkar R0 tersimpan agar drift tidak kabur
+bool mq6SignalValid = false;
+float prevDriftRs = 0.0f;
 
 // Jadwal Operasional Kios
 int scheduleOpenHour = 6;
@@ -151,6 +155,14 @@ float latestMq6Rs = 30.0f;
 // Variabel Lingkungan Dapur
 float temperatureC = 0.0f;
 float humidityPercent = 0.0f;
+uint8_t dhtFailStreak = 0;
+
+// Fallback Soft Clock & Sinkronisasi Waktu NTP
+uint32_t softClockBaseEpoch = 0;
+unsigned long softClockSyncMillis = 0;
+bool softClockSynced = false;
+bool ntpSyncTriggered = false;
+bool ntpTimeApplied = false;
 
 // Waktu & Persistensi
 unsigned long persistenceStartTime = 0;
@@ -180,11 +192,18 @@ void loadPreferences();
 void saveWiFiPreferences(const String& ssid, const String& pass, const String& devId);
 void saveSchedulePreferences(int openH, int openM, int closeH, int closeM, bool enabled);
 void saveR0Preference(float r0);
+void resetGasFilterBuffer(float initialPpm);
 
 float readMq6MilliVolts();
 float computeRsFromMv(float mv);
 float convertMvToPpm(float mv);
 void calibrateMQ6(bool forceRecalibrate);
+
+bool readDhtSafe();
+void scanI2CBus();
+DateTime getCurrentDateTime();
+void setSystemDateTime(const DateTime& dt, bool markSynced);
+void printHardwareDiagnostics();
 
 void setSolenoid(bool open);
 void setBuzzer(bool active);
@@ -256,20 +275,35 @@ void setup() {
   analogSetAttenuation(ADC_11db);
   pinMode(PIN_MQ6_ANALOG, INPUT);
 
-  // 4. Inisialisasi Sensor DHT22
-  pinMode(PIN_DHT, INPUT_PULLUP);
-  dht.begin();
-  Serial.println("  [V] Sensor Suhu & Kelembaban DHT22 Siap.");
+  // 4. Inisialisasi Sensor DHT22 (40us pull-up timing optimal untuk ESP32)
+  dht.begin(40);
+  Serial.println("  [V] Driver Sensor Suhu & Kelembaban DHT22 Diinisialisasi.");
 
   // 5. Muat Preferensi Pengaturan dari NVS Flash Memory
   loadPreferences();
 
-  // 6. Inisialisasi Bus I2C (OLED SSD1306 & RTC DS3231)
+  // 6. Inisialisasi Bus I2C (100 kHz aman untuk kabel panjang OLED SSD1306 & RTC DS3231)
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   Wire.setTimeOut(50);
+  Wire.setClock(100000);
+  scanI2CBus();
+
+  if (rtc.begin()) {
+    rtcFound = true;
+    if (rtc.lostPower()) {
+      rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+      Serial.println("  [!] Daya RTC sempat putus, diatur ke waktu kompilasi.");
+    }
+    setSystemDateTime(rtc.now(), true);
+    Serial.println("  [V] Hardware RTC DS3231 Siap & Berjalan.");
+  } else {
+    setSystemDateTime(DateTime(F(__DATE__), F(__TIME__)), false);
+    Serial.println("  [X] RTC DS3231 tidak terdeteksi! Pakai soft-clock berjalan (+ NTP saat Wi-Fi aktif).");
+  }
 
   if (display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS)) {
     oledFound = true;
+    Wire.setClock(100000); // Kembalikan ke 100kHz agar berbagi bus stabil dengan DS3231
     display.setRotation(OLED_ROTATION);
     display.setTextWrap(false);
     display.setTextSize(1);
@@ -284,42 +318,28 @@ void setup() {
     Serial.println("  [X] Layar OLED SSD1306 tidak terdeteksi pada 0x3C!");
   }
 
-  if (rtc.begin()) {
-    rtcFound = true;
-    if (rtc.lostPower()) {
-      rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
-      Serial.println("  [!] Daya RTC sempat putus, diatur ke waktu kompilasi.");
-    }
-    Serial.println("  [V] Hardware RTC DS3231 Siap & Berjalan.");
-  } else {
-    Serial.println("  [X] RTC DS3231 tidak terdeteksi! Menggunakan fallback jam lokal.");
-  }
-
   // 7. Pemanasan MQ-6 & Verifikasi Baseline R0
   calibrateMQ6(false);
 
-  // 8. Pembacaan Awal Sensor DHT22
-  float initT = dht.readTemperature();
-  float initH = dht.readHumidity();
-  if (!isnan(initT) && !isnan(initH)) {
-    temperatureC = initT;
-    humidityPercent = initH;
-    dhtValid = true;
+  // 8. Pembacaan Awal Sensor DHT22 (setelah jeda > 2 detik pasca power-up)
+  if (readDhtSafe()) {
+    Serial.printf("  [V] DHT22 Terbaca: %.1f C | %.0f%% RH\n", temperatureC, humidityPercent);
+  } else {
+    Serial.printf("  [!] DHT22 gagal dibaca saat boot (GPIO %d idle=%s).\n",
+                  PIN_DHT, digitalRead(PIN_DHT) ? "HIGH" : "LOW");
   }
 
-  // 9. Inisialisasi Buffer Moving Average
+  // 9. Inisialisasi Buffer Moving Average MQ-6
   float initMv = readMq6MilliVolts();
   float initPpm = convertMvToPpm(initMv);
-  for (int i = 0; i < MOVING_AVG_WINDOW_SIZE; i++) {
-    gasSamples[i] = initPpm;
-  }
-  filteredGasPpm = initPpm;
+  resetGasFilterBuffer(initPpm);
 
-  // 10. Hubungkan ke Wi-Fi & Firebase (Non-blocking awal dengan timeout 3.5 detik)
+  // 10. Hubungkan ke Wi-Fi & Firebase (Non-blocking awal dengan timeout 3 detik)
   initWiFiAndFirebase();
 
-  Serial.println("\n  [V] Sistem Siap Menjaga Keselamatan Dapur UMKM!");
-  Serial.println("  [i] Tahan Tombol (GPIO 4) > 8 Detik untuk Masuk Mode AP Web Config.\n");
+  printHardwareDiagnostics();
+  Serial.println("  [V] Sistem Siap Menjaga Keselamatan Dapur UMKM!");
+  Serial.println("  [i] Ketik DIAG, CAL_MQ6, atau RESET_R0 di Serial Monitor kapan saja.\n");
 }
 
 // ============================================================================
@@ -382,31 +402,49 @@ void loop() {
     filteredGasPpm = sum / (float)MOVING_AVG_WINDOW_SIZE;
   }
 
-  // 4. Adaptasi Baseline Drift Sensor MQ-6 (Hanya jika benar-benar bersih > 1000 ms)
-  if (nowMillis - lastDriftAdaptMillis >= 1000) {
+  // 4. Adaptasi Baseline Drift Halus Sensor MQ-6 (Aktif setelah heater hangat > 45s & sinyal stabil)
+  if (nowMillis - lastDriftAdaptMillis >= MQ6_DRIFT_INTERVAL_MS) {
     lastDriftAdaptMillis = nowMillis;
-    if (currentState == STATE_NORMAL && filteredGasPpm < 35.0f && latestMq6Rs > (sensorR0 * 10.2f)) {
-      float targetR0 = latestMq6Rs / 10.0f;
-      sensorR0 += (targetR0 - sensorR0) * 0.01f;
+    if (nowMillis >= MQ6_WARMUP_GRACE_MS &&
+        mq6SignalValid &&
+        currentState == STATE_NORMAL &&
+        !persistenceActive &&
+        filteredGasPpm < 40.0f) {
+      bool rsStable = (prevDriftRs > 0.0f) && (fabs(latestMq6Rs - prevDriftRs) / max(1.0f, latestMq6Rs) < 0.03f);
+      prevDriftRs = latestMq6Rs;
+      if (rsStable) {
+        float targetR0 = constrain(latestMq6Rs / MQ6_CLEAN_AIR_RATIO,
+                                   calibratedBaselineR0 * 0.85f,
+                                   calibratedBaselineR0 * 1.25f);
+        targetR0 = constrain(targetR0, MQ6_R0_MIN_KOHM, MQ6_R0_MAX_KOHM);
+        if (targetR0 > sensorR0 * 1.02f || targetR0 < sensorR0 * 0.98f) {
+          sensorR0 += (targetR0 - sensorR0) * 0.01f;
+        }
+      }
+    } else if (mq6SignalValid) {
+      prevDriftRs = latestMq6Rs;
     }
   }
 
-  // 5. Pembacaan Sensor DHT22 Lingkungan Dapur (Tiap 2000 ms)
-  if (nowMillis - lastDhtReadMillis >= 2000) {
+  // 5. Pembacaan Sensor DHT22 Lingkungan Dapur (Tiap 2.5 Detik sesuai min interval 2s)
+  if (nowMillis - lastDhtReadMillis >= DHT_READ_INTERVAL_MS) {
     lastDhtReadMillis = nowMillis;
-    float t = dht.readTemperature();
-    float h = dht.readHumidity();
-    if (!isnan(t) && !isnan(h)) {
-      temperatureC = t;
-      humidityPercent = h;
-      dhtValid = true;
-    } else {
-      dhtValid = false;
-    }
+    readDhtSafe();
   }
 
-  // 6. Baca Waktu RTC DS3231 Presisi
-  DateTime now = (rtcFound) ? rtc.now() : DateTime(2026, 11, 10, 12, 0, 0);
+  // 6. Baca Waktu Sistem (RTC DS3231 / NTP Wi-Fi / Fallback Soft Clock Berjalan)
+  if (!ntpTimeApplied && WiFi.status() == WL_CONNECTED && ntpSyncTriggered) {
+    struct tm timeinfo;
+    if (getLocalTime(&timeinfo, 0)) {
+      DateTime ntpDt(timeinfo.tm_year + 1900, timeinfo.tm_mon + 1, timeinfo.tm_mday,
+                     timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
+      setSystemDateTime(ntpDt, true);
+      ntpTimeApplied = true;
+      Serial.printf("⏰ [NTP] Jam WIB disinkronkan otomatis via internet: %04d-%02d-%02d %02d:%02d:%02d\n",
+                    ntpDt.year(), ntpDt.month(), ntpDt.day(), ntpDt.hour(), ntpDt.minute(), ntpDt.second());
+    }
+  }
+  DateTime now = getCurrentDateTime();
   char tBuf[20];
   snprintf(tBuf, sizeof(tBuf), "%02d:%02d:%02d WIB", now.hour(), now.minute(), now.second());
   String timeStr = String(tBuf);
@@ -448,31 +486,45 @@ void loop() {
   if (nowMillis - lastSerialMillis >= 1000) {
     lastSerialMillis = nowMillis;
     const char* stName = "NORMAL";
-    if (currentState == STATE_EMERGENCY) stName = "EMERGENCY (BAHAYA GAS!)";
-    else if (currentState == STATE_WARNING) stName = "WARNING (REMBESAN)";
-    else if (currentState == STATE_SCHEDULED_LOCK) stName = "SCHEDULED_LOCK (TOKO TUTUP)";
+    if (currentState == STATE_EMERGENCY) stName = "EMERGENCY";
+    else if (currentState == STATE_WARNING) stName = "WARNING";
+    else if (currentState == STATE_SCHEDULED_LOCK) stName = "SCHEDULED_LOCK";
     else if (currentState == STATE_MANUAL_OVERRIDE) stName = "MANUAL_OVERRIDE";
+    else if (currentState == STATE_TIMER_LOCK) stName = "TIMER_LOCK";
 
-    Serial.printf("[%s] %s | Gas: %4.1f PPM (Rs: %.1fk R0: %.2fk) | Katup: %s | Buzzer: %s | Suhu: %.1fC | WiFi: %s\n",
-                  timeStr.c_str(), stName, filteredGasPpm, latestMq6Rs, sensorR0,
+    Serial.printf("[%s] %s | Gas: %4.1f PPM (ADC:%4d %.0fmV Rs:%.1fk R0:%.2fk%s) | DHT:%s (%.1fC %.0f%%) | Katup:%s | Buzzer:%s | WiFi:%s\n",
+                  timeStr.c_str(), stName, filteredGasPpm,
+                  latestRawAdc, latestMq6Mv, latestMq6Rs, sensorR0,
+                  mq6SignalValid ? "" : " LOW!",
+                  dhtValid ? "OK" : "NaN", temperatureC, humidityPercent,
                   valveIsOpen ? "BUKA" : "TUTUP",
                   (buzzerIsActive && !isBuzzerMuted) ? "ON" : (isBuzzerMuted ? "MUTED" : "OFF"),
-                  temperatureC,
                   (WiFi.status() == WL_CONNECTED) ? "ONLINE" : "OFFLINE");
   }
 
-  // 15. Eksekusi Perintah Terminal Serial (SET_TIME / CAL_MQ6)
+  // 15. Eksekusi Perintah Terminal Serial (DIAG / CAL_MQ6 / RESET_R0 / SET_TIME)
   if (Serial.available()) {
     String cmd = Serial.readStringUntil('\n');
     cmd.trim();
-    if (cmd.startsWith("SET_TIME:") && rtcFound) {
+    if (cmd.startsWith("SET_TIME:")) {
       int y, m, d, hh, mm, ss;
       if (sscanf(cmd.c_str() + 9, "%d,%d,%d,%d,%d,%d", &y, &m, &d, &hh, &mm, &ss) == 6) {
-        rtc.adjust(DateTime(y, m, d, hh, mm, ss));
+        setSystemDateTime(DateTime(y, m, d, hh, mm, ss), true);
         Serial.printf("[RTC] Waktu berhasil disetel manual: %04d-%02d-%02d %02d:%02d:%02d WIB\n", y, m, d, hh, mm, ss);
       }
     } else if (cmd == "CAL_MQ6") {
       calibrateMQ6(true);
+    } else if (cmd == "RESET_R0") {
+      prefs.begin("sigas", false);
+      prefs.putBool("r0_cal", false);
+      prefs.end();
+      r0WasCalibrated = false;
+      sensorR0 = MQ6_R0_DEFAULT_KOHM;
+      calibratedBaselineR0 = MQ6_R0_DEFAULT_KOHM;
+      Serial.println("[NVS] Status kalibrasi R0 direset -> memulai kalibrasi ulang MQ-6...");
+      calibrateMQ6(true);
+    } else if (cmd == "DIAG") {
+      printHardwareDiagnostics();
     }
   }
 }
@@ -482,11 +534,11 @@ void loop() {
 // ============================================================================
 void loadPreferences() {
   prefs.begin("sigas", true); // Mode Read-Only
-  storedSsid = prefs.getString("wifi_ssid", DEFAULT_WIFI_SSID);
-  storedPassword = prefs.getString("wifi_pass", DEFAULT_WIFI_PASSWORD);
-  storedDeviceId = prefs.getString("dev_id", DEFAULT_DEVICE_ID);
-  storedPairingPin = prefs.getString("dev_pin", DEFAULT_PAIRING_PIN);
-  sensorR0 = prefs.getFloat("sensor_r0", 3.00f);
+  storedSsid = prefs.isKey("wifi_ssid") ? prefs.getString("wifi_ssid", DEFAULT_WIFI_SSID) : String(DEFAULT_WIFI_SSID);
+  storedPassword = prefs.isKey("wifi_pass") ? prefs.getString("wifi_pass", DEFAULT_WIFI_PASSWORD) : String(DEFAULT_WIFI_PASSWORD);
+  storedDeviceId = prefs.isKey("dev_id") ? prefs.getString("dev_id", DEFAULT_DEVICE_ID) : String(DEFAULT_DEVICE_ID);
+  storedPairingPin = prefs.isKey("dev_pin") ? prefs.getString("dev_pin", DEFAULT_PAIRING_PIN) : String(DEFAULT_PAIRING_PIN);
+  sensorR0 = prefs.getFloat("sensor_r0", MQ6_R0_DEFAULT_KOHM);
   r0WasCalibrated = prefs.getBool("r0_cal", false);
   scheduleOpenHour = prefs.getInt("sch_open_h", 6);
   scheduleOpenMinute = prefs.getInt("sch_open_m", 0);
@@ -495,10 +547,11 @@ void loadPreferences() {
   scheduleEnabled = prefs.getBool("sch_enabled", true);
   prefs.end();
 
-  if (sensorR0 < 1.0f || sensorR0 > 25.0f) {
-    sensorR0 = 3.00f;
+  if (isnan(sensorR0) || sensorR0 < MQ6_R0_MIN_KOHM || sensorR0 > MQ6_R0_MAX_KOHM) {
+    sensorR0 = MQ6_R0_DEFAULT_KOHM;
     r0WasCalibrated = false;
   }
+  calibratedBaselineR0 = sensorR0;
 
   Serial.println("[NVS] Data Konfigurasi Flash Memory Berhasil Dimuat:");
   Serial.printf("  Device ID    : %s\n", storedDeviceId.c_str());
@@ -541,27 +594,58 @@ void saveSchedulePreferences(int openH, int openM, int closeH, int closeM, bool 
 }
 
 void saveR0Preference(float r0) {
+  r0 = constrain(r0, MQ6_R0_MIN_KOHM, MQ6_R0_MAX_KOHM);
   prefs.begin("sigas", false);
   prefs.putFloat("sensor_r0", r0);
   prefs.putBool("r0_cal", true);
   prefs.end();
   sensorR0 = r0;
+  calibratedBaselineR0 = r0;
   r0WasCalibrated = true;
   Serial.printf("[NVS] Baseline R0 MQ-6 disimpan permanen: %.2f kOhm\n", r0);
 }
 
+void resetGasFilterBuffer(float initialPpm) {
+  for (int i = 0; i < MOVING_AVG_WINDOW_SIZE; i++) {
+    gasSamples[i] = initialPpm;
+  }
+  sampleIndex = 0;
+  filteredGasPpm = initialPpm;
+}
+
 // ============================================================================
-// KONVERSI & KALIBRASI SENSOR GAS MQ-6 (EFUSE + ANTI-SATURASI ADC ESP32)
+// KONVERSI & KALIBRASI SENSOR GAS MQ-6 (TRIMMED-MEDIAN ADC + ANTI-SATURASI)
 // ============================================================================
 float readMq6MilliVolts() {
-  uint32_t mvSum = 0;
+  const int N = 21;
+  uint16_t mvSamples[N];
   uint32_t adcSum = 0;
-  for (int i = 0; i < 16; i++) {
-    mvSum += analogReadMilliVolts(PIN_MQ6_ANALOG);
-    adcSum += analogRead(PIN_MQ6_ANALOG);
+  for (int i = 0; i < N; i++) {
+    mvSamples[i] = (uint16_t)analogReadMilliVolts(PIN_MQ6_ANALOG);
+    adcSum += (uint32_t)analogRead(PIN_MQ6_ANALOG);
+    delayMicroseconds(200);
   }
-  latestRawAdc = adcSum / 16;
-  latestMq6Mv = (float)mvSum / 16.0f;
+
+  // Insertion sort untuk membuang lonjakan noise RF Wi-Fi / transien relay
+  for (int i = 1; i < N; i++) {
+    uint16_t key = mvSamples[i];
+    int j = i - 1;
+    while (j >= 0 && mvSamples[j] > key) {
+      mvSamples[j + 1] = mvSamples[j];
+      j--;
+    }
+    mvSamples[j + 1] = key;
+  }
+
+  // Rata-rata 11 sampel tengah (buang 5 terbawah & 5 teratas)
+  uint32_t midSum = 0;
+  for (int i = 5; i < N - 5; i++) {
+    midSum += mvSamples[i];
+  }
+
+  latestRawAdc = (int)(adcSum / N);
+  latestMq6Mv = (float)midSum / (float)(N - 10);
+  mq6SignalValid = (latestMq6Mv >= MQ6_MV_MIN_VALID && latestRawAdc >= 12);
   return latestMq6Mv;
 }
 
@@ -576,15 +660,17 @@ float computeRsFromMv(float mv) {
     if (vEff > 4.75f) vEff = 4.75f;
   }
 
-  // Rs = ((Vref - Vout) / Vout) * RL  (RL = 10 kOhm, Vref = 5.0V)
-  float rs = ((5.0f - vEff) / vEff) * 10.0f;
+  // Rs = ((Vcc - Vout) / Vout) * RL
+  float vcc = MQ6_VCC_MV / 1000.0f;
+  float rs = ((vcc - vEff) / vEff) * MQ6_RL_KOHM;
   if (rs < 0.2f) rs = 0.2f;
   return rs;
 }
 
 float convertMvToPpm(float mv) {
   latestMq6Rs = computeRsFromMv(mv);
-  float ratio = latestMq6Rs / sensorR0;
+  float safeR0 = (sensorR0 >= MQ6_R0_MIN_KOHM) ? sensorR0 : MQ6_R0_DEFAULT_KOHM;
+  float ratio = latestMq6Rs / safeR0;
 
   // Rumus datasheet MQ-6: PPM = 1000 * (Rs/R0)^(-1.67)
   float ppm = 1000.0f * pow(ratio, -1.67f);
@@ -594,46 +680,281 @@ float convertMvToPpm(float mv) {
 }
 
 void calibrateMQ6(bool forceRecalibrate) {
-  // Pemanasan awal heater MQ-6 (4 detik)
-  if (oledFound) {
-    for (int s = 4; s > 0; s--) {
-      display.clearDisplay();
-      display.setTextSize(1);
-      display.setTextWrap(false);
-      drawOledBanner(true, "PROYEK  S I G A S");
-      display.setTextColor(SSD1306_WHITE);
-      char buf[28];
-      snprintf(buf, sizeof(buf), "Pemanasan MQ-6 (%ds)", s);
-      drawOledCentered(26, String(buf));
-      display.drawRect(14, 44, 100, 8, SSD1306_WHITE);
-      display.fillRect(16, 46, (5 - s) * 24, 4, SSD1306_WHITE);
-      display.display();
-      delay(1000);
-    }
-  }
+  const bool needCalibrate = (forceRecalibrate || !r0WasCalibrated);
 
-  // Jika sudah pernah terkalibrasi di NVS dan bukan permintaan paksa:
-  // Lindungi nilai R0 tersimpan agar tidak terkorupsi saat ada gas di ruangan saat boot!
-  if (r0WasCalibrated && !forceRecalibrate) {
-    Serial.printf("  [V] Menggunakan Baseline R0 tersimpan di Flash NVS: %.2f kOhm\n", sensorR0);
+  // Boot normal bila R0 sudah terkalibrasi di NVS: cukup pre-heat singkat 4 detik
+  if (!needCalibrate) {
+    if (oledFound) {
+      for (int s = 4; s > 0; s--) {
+        display.clearDisplay();
+        display.setTextSize(1);
+        display.setTextWrap(false);
+        drawOledBanner(true, "PROYEK  S I G A S");
+        display.setTextColor(SSD1306_WHITE);
+        char buf[28];
+        snprintf(buf, sizeof(buf), "Pemanasan MQ-6 (%ds)", s);
+        drawOledCentered(26, String(buf));
+        display.drawRect(14, 44, 100, 8, SSD1306_WHITE);
+        display.fillRect(16, 46, (5 - s) * 24, 4, SSD1306_WHITE);
+        display.display();
+        delay(1000);
+      }
+    } else {
+      delay(2500);
+    }
+
+    float mv = readMq6MilliVolts();
+    float rs = computeRsFromMv(mv);
+    latestMq6Rs = rs;
+    Serial.printf("  [V] Pakai R0 NVS: %.2f kOhm | MQ-6 saat ini -> ADC:%4d | %.0fmV | Rs:%.2fk (%s)\n",
+                  sensorR0, latestRawAdc, mv, rs,
+                  mq6SignalValid ? "SINYAL OK" : "HEATER DINGIN/LOW");
     return;
   }
 
-  Serial.println("  [+] Melakukan pengukuran kalibrasi udara bersih MQ-6...");
+  // Kalibrasi penuh / paksa: tunggu heater stabil & sinyal ADC di atas zona mati
+  const int maxWaitSec = forceRecalibrate ? 20 : 12;
+  const int minWaitSec = forceRecalibrate ? 5 : 4;
+  float prevWinRs = 0.0f;
+  int stableStreak = 0;
+
+  Serial.println("  [+] Memulai stabilisasi & kalibrasi udara bersih MQ-6...");
+  for (int sec = 1; sec <= maxWaitSec; sec++) {
+    float rsWinSum = 0.0f;
+    float mvWinSum = 0.0f;
+    for (int k = 0; k < 10; k++) {
+      float mv = readMq6MilliVolts();
+      mvWinSum += mv;
+      rsWinSum += computeRsFromMv(mv);
+      delay(80);
+    }
+    float winMv = mvWinSum / 10.0f;
+    float winRs = rsWinSum / 10.0f;
+    bool winValid = (winMv >= MQ6_MV_MIN_VALID && latestRawAdc >= 12);
+
+    if (winValid && prevWinRs > 0.0f) {
+      float relDelta = fabs(winRs - prevWinRs) / max(1.0f, winRs);
+      stableStreak = (relDelta <= 0.03f) ? (stableStreak + 1) : 0;
+    } else {
+      stableStreak = 0;
+    }
+    prevWinRs = winRs;
+
+    Serial.printf("      [t=%2ds/%2ds] ADC:%4d | %4.0fmV | Rs:%6.2fk | Stabil:%d/2\n",
+                  sec, maxWaitSec, latestRawAdc, winMv, winRs, stableStreak);
+
+    if (oledFound) {
+      display.clearDisplay();
+      display.setTextSize(1);
+      display.setTextWrap(false);
+      drawOledBanner(true, forceRecalibrate ? "KALIBRASI  M Q - 6" : "PROYEK  S I G A S");
+      display.setTextColor(SSD1306_WHITE);
+      char buf[28];
+      snprintf(buf, sizeof(buf), "Stabilisasi %ds/%ds", sec, maxWaitSec);
+      drawOledCentered(24, String(buf));
+      snprintf(buf, sizeof(buf), "ADC:%d %.0fmV", latestRawAdc, winMv);
+      drawOledCentered(35, String(buf));
+      int barFill = constrain((sec * 96) / maxWaitSec, 4, 96);
+      display.drawRect(14, 48, 100, 8, SSD1306_WHITE);
+      display.fillRect(16, 50, barFill, 4, SSD1306_WHITE);
+      display.display();
+    }
+
+    if (sec >= minWaitSec && winValid && stableStreak >= 2) {
+      Serial.println("  [V] Heater MQ-6 stabil lebih awal!");
+      break;
+    }
+    delay(200);
+  }
+
+  // Sampling presisi akhir udara bersih (30 pembacaan)
   float rsSum = 0.0f;
+  float mvSum = 0.0f;
+  int validCount = 0;
   for (int i = 0; i < 30; i++) {
     float mv = readMq6MilliVolts();
+    mvSum += mv;
     rsSum += computeRsFromMv(mv);
+    if (mq6SignalValid) validCount++;
     delay(40);
   }
+
+  float avgMv = mvSum / 30.0f;
   float rsCleanAir = rsSum / 30.0f;
-  float newR0 = rsCleanAir / 10.0f; // Rasio udara bersih datasheet = 10.0
+  latestMq6Mv = avgMv;
+  latestMq6Rs = rsCleanAir;
 
-  if (newR0 < 1.5f) newR0 = 1.5f; // Batas bawah proteksi
+  if (validCount < 15 || avgMv < MQ6_MV_MIN_VALID) {
+    Serial.printf("  [!] KALIBRASI DITUNDA: Sinyal MQ-6 masih rendah (ADC:%d, %.0fmV < %.0fmV).\n",
+                  latestRawAdc, avgMv, MQ6_MV_MIN_VALID);
+    Serial.println("      Cek kabel GX12-3, catu 5V heater, atau tunggu 1-2 menit lalu ketik CAL_MQ6.");
+    if (oledFound) {
+      display.clearDisplay();
+      drawOledBanner(false, "KALIBRASI  DITUNDA");
+      display.setTextColor(SSD1306_WHITE);
+      drawOledCentered(26, "Sinyal MQ-6 Rendah");
+      char buf[28];
+      snprintf(buf, sizeof(buf), "ADC:%d  %.0fmV", latestRawAdc, avgMv);
+      drawOledCentered(40, String(buf));
+      display.display();
+      delay(1400);
+    }
+    resetGasFilterBuffer(convertMvToPpm(avgMv));
+    return;
+  }
+
+  float newR0 = constrain(rsCleanAir / MQ6_CLEAN_AIR_RATIO, MQ6_R0_MIN_KOHM, MQ6_R0_MAX_KOHM);
   saveR0Preference(newR0);
+  float calPpm = convertMvToPpm(avgMv);
+  resetGasFilterBuffer(calPpm);
+  prevDriftRs = rsCleanAir;
 
-  Serial.printf("  [V] Kalibrasi Sukses! ADC: %d | mV: %.0f | Rs: %.2f kOhm | R0: %.2f kOhm\n",
-                latestRawAdc, latestMq6Mv, rsCleanAir, sensorR0);
+  Serial.printf("  [V] Kalibrasi MQ-6 Sukses! ADC:%d | %.0fmV | Rs:%.2fk | R0:%.2fk | PPM:%.1f\n",
+                latestRawAdc, avgMv, rsCleanAir, sensorR0, calPpm);
+
+  if (oledFound && forceRecalibrate) {
+    display.clearDisplay();
+    drawOledBanner(true, "KALIBRASI  SUKSES");
+    display.setTextColor(SSD1306_WHITE);
+    char buf[28];
+    snprintf(buf, sizeof(buf), "R0 : %.2f kOhm", sensorR0);
+    drawOledCentered(26, String(buf));
+    snprintf(buf, sizeof(buf), "Clean: %.1f PPM", calPpm);
+    drawOledCentered(40, String(buf));
+    display.display();
+    delay(1200);
+  }
+}
+
+// ============================================================================
+// SENSOR LINGKUNGAN DHT22, PEMINDAIAN I2C & WAKTU SISTEM
+// ============================================================================
+bool readDhtSafe() {
+  float rawT = dht.readTemperature();
+  float rawH = dht.readHumidity();
+
+  if (!isnan(rawT) && !isnan(rawH) &&
+      rawT >= -40.0f && rawT <= 85.0f &&
+      rawH >= 0.0f && rawH <= 100.0f) {
+    temperatureC = rawT + DHT_TEMP_OFFSET_C;
+    humidityPercent = constrain(rawH + DHT_HUM_OFFSET_PCT, 0.0f, 100.0f);
+    dhtFailStreak = 0;
+    dhtValid = true;
+    return true;
+  }
+
+  if (dhtFailStreak < 255) dhtFailStreak++;
+  if (dhtFailStreak >= DHT_MAX_FAIL_STREAK) {
+    dhtValid = false;
+  }
+  return false;
+}
+
+void scanI2CBus() {
+  Serial.println("  [i] Memindai Bus I2C (SDA=GPIO21, SCL=GPIO22 @ 100kHz)...");
+  int foundCount = 0;
+  for (uint8_t addr = 0x08; addr <= 0x77; addr++) {
+    Wire.beginTransmission(addr);
+    if (Wire.endTransmission() == 0) {
+      foundCount++;
+      const char* label = "Perangkat I2C";
+      if (addr == OLED_ADDRESS) label = "OLED SSD1306";
+      else if (addr == 0x68) label = "RTC DS3231";
+      else if (addr == 0x57) label = "EEPROM AT24C32 (Modul RTC)";
+      Serial.printf("      -> Ditemukan alamat 0x%02X (%s)\n", addr, label);
+    }
+  }
+  if (foundCount == 0) {
+    Serial.println("      [!] Tidak ada perangkat I2C yang merespons! Cek SDA/SCL & VCC.");
+  }
+}
+
+DateTime getCurrentDateTime() {
+  if (rtcFound) {
+    DateTime rtcNow = rtc.now();
+    if (rtcNow.year() >= 2024 && rtcNow.year() <= 2099) {
+      return rtcNow;
+    }
+  }
+  unsigned long elapsedSec = (millis() - softClockSyncMillis) / 1000UL;
+  return DateTime((uint32_t)(softClockBaseEpoch + elapsedSec));
+}
+
+void setSystemDateTime(const DateTime& dt, bool markSynced) {
+  softClockBaseEpoch = dt.unixtime();
+  softClockSyncMillis = millis();
+  softClockSynced = markSynced;
+  if (rtcFound) {
+    rtc.adjust(dt);
+  }
+}
+
+void probeDhtChannel(uint32_t wakeLowUs, int& transitionsOut) {
+  transitionsOut = 0;
+  pinMode(PIN_DHT, OUTPUT);
+  digitalWrite(PIN_DHT, LOW);
+  if (wakeLowUs >= 2000) {
+    delay(wakeLowUs / 1000);
+  } else {
+    delayMicroseconds(wakeLowUs);
+  }
+  pinMode(PIN_DHT, INPUT_PULLUP);
+  delayMicroseconds(20);
+
+  uint32_t t0 = micros();
+  int prev = digitalRead(PIN_DHT);
+  while (micros() - t0 < 6000UL) {
+    int cur = digitalRead(PIN_DHT);
+    if (cur != prev) {
+      transitionsOut++;
+      prev = cur;
+      if (transitionsOut >= 100) break;
+    }
+  }
+}
+
+void printHardwareDiagnostics() {
+  float mv = readMq6MilliVolts();
+  float rs = computeRsFromMv(mv);
+  float ppm = convertMvToPpm(mv);
+  int dhtIdle = digitalRead(PIN_DHT);
+  int dht22Edges = 0;
+  int dht11Edges = 0;
+  if (!dhtValid) {
+    probeDhtChannel(1500, dht22Edges);
+    delay(50);
+    probeDhtChannel(20000, dht11Edges);
+  }
+  DateTime dt = getCurrentDateTime();
+
+  Serial.println("\n================ DIAGNOSTIK SENSOR & HARDWARE SIGAS ================");
+  scanI2CBus();
+  Serial.printf("  OLED (0x%02X) : %s (Rotasi=%d)\n", OLED_ADDRESS, oledFound ? "TERDETEKSI" : "TIDAK ADA", OLED_ROTATION);
+  Serial.printf("  RTC DS3231  : %s | Waktu=%04d-%02d-%02d %02d:%02d:%02d WIB (%s)\n",
+                rtcFound ? "TERDETEKSI" : "FALLBACK SOFT-CLOCK",
+                dt.year(), dt.month(), dt.day(), dt.hour(), dt.minute(), dt.second(),
+                softClockSynced ? "TERSINKRON" : "BELUM SINKRON");
+  Serial.printf("  MQ-6 (GPIO%d): ADC=%d | mV=%.0f | Rs=%.2f kOhm | R0=%.2f kOhm | PPM=%.1f | Sinyal=%s\n",
+                PIN_MQ6_ANALOG, latestRawAdc, mv, rs, sensorR0, ppm,
+                mq6SignalValid ? "VALID (>=160mV)" : "RENDAH/COLD (<160mV)");
+  Serial.printf("  DHT22(GPIO%d): Idle=%s | Valid=%s | FailStreak=%u | T=%.1f C | RH=%.0f%%\n",
+                PIN_DHT, dhtIdle ? "HIGH (Pull-up OK)" : "LOW (Cek kabel/VCC!)",
+                dhtValid ? "YA" : "TIDAK (NaN)", dhtFailStreak, temperatureC, humidityPercent);
+  if (!dhtValid) {
+    Serial.printf("  DHT Probe   : Respon 1.5ms(DHT22)=%d edge | 20ms(DHT11)=%d edge\n",
+                  dht22Edges, dht11Edges);
+  }
+  Serial.printf("  KY-040      : CLK(25)=%d DT(26)=%d SW(32)=%d | Timer=%02d:%02d (%s)\n",
+                digitalRead(PIN_ROTARY_CLK), digitalRead(PIN_ROTARY_DT), digitalRead(PIN_ROTARY_SW),
+                timerRemainingSec / 60, timerRemainingSec % 60,
+                timerActive ? (timerPaused ? "JEDA" : "AKTIF") : "OFF");
+  Serial.printf("  Button(GPIO4): %s | Solenoid(19): %s | Buzzer(18): %s | WiFi: %s\n",
+                digitalRead(PIN_BUTTON) == LOW ? "DITEKAN" : "LEPAS",
+                valveIsOpen ? "BUKA" : "TUTUP",
+                buzzerIsActive ? "ON" : "OFF",
+                (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString().c_str() : "OFFLINE");
+  Serial.println("  Perintah    : DIAG | CAL_MQ6 | RESET_R0 | SET_TIME:YYYY,M,D,H,M,S");
+  Serial.println("====================================================================\n");
 }
 
 // ============================================================================
@@ -966,9 +1287,9 @@ void evaluateSafetyLogic(const DateTime& now) {
     return;
   }
 
-  // 5. Prioritas Kelima: CEK JADWAL OPERASIONAL TOKO (RTC DS3231)
+  // 5. Prioritas Kelima: CEK JADWAL OPERASIONAL TOKO (RTC DS3231 / Waktu Tersinkron)
   // Jika timer masak sedang aktif atau operator baru membuka manual di luar jam jadwal, izinkan tetap menyala
-  if (rtcFound && scheduleEnabled && !timerActive) {
+  if ((rtcFound || softClockSynced) && scheduleEnabled && !timerActive) {
     int currentMinutes = now.hour() * 60 + now.minute();
     int openMinutes = scheduleOpenHour * 60 + scheduleOpenMinute;
     int closeMinutes = scheduleCloseHour * 60 + scheduleCloseMinute;
@@ -1425,6 +1746,9 @@ void initWiFiAndFirebase() {
   if (WiFi.status() == WL_CONNECTED) {
     Serial.printf("\n[WIFI] Terhubung! IP Lokal: %s\n", WiFi.localIP().toString().c_str());
 
+    configTime(7 * 3600, 0, "pool.ntp.org", "time.google.com");
+    ntpSyncTriggered = true;
+
     String dbUrl = FIREBASE_DATABASE_URL;
     if (dbUrl.startsWith("https://")) dbUrl = dbUrl.substring(8);
     if (dbUrl.startsWith("http://")) dbUrl = dbUrl.substring(7);
@@ -1446,6 +1770,10 @@ void initWiFiAndFirebase() {
 
 void retryWiFiNonBlocking() {
   if (WiFi.status() == WL_CONNECTED) {
+    if (!ntpSyncTriggered) {
+      configTime(7 * 3600, 0, "pool.ntp.org", "time.google.com");
+      ntpSyncTriggered = true;
+    }
     if (!firebaseReady) {
       String dbUrl = FIREBASE_DATABASE_URL;
       if (dbUrl.startsWith("https://")) dbUrl = dbUrl.substring(8);
@@ -1655,6 +1983,16 @@ void pollFirebaseCommands() {
       }
     }
 
+    // 4. Eksekusi Perintah Kalibrasi Ulang MQ-6 Jarak Jauh
+    if (json.get(data, "calibrate_mq6")) {
+      if (data.to<bool>()) {
+        Serial.println("\n📲 [REMOTE] Perintah Kalibrasi Ulang MQ-6 diterima.");
+        Firebase.RTDB.setBool(&fbdoCmd, (path + "/calibrate_mq6").c_str(), false);
+        calibrateMQ6(true);
+        stateChanged = true;
+      }
+    }
+
     if (stateChanged) {
       sendTelemetryToFirebase();
     }
@@ -1672,12 +2010,12 @@ void pollFirebaseSettings() {
     FirebaseJson &json = fbdoCmd.jsonObject();
     FirebaseJsonData data;
 
-    // 1. Sinkronisasi Jam Real-Time ke Modul RTC DS3231 (Konversi UTC ke WIB UTC+7)
+    // 1. Sinkronisasi Jam Real-Time ke Modul RTC DS3231 & Fallback Soft Clock (WIB UTC+7)
     if (json.get(data, "sync_rtc_epoch")) {
       time_t epoch = (time_t)data.to<long>();
-      if (epoch > 1700000000 && rtcFound) {
-        rtc.adjust(DateTime(epoch + 25200));
-        Serial.printf("⏰ [RTC] Hardware RTC DS3231 disinkronkan ke jam WIB (UTC+7): %ld\n", epoch + 25200);
+      if (epoch > 1700000000) {
+        setSystemDateTime(DateTime((uint32_t)(epoch + 25200)), true);
+        Serial.printf("⏰ [RTC] Jam sistem disinkronkan ke WIB (UTC+7): %ld\n", (long)(epoch + 25200));
         Firebase.RTDB.deleteNode(&fbdoCmd, (path + "/sync_rtc_epoch").c_str());
       }
     }
