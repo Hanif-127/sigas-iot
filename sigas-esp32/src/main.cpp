@@ -545,6 +545,7 @@ void loadPreferences() {
   scheduleCloseHour = prefs.getInt("sch_close_h", 21);
   scheduleCloseMinute = prefs.getInt("sch_close_m", 0);
   scheduleEnabled = prefs.getBool("sch_enabled", true);
+  scheduleActiveDaysMask = prefs.getUChar("sch_days_mask", 0x7F);
   prefs.end();
 
   if (isnan(sensorR0) || sensorR0 < MQ6_R0_MIN_KOHM || sensorR0 > MQ6_R0_MAX_KOHM) {
@@ -582,6 +583,7 @@ void saveSchedulePreferences(int openH, int openM, int closeH, int closeM, bool 
   prefs.putInt("sch_close_h", closeH);
   prefs.putInt("sch_close_m", closeM);
   prefs.putBool("sch_enabled", enabled);
+  prefs.putUChar("sch_days_mask", scheduleActiveDaysMask);
   prefs.end();
 
   scheduleOpenHour = openH;
@@ -2030,7 +2032,12 @@ void pollFirebaseSettings() {
     if (json.get(data, "active_days_mask")) {
       int mask = data.to<int>();
       if (mask >= 0 && mask <= 0x7F) {
-        scheduleActiveDaysMask = (uint8_t)mask;
+        if (scheduleActiveDaysMask != (uint8_t)mask) {
+          scheduleActiveDaysMask = (uint8_t)mask;
+          prefs.begin("sigas", false);
+          prefs.putUChar("sch_days_mask", scheduleActiveDaysMask);
+          prefs.end();
+        }
       }
     }
 
