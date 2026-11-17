@@ -90,6 +90,7 @@ class HomeTab extends StatelessWidget {
 
   /// Banner Ringkas Smart Timer Masak (Tampil saat Timer sedang berjalan atau baru selesai)
   Widget _buildActiveCookingTimerBanner(KitchenUnit unit) {
+    final lang = LanguageService.instance;
     final bool isExpired = unit.timerExpired && !unit.timerActive;
     final Color accentColor = isExpired
         ? AppColors.warning
@@ -123,8 +124,8 @@ class HomeTab extends StatelessWidget {
               children: [
                 Text(
                   isExpired
-                      ? 'Timer Masak Selesai (00:00)'
-                      : 'Timer Masak Aktif • ${unit.formattedTimer}',
+                      ? lang.t('Timer Masak Selesai (00:00)', 'Cooking Timer Expired (00:00)')
+                      : '${lang.t("Timer Masak Aktif", "Cooking Timer Active")} • ${unit.formattedTimer}',
                   style: const TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
@@ -134,10 +135,10 @@ class HomeTab extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   isExpired
-                      ? 'Katup solenoid ditutup otomatis. Buka katup untuk memasak kembali.'
+                      ? lang.t('Katup solenoid ditutup otomatis. Buka katup untuk memasak kembali.', 'Solenoid valve closed automatically. Reopen valve to resume cooking.')
                       : (unit.timerPaused
-                          ? 'Hitung mundur dijeda sementara (Sinkron KY-040)'
-                          : 'Katup akan ditutup otomatis saat mencapai 00:00'),
+                          ? lang.t('Hitung mundur dijeda sementara (Sinkron KY-040)', 'Countdown paused (Rotary Sync)')
+                          : lang.t('Katup akan ditutup otomatis saat mencapai 00:00', 'Valve will close automatically at 00:00')),
                   style: const TextStyle(
                     fontSize: 11,
                     color: AppColors.textSecondary,
@@ -149,7 +150,7 @@ class HomeTab extends StatelessWidget {
           const SizedBox(width: 8),
           if (unit.timerActive)
             IconButton(
-              tooltip: unit.timerPaused ? 'Lanjutkan Timer' : 'Jeda Timer',
+              tooltip: unit.timerPaused ? lang.t('Lanjutkan Timer', 'Resume Timer') : lang.t('Jeda Timer', 'Pause Timer'),
               visualDensity: VisualDensity.compact,
               onPressed: () => service.pauseOrResumeCookingTimer(),
               icon: Icon(
@@ -161,9 +162,9 @@ class HomeTab extends StatelessWidget {
           else if (isExpired)
             TextButton(
               onPressed: () => service.cancelCookingTimer(),
-              child: const Text(
-                'Tutup Info',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+              child: Text(
+                lang.t('Tutup Info', 'Dismiss'),
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
               ),
             ),
         ],
@@ -259,7 +260,12 @@ class HomeTab extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    unit.category,
+                    LanguageService.instance.t(
+                      unit.category,
+                      unit.category == 'Tabung LPG 3 kg • Dapur Masak Utama'
+                          ? '3 kg LPG Tank • Main Cooking Kitchen'
+                          : unit.category,
+                    ),
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                   ),
@@ -408,6 +414,8 @@ class HomeTab extends StatelessWidget {
 
   /// Banner Status Dapur Dinamis (Darurat / Offline / Waspada / Timer / Jadwal / Manual / Normal)
   Widget _buildStatusBanner(BuildContext context, KitchenUnit unit, bool isEmergency) {
+    final lang = LanguageService.instance;
+
     // 1. Kondisi Darurat Kebocoran Gas / Overheat Nyata
     if (isEmergency) {
       return Container(
@@ -436,22 +444,22 @@ class HomeTab extends StatelessWidget {
                   child: const Icon(Icons.warning_rounded, color: Colors.white, size: 24),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Katup Ditutup Otomatis!',
-                        style: TextStyle(
+                        lang.t('Katup Ditutup Otomatis!', 'Valve Cut Off Automatically!'),
+                        style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
-                        'Periksa penyebab sebelum membuka kembali katup',
-                        style: TextStyle(fontSize: 11, color: Colors.white70),
+                        lang.t('Periksa penyebab sebelum membuka kembali katup', 'Inspect hazards before reopening valve'),
+                        style: const TextStyle(fontSize: 11, color: Colors.white70),
                       ),
                     ],
                   ),
@@ -475,7 +483,7 @@ class HomeTab extends StatelessWidget {
                     size: 16,
                   ),
                   label: Text(
-                    unit.isBuzzerMuted ? 'Dibisukan' : 'Bisukan',
+                    unit.isBuzzerMuted ? lang.t('Dibisukan', 'Muted') : lang.t('Bisukan', 'Mute'),
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -489,7 +497,7 @@ class HomeTab extends StatelessWidget {
                   ),
                   onPressed: () => service.resetSystemAfterEmergency(),
                   icon: const Icon(Icons.restart_alt_rounded, size: 16),
-                  label: const Text('Reset Normal', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  label: Text(lang.t('Reset Normal', 'Reset Normal'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
@@ -505,8 +513,11 @@ class HomeTab extends StatelessWidget {
         iconColor: AppColors.warningDark,
         iconBg: AppColors.warningLight,
         borderColor: AppColors.warningBorder,
-        title: 'Perangkat Sedang Offline',
-        subtitle: 'Belum menerima sinyal terbaru dari ${unit.id}. Pastikan unit menyala & terhubung Wi-Fi.',
+        title: lang.t('Perangkat Sedang Offline', 'Device is Offline'),
+        subtitle: lang.t(
+          'Belum menerima sinyal terbaru dari ${unit.id}. Pastikan unit menyala & terhubung Wi-Fi.',
+          'No recent signal from ${unit.id}. Ensure unit is powered on & Wi-Fi connected.',
+        ),
       );
     }
 
@@ -519,8 +530,11 @@ class HomeTab extends StatelessWidget {
         iconColor: AppColors.warningDark,
         iconBg: AppColors.warningLight,
         borderColor: AppColors.warningBorder,
-        title: 'Waspada Rembesan Gas / Panas!',
-        subtitle: 'Terbaca ${unit.gasPpm.round()} PPM${unit.dhtValid ? ' (${unit.temperature.toStringAsFixed(1)}°C)' : ''}. Segera periksa selang, regulator & ventilasi.',
+        title: lang.t('Waspada Rembesan Gas / Panas!', 'Gas Leak / Overheat Warning!'),
+        subtitle: lang.t(
+          'Terbaca ${unit.gasPpm.round()} PPM${unit.dhtValid ? ' (${unit.temperature.toStringAsFixed(1)}°C)' : ''}. Segera periksa selang, regulator & ventilasi.',
+          'Reading ${unit.gasPpm.round()} PPM${unit.dhtValid ? ' (${unit.temperature.toStringAsFixed(1)}°C)' : ''}. Check hoses, regulator & ventilation immediately.',
+        ),
       );
     }
 
@@ -531,8 +545,11 @@ class HomeTab extends StatelessWidget {
         iconColor: AppColors.warningDark,
         iconBg: AppColors.warningLight,
         borderColor: AppColors.warningBorder,
-        title: 'Timer Selesai — Katup Tertutup',
-        subtitle: 'Hitungan mundur mencapai 00:00. Buka switch di bawah bila ingin memasak kembali.',
+        title: lang.t('Timer Selesai — Katup Tertutup', 'Timer Expired — Valve Closed'),
+        subtitle: lang.t(
+          'Hitungan mundur mencapai 00:00. Buka switch di bawah bila ingin memasak kembali.',
+          'Countdown reached 00:00. Toggle switch below to resume cooking.',
+        ),
       );
     }
 
@@ -543,8 +560,11 @@ class HomeTab extends StatelessWidget {
         iconColor: AppColors.primaryDark,
         iconBg: AppColors.primaryLight,
         borderColor: AppColors.border,
-        title: 'Terkunci Jadwal (${unit.openTime}–${unit.closeTime})',
-        subtitle: 'RTC DS3231 mengunci gas di luar jam buka toko. Bisa di-override manual dari switch.',
+        title: '${lang.t("Terkunci Jadwal", "Schedule Locked")} (${unit.openTime}–${unit.closeTime})',
+        subtitle: lang.t(
+          'RTC DS3231 mengunci gas di luar jam buka toko. Bisa di-override manual dari switch.',
+          'Hardware RTC locked gas outside operating hours. Can be overridden manually.',
+        ),
       );
     }
 
@@ -555,8 +575,11 @@ class HomeTab extends StatelessWidget {
         iconColor: AppColors.primary,
         iconBg: AppColors.primary.withValues(alpha: 0.1),
         borderColor: AppColors.border,
-        title: 'Katup Gas Dimatikan Manual',
-        subtitle: 'Aliran gas regulator dimatikan. Tekan switch di bawah untuk membuka kembali.',
+        title: lang.t('Katup Gas Dimatikan Manual', 'Gas Valve Turned Off Manually'),
+        subtitle: lang.t(
+          'Aliran gas regulator dimatikan. Tekan switch di bawah untuk membuka kembali.',
+          'Regulator valve is closed. Toggle switch below to reopen.',
+        ),
       );
     }
 
@@ -566,8 +589,11 @@ class HomeTab extends StatelessWidget {
       iconColor: AppColors.accentDark,
       iconBg: AppColors.accentLight,
       borderColor: Colors.transparent,
-      title: 'Status Dapur: Aman & Terkendali',
-      subtitle: 'Alat pengaman gas aktif memantau dapur Anda secara real-time.',
+      title: lang.t('Status Dapur: Aman & Terkendali', 'Kitchen Status: Safe & Protected'),
+      subtitle: lang.t(
+        'Alat pengaman gas aktif memantau dapur Anda secara real-time.',
+        'Gas safety unit is actively monitoring your kitchen in real-time.',
+      ),
     );
   }
 
@@ -575,6 +601,8 @@ class HomeTab extends StatelessWidget {
 
   /// Tampilan Beranda Kosong saat Akun Belum Memiliki Perangkat (Onboarding)
   Widget _buildEmptyDevicesView(BuildContext context) {
+    final lang = LanguageService.instance;
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
@@ -586,14 +614,13 @@ class HomeTab extends StatelessWidget {
           // Visual Icon Shield Sensors
           Container(
             padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
                 colors: [AppColors.primarySubtle, AppColors.accentSubtle],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.transparent),
             ),
             child: const Icon(
               Icons.sensors_rounded,
@@ -603,10 +630,10 @@ class HomeTab extends StatelessWidget {
           ),
           const SizedBox(height: 20),
 
-          const Text(
-            'Belum Ada Perangkat Terhubung',
+          Text(
+            lang.t('Belum Ada Perangkat Terhubung', 'No Connected Devices'),
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w900,
               color: AppColors.textPrimary,
@@ -614,10 +641,13 @@ class HomeTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Hubungkan unit pengaman gas IoT Anda untuk mulai memantau kebocoran tabung LPG, suhu kompor, dan kontrol proteksi katup secara real-time.',
+          Text(
+            lang.t(
+              'Hubungkan unit pengaman gas IoT Anda untuk mulai memantau kebocoran tabung LPG, suhu kompor, dan kontrol proteksi katup secara real-time.',
+              'Connect your IoT gas safety unit to start real-time monitoring of LPG leaks, stove temperatures, and automatic valve protection.',
+            ),
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 13,
               color: AppColors.textSecondary,
               height: 1.5,
@@ -640,9 +670,9 @@ class HomeTab extends StatelessWidget {
                     ),
                   ),
                   icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
-                  label: const Text(
-                    'Pindai QR Alat',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                  label: Text(
+                    lang.t('Pindai QR Alat', 'Scan Device QR'),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
                   ),
                   onPressed: () {
                     Navigator.push(
@@ -666,9 +696,9 @@ class HomeTab extends StatelessWidget {
                     ),
                   ),
                   icon: const Icon(Icons.pin_rounded, size: 20),
-                  label: const Text(
-                    'Input ID & PIN',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                  label: Text(
+                    lang.t('Input ID & PIN', 'Enter ID & PIN'),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
                   ),
                   onPressed: () => _showManualPairModal(context),
                 ),
@@ -711,9 +741,9 @@ class HomeTab extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const Text(
-                      '1 Akun untuk Banyak Perangkat',
-                      style: TextStyle(
+                    Text(
+                      lang.t('1 Akun untuk Banyak Perangkat', '1 Account for Multiple Units'),
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: AppColors.textPrimary,
@@ -722,9 +752,12 @@ class HomeTab extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Anda dapat menambahkan lebih dari satu alat pengaman gas di akun yang sama. Sangat praktis untuk dapur dengan banyak kompor, warung cabang, maupun sentra kuliner.',
-                  style: TextStyle(
+                Text(
+                  lang.t(
+                    'Anda dapat menambahkan lebih dari satu alat pengaman gas di akun yang sama. Sangat praktis untuk dapur dengan banyak kompor, warung cabang, maupun sentra kuliner.',
+                    'You can add more than one gas safety unit to the same account. Perfect for kitchens with multiple burners, branches, or food courts.',
+                  ),
+                  style: const TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
                     height: 1.45,
@@ -741,6 +774,8 @@ class HomeTab extends StatelessWidget {
 
   /// Modal Pilihan Tambah Perangkat: Scan QR vs Manual ID + PIN
   void _showAddDeviceChoiceModal(BuildContext context) {
+    final lang = LanguageService.instance;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -765,18 +800,21 @@ class HomeTab extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Tambah Perangkat Pengaman',
-              style: TextStyle(
+            Text(
+              lang.t('Tambah Perangkat Pengaman', 'Add Safety Unit'),
+              style: const TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Pilih metode untuk menghubungkan unit pengaman gas Anda:',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            Text(
+              lang.t(
+                'Pilih metode untuk menghubungkan unit pengaman gas Anda:',
+                'Choose a method to pair your gas safety unit:',
+              ),
+              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 18),
             ListTile(
@@ -794,13 +832,13 @@ class HomeTab extends StatelessWidget {
                 ),
                 child: const Icon(Icons.qr_code_scanner_rounded, color: AppColors.primaryDark),
               ),
-              title: const Text(
-                'Pindai Stiker QR',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              title: Text(
+                lang.t('Pindai Stiker QR', 'Scan QR Sticker'),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
               ),
-              subtitle: const Text(
-                'Paling cepat, scan barcode stiker di bodi fisik alat',
-                style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+              subtitle: Text(
+                lang.t('Paling cepat, scan barcode stiker di bodi fisik alat', 'Fastest, scan QR barcode on the device body'),
+                style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
               ),
               trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
               onTap: () {
@@ -829,13 +867,13 @@ class HomeTab extends StatelessWidget {
                 ),
                 child: const Icon(Icons.pin_rounded, color: AppColors.accent),
               ),
-              title: const Text(
-                'Hubungkan Manual (ID & PIN)',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+              title: Text(
+                lang.t('Hubungkan Manual (ID & PIN)', 'Connect Manually (ID & PIN)'),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
               ),
-              subtitle: const Text(
-                'Ketik ID Unit, PIN 6 digit, dan beri nama kustom',
-                style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+              subtitle: Text(
+                lang.t('Ketik ID Unit, PIN 6 digit, dan beri nama kustom', 'Type Unit ID, 6-digit PIN, and custom name'),
+                style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
               ),
               trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
               onTap: () {
@@ -852,6 +890,8 @@ class HomeTab extends StatelessWidget {
 
   /// Sheet Pemilih & Pengelola Perangkat Aktif
   void _showDeviceManagementSheet(BuildContext context) {
+    final lang = LanguageService.instance;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -881,9 +921,9 @@ class HomeTab extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Kelola Perangkat Saya',
-                  style: TextStyle(
+                Text(
+                  lang.t('Kelola Perangkat Saya', 'Manage My Units'),
+                  style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary,
@@ -891,7 +931,7 @@ class HomeTab extends StatelessWidget {
                 ),
                 TextButton.icon(
                   icon: const Icon(Icons.add, size: 16),
-                  label: const Text('Tambah Baru', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  label: Text(lang.t('Tambah Baru', 'Add New'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                   onPressed: () {
                     Navigator.pop(ctx);
                     _showAddDeviceChoiceModal(context);
@@ -965,7 +1005,7 @@ class HomeTab extends StatelessWidget {
                         ],
                       ),
                       subtitle: Text(
-                        'Gas: ${u.gasPpm.round()} PPM • Suhu: ${u.dhtValid && u.temperature > 0 ? '${u.temperature.toStringAsFixed(0)}°C' : '--°C'} • ${u.isValveOpen ? 'Katup Buka' : 'Katup Tutup'}',
+                        '${lang.t("Gas", "Gas")}: ${u.gasPpm.round()} PPM • ${lang.t("Suhu", "Temp")}: ${u.dhtValid && u.temperature > 0 ? '${u.temperature.toStringAsFixed(0)}°C' : '--°C'} • ${u.isValveOpen ? lang.t('Katup Buka', 'Valve Open') : lang.t('Katup Tutup', 'Valve Closed')}',
                         style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted),
                       ),
                       trailing: Row(
@@ -973,7 +1013,7 @@ class HomeTab extends StatelessWidget {
                         children: [
                           IconButton(
                             icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.accent),
-                            tooltip: 'Ganti Nama & Ikon',
+                            tooltip: lang.t('Ganti Nama & Ikon', 'Rename & Change Icon'),
                             onPressed: () {
                               Navigator.pop(ctx);
                               _showRenameDialog(context, u, idx);
@@ -981,7 +1021,7 @@ class HomeTab extends StatelessWidget {
                           ),
                           IconButton(
                             icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.danger),
-                            tooltip: 'Putuskan Perangkat',
+                            tooltip: lang.t('Putuskan Perangkat', 'Disconnect Unit'),
                             onPressed: () {
                               _showDeleteConfirmDialog(context, u, idx, ctx);
                             },
@@ -1008,22 +1048,29 @@ class HomeTab extends StatelessWidget {
 
   /// Dialog Konfirmasi Hapus Perangkat
   void _showDeleteConfirmDialog(BuildContext context, KitchenUnit unit, int index, BuildContext sheetContext) {
+    final lang = LanguageService.instance;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 22),
-            SizedBox(width: 8),
-            Text('Hapus Perangkat?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            const Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 22),
+            const SizedBox(width: 8),
+            Text(lang.t('Hapus Perangkat?', 'Remove Unit?'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
         ),
-        content: Text('Apakah Anda yakin ingin menghapus dan memutuskan "${unit.name}" (${unit.id}) dari akun ini?'),
+        content: Text(
+          lang.t(
+            'Apakah Anda yakin ingin menghapus dan memutuskan "${unit.name}" (${unit.id}) dari akun ini?',
+            'Are you sure you want to remove and disconnect "${unit.name}" (${unit.id}) from this account?',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
+            child: Text(lang.t('Batal', 'Cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1037,7 +1084,7 @@ class HomeTab extends StatelessWidget {
               }
               service.unpairUnit(index);
             },
-            child: const Text('Ya, Hapus'),
+            child: Text(lang.t('Ya, Hapus', 'Yes, Remove')),
           ),
         ],
       ),
@@ -1046,18 +1093,19 @@ class HomeTab extends StatelessWidget {
 
   /// Modal Ganti Nama & Ikon Perangkat
   void _showRenameDialog(BuildContext context, KitchenUnit unit, int index) {
+    final lang = LanguageService.instance;
     final nameCtrl = TextEditingController(text: unit.name);
     final categoryCtrl = TextEditingController(text: unit.category);
     String selectedIconKey = unit.iconKey;
 
     final availableIcons = [
-      {'key': 'stove', 'name': 'Kompor', 'icon': Icons.soup_kitchen_rounded},
-      {'key': 'wok', 'name': 'Wok', 'icon': Icons.restaurant_rounded},
-      {'key': 'grill', 'name': 'Grill', 'icon': Icons.outdoor_grill_rounded},
-      {'key': 'store', 'name': 'Warung', 'icon': Icons.storefront_rounded},
-      {'key': 'bakery', 'name': 'Oven', 'icon': Icons.bakery_dining_rounded},
-      {'key': 'cafe', 'name': 'Kafe', 'icon': Icons.local_cafe_rounded},
-      {'key': 'tank', 'name': 'Tabung', 'icon': Icons.propane_tank_rounded},
+      {'key': 'stove', 'name': lang.t('Kompor', 'Stove'), 'icon': Icons.soup_kitchen_rounded},
+      {'key': 'wok', 'name': lang.t('Wok', 'Wok'), 'icon': Icons.restaurant_rounded},
+      {'key': 'grill', 'name': lang.t('Grill', 'Grill'), 'icon': Icons.outdoor_grill_rounded},
+      {'key': 'store', 'name': lang.t('Warung', 'Shop'), 'icon': Icons.storefront_rounded},
+      {'key': 'bakery', 'name': lang.t('Oven', 'Oven'), 'icon': Icons.bakery_dining_rounded},
+      {'key': 'cafe', 'name': lang.t('Kafe', 'Cafe'), 'icon': Icons.local_cafe_rounded},
+      {'key': 'tank', 'name': lang.t('Tabung', 'Cylinder'), 'icon': Icons.propane_tank_rounded},
     ];
 
     showModalBottomSheet(
@@ -1097,7 +1145,7 @@ class HomeTab extends StatelessWidget {
                     const Icon(Icons.edit_note_rounded, color: AppColors.primary, size: 24),
                     const SizedBox(width: 8),
                     Text(
-                      'Edit Nama & Ikon (${unit.id})',
+                      '${lang.t("Edit Nama & Ikon", "Edit Name & Icon")} (${unit.id})',
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
@@ -1107,9 +1155,12 @@ class HomeTab extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Ubah nama perangkat dan pilih ikon agar mudah dikenali di dashboard.',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                Text(
+                  lang.t(
+                    'Ubah nama perangkat dan pilih ikon agar mudah dikenali di dashboard.',
+                    'Change unit name and choose icon for quick identification on dashboard.',
+                  ),
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 16),
 
@@ -1117,8 +1168,8 @@ class HomeTab extends StatelessWidget {
                 TextField(
                   controller: nameCtrl,
                   decoration: InputDecoration(
-                    labelText: 'Nama Perangkat',
-                    hintText: 'Misal: Kompor Wok Utama',
+                    labelText: lang.t('Nama Perangkat', 'Unit Name'),
+                    hintText: lang.t('Misal: Kompor Wok Utama', 'e.g. Main Wok Burner'),
                     filled: true,
                     fillColor: AppColors.surfaceSubtle,
                     border: OutlineInputBorder(
@@ -1134,8 +1185,8 @@ class HomeTab extends StatelessWidget {
                 TextField(
                   controller: categoryCtrl,
                   decoration: InputDecoration(
-                    labelText: 'Kategori / Lokasi',
-                    hintText: 'Misal: Tabung LPG 3 kg • Dapur Masak',
+                    labelText: lang.t('Kategori / Lokasi', 'Category / Location'),
+                    hintText: lang.t('Misal: Tabung LPG 3 kg • Dapur Masak', 'e.g. LPG 3kg • Cooking Kitchen'),
                     filled: true,
                     fillColor: AppColors.surfaceSubtle,
                     border: OutlineInputBorder(
@@ -1148,9 +1199,9 @@ class HomeTab extends StatelessWidget {
                 const SizedBox(height: 14),
 
                 // Pilihan Ikon
-                const Text(
-                  'PILIH IKON PERANGKAT',
-                  style: TextStyle(
+                Text(
+                  lang.t('PILIH IKON PERANGKAT', 'CHOOSE UNIT ICON'),
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.5,
@@ -1231,7 +1282,7 @@ class HomeTab extends StatelessWidget {
                       );
                       if (ctx.mounted) Navigator.pop(ctx);
                     },
-                    child: const Text('Simpan Perubahan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    child: Text(lang.t('Simpan Perubahan', 'Save Changes'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -1246,9 +1297,9 @@ class HomeTab extends StatelessWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                    label: const Text(
-                      'Hapus / Putuskan Perangkat',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    label: Text(
+                      lang.t('Hapus / Putuskan Perangkat', 'Remove / Disconnect Unit'),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                     onPressed: () {
                       _showDeleteConfirmDialog(context, unit, index, ctx);
@@ -1265,6 +1316,7 @@ class HomeTab extends StatelessWidget {
 
   /// Modal Input Manual ID, Nama Perangkat, Pilihan Ikon, & 6 Digit PIN
   void _showManualPairModal(BuildContext context) {
+    final lang = LanguageService.instance;
     final idController = TextEditingController();
     final nameController = TextEditingController();
     final pinController = TextEditingController();
@@ -1274,13 +1326,13 @@ class HomeTab extends StatelessWidget {
     bool isSubmitting = false;
 
     final availableIcons = [
-      {'key': 'stove', 'name': 'Kompor', 'icon': Icons.soup_kitchen_rounded},
-      {'key': 'wok', 'name': 'Wok', 'icon': Icons.restaurant_rounded},
-      {'key': 'grill', 'name': 'Grill', 'icon': Icons.outdoor_grill_rounded},
-      {'key': 'store', 'name': 'Warung', 'icon': Icons.storefront_rounded},
-      {'key': 'bakery', 'name': 'Oven', 'icon': Icons.bakery_dining_rounded},
-      {'key': 'cafe', 'name': 'Kafe', 'icon': Icons.local_cafe_rounded},
-      {'key': 'tank', 'name': 'Tabung', 'icon': Icons.propane_tank_rounded},
+      {'key': 'stove', 'name': lang.t('Kompor', 'Stove'), 'icon': Icons.soup_kitchen_rounded},
+      {'key': 'wok', 'name': lang.t('Wok', 'Wok'), 'icon': Icons.restaurant_rounded},
+      {'key': 'grill', 'name': lang.t('Grill', 'Grill'), 'icon': Icons.outdoor_grill_rounded},
+      {'key': 'store', 'name': lang.t('Warung', 'Shop'), 'icon': Icons.storefront_rounded},
+      {'key': 'bakery', 'name': lang.t('Oven', 'Oven'), 'icon': Icons.bakery_dining_rounded},
+      {'key': 'cafe', 'name': lang.t('Kafe', 'Cafe'), 'icon': Icons.local_cafe_rounded},
+      {'key': 'tank', 'name': lang.t('Tabung', 'Cylinder'), 'icon': Icons.propane_tank_rounded},
     ];
 
     showModalBottomSheet(
@@ -1315,13 +1367,13 @@ class HomeTab extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.add_circle_outline_rounded, color: AppColors.primary, size: 24),
-                    SizedBox(width: 10),
+                    const Icon(Icons.add_circle_outline_rounded, color: AppColors.primary, size: 24),
+                    const SizedBox(width: 10),
                     Text(
-                      'Hubungkan Perangkat Baru',
-                      style: TextStyle(
+                      lang.t('Hubungkan Perangkat Baru', 'Connect New Unit'),
+                      style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
                         color: AppColors.textPrimary,
@@ -1330,9 +1382,12 @@ class HomeTab extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Beri nama dan pilih ikon khusus untuk kompor atau unit dapur Anda.',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                Text(
+                  lang.t(
+                    'Beri nama dan pilih ikon khusus untuk kompor atau unit dapur Anda.',
+                    'Assign a custom name and icon for your stove or kitchen unit.',
+                  ),
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 14),
 
@@ -1368,8 +1423,8 @@ class HomeTab extends StatelessWidget {
                 TextField(
                   controller: nameController,
                   decoration: InputDecoration(
-                    labelText: 'Nama Perangkat (Opsional)',
-                    hintText: 'Misal: Kompor Wok Utama, Kompor Gorengan',
+                    labelText: lang.t('Nama Perangkat (Opsional)', 'Unit Name (Optional)'),
+                    hintText: lang.t('Misal: Kompor Wok Utama, Kompor Gorengan', 'e.g. Main Wok, Frying Burner'),
                     filled: true,
                     fillColor: AppColors.surfaceSubtle,
                     border: OutlineInputBorder(
@@ -1382,9 +1437,9 @@ class HomeTab extends StatelessWidget {
                 const SizedBox(height: 12),
 
                 // 2. Pemilih Ikon / Foto Avatar Perangkat
-                const Text(
-                  'PILIH IKON PERANGKAT',
-                  style: TextStyle(
+                Text(
+                  lang.t('PILIH IKON PERANGKAT', 'CHOOSE UNIT ICON'),
+                  style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.5,
@@ -1448,8 +1503,8 @@ class HomeTab extends StatelessWidget {
                   controller: idController,
                   textCapitalization: TextCapitalization.characters,
                   decoration: InputDecoration(
-                    labelText: 'ID Perangkat (Contoh: U-01)',
-                    hintText: 'U-01, U-02, dst.',
+                    labelText: lang.t('ID Perangkat (Contoh: U-01)', 'Unit ID (e.g. U-01)'),
+                    hintText: 'U-01, U-02, ...',
                     filled: true,
                     fillColor: AppColors.surfaceSubtle,
                     border: OutlineInputBorder(
@@ -1468,8 +1523,8 @@ class HomeTab extends StatelessWidget {
                   obscureText: obscurePin,
                   maxLength: 6,
                   decoration: InputDecoration(
-                    labelText: 'PIN Keamanan (6 Digit)',
-                    hintText: 'Masukkan 6 digit PIN alat fisik',
+                    labelText: lang.t('PIN Keamanan (6 Digit)', 'Security PIN (6 Digits)'),
+                    hintText: lang.t('Masukkan 6 digit PIN alat fisik', 'Enter 6-digit physical device PIN'),
                     counterText: '',
                     filled: true,
                     fillColor: AppColors.surfaceSubtle,
@@ -1503,11 +1558,11 @@ class HomeTab extends StatelessWidget {
                             final customName = nameController.text.trim();
 
                             if (deviceId.isEmpty) {
-                              setModalState(() => localError = 'ID Perangkat wajib diisi.');
+                              setModalState(() => localError = lang.t('ID Perangkat wajib diisi.', 'Unit ID is required.'));
                               return;
                             }
                             if (pin.length != 6) {
-                              setModalState(() => localError = 'PIN keamanan harus 6 digit angka.');
+                              setModalState(() => localError = lang.t('PIN keamanan harus 6 digit angka.', 'Security PIN must be 6 digits.'));
                               return;
                             }
 
@@ -1539,9 +1594,9 @@ class HomeTab extends StatelessWidget {
                             height: 20,
                             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                           )
-                        : const Text(
-                            'Hubungkan Sekarang',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        : Text(
+                            lang.t('Hubungkan Sekarang', 'Connect Now'),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                   ),
                 ),

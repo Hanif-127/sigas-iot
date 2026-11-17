@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
+import '../../services/language_service.dart';
 
 /// Dialog Panduan SOP Tanggap Darurat Kebocoran Gas untuk Pemilik Kios / Konsumen
 class EmergencySopDialog extends StatelessWidget {
@@ -7,6 +8,8 @@ class EmergencySopDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService.instance;
+
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       backgroundColor: AppColors.surfaceElevated,
@@ -30,21 +33,21 @@ class EmergencySopDialog extends StatelessWidget {
                         color: AppColors.danger, size: 24),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'SOP Darurat Kebocoran Gas',
-                          style: TextStyle(
+                          lang.t('SOP Darurat Kebocoran Gas', 'Emergency Gas Leak SOP'),
+                          style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             color: AppColors.textPrimary,
                           ),
                         ),
                         Text(
-                          'Tindakan keselamatan wajib di ruang dapur',
-                          style: TextStyle(
+                          lang.t('Tindakan keselamatan wajib di ruang dapur', 'Mandatory kitchen safety emergency protocol'),
+                          style: const TextStyle(
                             fontSize: 11,
                             color: AppColors.textSecondary,
                           ),
@@ -69,36 +72,44 @@ class EmergencySopDialog extends StatelessWidget {
                     children: [
                       _buildStepItem(
                         number: '1',
-                        title: 'Jangan Menyalakan Sumber Api / Listrik',
-                        desc:
-                            'DILARANG menyalakan korek api, kompor, sakelar lampu, atau mencabut colokan listrik. Percikan sakelar kecil dapat menyulut gas yang terakumulasi di udara.',
+                        title: lang.t('Jangan Menyalakan Sumber Api / Listrik', 'Do Not Ignite Fire or Switch Electrical Devices'),
+                        desc: lang.t(
+                          'DILARANG menyalakan korek api, kompor, sakelar lampu, atau mencabut colokan listrik. Percikan sakelar kecil dapat menyulut gas yang terakumulasi di udara.',
+                          'DO NOT ignite lighters, stoves, electrical switches, or unplug devices. Small sparks can ignite accumulated gas vapor.',
+                        ),
                         icon: Icons.flash_off_rounded,
                         color: AppColors.danger,
                       ),
                       const SizedBox(height: 12),
                       _buildStepItem(
                         number: '2',
-                        title: 'Katup Regulator Telah Diputus Otomatis',
-                        desc:
-                            'Unit pengaman SIGAS secara otomatis telah memutar tuas regulator ke posisi mati (90°). Pastikan lampu indikator katup tertutup.',
+                        title: lang.t('Katup Regulator Telah Diputus Otomatis', 'Regulator Valve Automatically Cut Off'),
+                        desc: lang.t(
+                          'Unit pengaman SIGAS secara otomatis telah memutus aliran gas instan (<0.2s). Pastikan status katup tertutup di aplikasi.',
+                          'SIGAS safety system has instantaneously cut off gas flow (<0.2s). Verify closed valve status on the app.',
+                        ),
                         icon: Icons.shield_rounded,
                         color: AppColors.primary,
                       ),
                       const SizedBox(height: 12),
                       _buildStepItem(
                         number: '3',
-                        title: 'Buka Seluruh Ventilasi Udara',
-                        desc:
-                            'Buka jendela, pintu kios, dan ventilasi selebar mungkin. Gas LPG lebih berat dari udara dan berkumpul di lantai; biarkan sirkulasi udara luar mengalir.',
+                        title: lang.t('Buka Seluruh Ventilasi Udara', 'Open All Air Vents & Windows'),
+                        desc: lang.t(
+                          'Buka jendela, pintu kios, dan ventilasi selebar mungkin. Gas LPG lebih berat dari udara dan berkumpul di lantai; biarkan sirkulasi udara luar mengalir.',
+                          'Open windows, doors, and vents fully. LPG is heavier than air and sinks to the floor; allow fresh outside air to circulate.',
+                        ),
                         icon: Icons.air_rounded,
                         color: AppColors.info,
                       ),
                       const SizedBox(height: 12),
                       _buildStepItem(
                         number: '4',
-                        title: 'Lepas Regulator & Periksa Karet Seal',
-                        desc:
-                            'Lepaskan dudukan regulator secara manual. Periksa apakah karet silinder tabung LPG kendor, sobek, atau selang kompor retak.',
+                        title: lang.t('Lepas Regulator & Periksa Karet Seal', 'Disconnect Regulator & Inspect Rubber Seal'),
+                        desc: lang.t(
+                          'Lepaskan dudukan regulator secara manual. Periksa apakah karet silinder tabung LPG kendor, sobek, atau selang kompor retak.',
+                          'Manually detach the regulator. Check whether the LPG cylinder rubber seal is loose or torn, or if hose is cracked.',
+                        ),
                         icon: Icons.build_circle_outlined,
                         color: AppColors.warning,
                       ),
@@ -121,8 +132,10 @@ class EmergencySopDialog extends StatelessWidget {
                     ),
                   ),
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Saya Paham Prosedur Ini',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  child: Text(
+                    lang.t('Saya Paham Prosedur Ini', 'I Understand This Procedure'),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
                 ),
               ),
             ],

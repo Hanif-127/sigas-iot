@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../constants/app_colors.dart';
 import '../../services/auth_service.dart';
+import '../../services/language_service.dart';
 
 /// Dialog Pusat Kontak Darurat & Bantuan Teknis untuk Pemilik Kios
 class EmergencyContactsDialog extends StatelessWidget {
@@ -11,6 +12,7 @@ class EmergencyContactsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService.instance;
     final customEmergency = authService?.userProfile?.emergencyPhone ?? '';
 
     return Dialog(
@@ -36,21 +38,21 @@ class EmergencyContactsDialog extends StatelessWidget {
                         color: AppColors.danger, size: 24),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Pusat Panggilan Darurat',
-                          style: TextStyle(
+                          lang.t('Pusat Panggilan Darurat', 'Emergency Contact Center'),
+                          style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             color: AppColors.textPrimary,
                           ),
                         ),
                         Text(
-                          'Akses cepat layanan darurat & teknisi gas',
-                          style: TextStyle(
+                          lang.t('Akses cepat layanan darurat & teknisi gas', 'Quick access to emergency services & gas technicians'),
+                          style: const TextStyle(
                             fontSize: 11,
                             color: AppColors.textSecondary,
                           ),
@@ -76,9 +78,9 @@ class EmergencyContactsDialog extends StatelessWidget {
                       // Pemadam Kebakaran
                       _buildContactTile(
                         context,
-                        title: 'Pemadam Kebakaran (Damkar)',
+                        title: lang.t('Pemadam Kebakaran (Damkar)', 'Fire Department (Damkar)'),
                         number: '113',
-                        subtitle: 'Siaga penanganan kebakaran & kebocoran gas masif',
+                        subtitle: lang.t('Siaga penanganan kebakaran & kebocoran gas masif', 'Firefighting & major gas leak emergency response'),
                         icon: Icons.fire_truck_rounded,
                         color: AppColors.danger,
                       ),
@@ -87,9 +89,9 @@ class EmergencyContactsDialog extends StatelessWidget {
                       // Pertamina Contact Center
                       _buildContactTile(
                         context,
-                        title: 'Pertamina Call Center (LPG)',
+                        title: lang.t('Pertamina Call Center (LPG)', 'Pertamina LPG Call Center'),
                         number: '135',
-                        subtitle: 'Informasi pasokan, kendala tabung & regulator resmi',
+                        subtitle: lang.t('Informasi pasokan, kendala tabung & regulator resmi', 'Official LPG cylinder issues, supply & safety support'),
                         icon: Icons.local_gas_station_rounded,
                         color: AppColors.info,
                       ),
@@ -98,9 +100,9 @@ class EmergencyContactsDialog extends StatelessWidget {
                       // Ambulans & Medis
                       _buildContactTile(
                         context,
-                        title: 'Layanan Medis & Ambulans',
+                        title: lang.t('Layanan Medis & Ambulans', 'Ambulance & Medical Services'),
                         number: '119',
-                        subtitle: 'Pertolongan pertama sesak napas akibat gas / luka',
+                        subtitle: lang.t('Pertolongan pertama sesak napas akibat gas / luka', 'First aid for smoke/gas inhalation or burns'),
                         icon: Icons.medical_services_outlined,
                         color: AppColors.warning,
                       ),
@@ -109,9 +111,9 @@ class EmergencyContactsDialog extends StatelessWidget {
                       // Teknisi Servis Perangkat SIGAS
                       _buildContactTile(
                         context,
-                        title: 'Customer Care & Teknisi SIGAS',
+                        title: lang.t('Customer Care & Teknisi SIGAS', 'SIGAS Care & Technical Support'),
                         number: '0812-9900-7442',
-                        subtitle: 'Bantuan klaim garansi, kalibrasi sensor & suku cadang',
+                        subtitle: lang.t('Bantuan klaim garansi, kalibrasi sensor & suku cadang', 'Warranty claims, sensor calibration & spare parts'),
                         icon: Icons.support_agent_rounded,
                         color: AppColors.primary,
                       ),
@@ -121,9 +123,9 @@ class EmergencyContactsDialog extends StatelessWidget {
                         const SizedBox(height: 10),
                         _buildContactTile(
                           context,
-                          title: 'Kontak Darurat Kios Anda',
+                          title: lang.t('Kontak Darurat Kios Anda', 'Your Kitchen Emergency Contact'),
                           number: customEmergency,
-                          subtitle: 'Nomor keamanan pasar / pengelola sentra kuliner',
+                          subtitle: lang.t('Nomor keamanan pasar / pengelola sentra kuliner', 'Market security or food court management'),
                           icon: Icons.contact_emergency_outlined,
                           color: const Color(0xFF7C3AED),
                         ),
@@ -143,7 +145,7 @@ class EmergencyContactsDialog extends StatelessWidget {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Tutup', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                  child: Text(lang.t('Tutup', 'Close'), style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
                 ),
               ),
             ],
@@ -161,6 +163,8 @@ class EmergencyContactsDialog extends StatelessWidget {
     required IconData icon,
     required Color color,
   }) {
+    final lang = LanguageService.instance;
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -218,13 +222,13 @@ class EmergencyContactsDialog extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Salin Nomor',
+            tooltip: lang.t('Salin Nomor', 'Copy Number'),
             icon: const Icon(Icons.copy_rounded, size: 18, color: AppColors.textMuted),
             onPressed: () {
               Clipboard.setData(ClipboardData(text: number));
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Nomor $number berhasil disalin ke papan klip'),
+                  content: Text(lang.t('Nomor $number berhasil disalin ke papan klip', 'Number $number copied to clipboard')),
                   duration: const Duration(seconds: 2),
                 ),
               );

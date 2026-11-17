@@ -28,12 +28,12 @@ class _ScheduleTabState extends State<ScheduleTab> {
   int? _syncedDaysMask;
 
   static const List<Map<String, dynamic>> _timerPresets = [
-    {'label': '3 Menit (Seduh)', 'sec': 180},
-    {'label': '5 Menit (Rebus)', 'sec': 300},
-    {'label': '10 Menit (Tumis)', 'sec': 600},
-    {'label': '15 Menit (Kukus)', 'sec': 900},
-    {'label': '30 Menit (Kaldu)', 'sec': 1800},
-    {'label': '60 Menit (Ungkep)', 'sec': 3600},
+    {'labelId': '3 Menit (Seduh)', 'labelEn': '3 Mins (Boil)', 'sec': 180},
+    {'labelId': '5 Menit (Rebus)', 'labelEn': '5 Mins (Boil)', 'sec': 300},
+    {'labelId': '10 Menit (Tumis)', 'labelEn': '10 Mins (Sauté)', 'sec': 600},
+    {'labelId': '15 Menit (Kukus)', 'labelEn': '15 Mins (Steam)', 'sec': 900},
+    {'labelId': '30 Menit (Kaldu)', 'labelEn': '30 Mins (Broth)', 'sec': 1800},
+    {'labelId': '60 Menit (Ungkep)', 'labelEn': '60 Mins (Slow Cook)', 'sec': 3600},
   ];
 
   @override
@@ -323,19 +323,22 @@ class _ScheduleTabState extends State<ScheduleTab> {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Belum Ada Perangkat',
-                style: TextStyle(
+              Text(
+                LanguageService.instance.t('Belum Ada Perangkat', 'No Connected Devices'),
+                style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Hubungkan unit pengaman gas di tab Beranda untuk mulai mengaktifkan fitur Timer Masak KY-040 dan jadwal auto-lock regulator otomatis.',
+              Text(
+                LanguageService.instance.t(
+                  'Hubungkan unit pengaman gas di tab Beranda untuk mulai mengaktifkan fitur Timer Masak KY-040 dan jadwal auto-lock regulator otomatis.',
+                  'Connect a gas safety unit in the Home tab to enable the KY-040 cooking timer and automatic regulator scheduling.',
+                ),
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 13,
                   color: AppColors.textSecondary,
                   height: 1.5,
@@ -347,6 +350,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
       );
     }
 
+    final lang = LanguageService.instance;
     final unit = widget.service.currentUnit;
     _syncIfNeeded(unit);
     final schedules = widget.service.schedules;
@@ -365,9 +369,9 @@ class _ScheduleTabState extends State<ScheduleTab> {
           // =================================================================
           // BAGIAN 1: SMART COOKING TIMER (SINKRON ROTARY ENCODER KY-040)
           // =================================================================
-          const Text(
-            'SMART TIMER MASAK (ROTARY KY-040 & APP)',
-            style: TextStyle(
+          Text(
+            lang.t('SMART TIMER MASAK (ROTARY KY-040 & APP)', 'SMART COOKING TIMER (ROTARY KY-040 & APP)'),
+            style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.6,
@@ -420,9 +424,9 @@ class _ScheduleTabState extends State<ScheduleTab> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Timer Cut-Off Kompor Otomatis',
-                            style: TextStyle(
+                          Text(
+                            lang.t('Timer Cut-Off Kompor Otomatis', 'Automatic Stove Cut-Off Timer'),
+                            style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
                               color: AppColors.textPrimary,
@@ -430,10 +434,10 @@ class _ScheduleTabState extends State<ScheduleTab> {
                           ),
                           Text(
                             unit.timerExpired
-                                ? 'Selesai Masak (00:00) • Katup Solenoid Ditutup'
+                                ? lang.t('Selesai Masak (00:00) • Katup Solenoid Ditutup', 'Cooking Done (00:00) • Valve Cut Off')
                                 : (unit.timerActive
-                                    ? (unit.timerPaused ? 'Dijeda Sementara' : 'Sedang Menghitung Mundur...')
-                                    : 'Sinkron 2 Arah dengan Knop Fisik KY-040'),
+                                    ? (unit.timerPaused ? lang.t('Dijeda Sementara', 'Temporarily Paused') : lang.t('Sedang Menghitung Mundur...', 'Counting Down...'))
+                                    : lang.t('Sinkron 2 Arah dengan Knop Fisik KY-040', '2-Way Sync with KY-040 Physical Knob')),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -456,7 +460,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                       child: Text(
                         unit.timerExpired
                             ? 'CUT-OFF'
-                            : (unit.timerActive ? (unit.timerPaused ? 'JEDA' : 'AKTIF') : 'SIAGA'),
+                            : (unit.timerActive ? (unit.timerPaused ? lang.t('JEDA', 'PAUSED') : lang.t('AKTIF', 'ACTIVE')) : lang.t('SIAGA', 'ARMED')),
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w900,
@@ -575,9 +579,9 @@ class _ScheduleTabState extends State<ScheduleTab> {
                 const SizedBox(height: 12),
 
                 // Preset Durasi Cepat
-                const Text(
-                  'Preset Cepat Dapur UMKM',
-                  style: TextStyle(
+                Text(
+                  lang.t('Preset Cepat Dapur UMKM', 'Quick Kitchen Presets'),
+                  style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary,
@@ -612,7 +616,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                           ),
                         ),
                         child: Text(
-                          preset['label'] as String,
+                          lang.t(preset['labelId'] as String, preset['labelEn'] as String),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -645,7 +649,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                       },
                       icon: const Icon(Icons.play_arrow_rounded, size: 20),
                       label: Text(
-                        'Mulai Timer (${_formatDurationMMSS(displayedSec)}) & Buka Katup',
+                        '${lang.t("Mulai Timer", "Start Timer")} (${_formatDurationMMSS(displayedSec)}) & ${lang.t("Buka Katup", "Open Valve")}',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -667,7 +671,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                             size: 18,
                           ),
                           label: Text(
-                            unit.timerPaused ? 'Lanjutkan' : 'Jeda Timer',
+                            unit.timerPaused ? lang.t('Lanjutkan', 'Resume') : lang.t('Jeda Timer', 'Pause Timer'),
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
@@ -755,14 +759,17 @@ class _ScheduleTabState extends State<ScheduleTab> {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.border),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.schedule_outlined, size: 18, color: AppColors.textMuted),
-                  SizedBox(width: 10),
+                  const Icon(Icons.schedule_outlined, size: 18, color: AppColors.textMuted),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Belum ada jadwal tersimpan untuk unit ini. Atur jam buka & tutup di bawah lalu tekan Simpan.',
-                      style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                      lang.t(
+                        'Belum ada jadwal tersimpan untuk unit ini. Atur jam buka & tutup di bawah lalu tekan Simpan.',
+                        'No schedules saved for this unit yet. Set opening & closing hours below and tap Save.',
+                      ),
+                      style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
                     ),
                   ),
                 ],
@@ -806,9 +813,9 @@ class _ScheduleTabState extends State<ScheduleTab> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
-                      'Atur Jam Operasional Dapur',
-                      style: TextStyle(
+                    Text(
+                      lang.t('Atur Jam Operasional Dapur', 'Set Kitchen Operating Hours'),
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: AppColors.textPrimary,
@@ -824,7 +831,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                   children: [
                     Expanded(
                       child: _buildTimePickerBox(
-                        label: 'Jam Buka Dapur',
+                        label: lang.t('Jam Buka Dapur', 'Kitchen Open Time'),
                         timeValue: _openTime,
                         onTap: () => _pickTime(isOpenTime: true),
                       ),
@@ -832,7 +839,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _buildTimePickerBox(
-                        label: 'Jam Tutup (Kunci Gas)',
+                        label: lang.t('Jam Tutup (Kunci Gas)', 'Closing Time (Lock Gas)'),
                         timeValue: _closeTime,
                         onTap: () => _pickTime(isOpenTime: false),
                       ),
@@ -843,9 +850,9 @@ class _ScheduleTabState extends State<ScheduleTab> {
                 const SizedBox(height: 16),
 
                 // Pemilih Hari Operasional
-                const Text(
-                  'Hari Operasional Kios',
-                  style: TextStyle(
+                Text(
+                  lang.t('Hari Operasional Kios', 'Operating Days'),
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary,
@@ -856,6 +863,9 @@ class _ScheduleTabState extends State<ScheduleTab> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: List.generate(_dayNames.length, (idx) {
                     final isSelected = _selectedDayIndices.contains(idx);
+                    final dayDisplayNames = lang.isEnglish
+                        ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+                        : _dayNames;
                     return InkWell(
                       borderRadius: BorderRadius.circular(10),
                       onTap: () {
@@ -881,7 +891,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                           ),
                         ),
                         child: Text(
-                          _dayNames[idx],
+                          dayDisplayNames[idx],
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -907,7 +917,10 @@ class _ScheduleTabState extends State<ScheduleTab> {
                     ),
                     onPressed: _saveSchedule,
                     icon: const Icon(Icons.save_rounded, size: 18),
-                    label: const Text('Simpan & Sinkronkan ke RTC', style: TextStyle(fontWeight: FontWeight.bold)),
+                    label: Text(
+                      lang.t('Simpan & Sinkronkan ke RTC', 'Save & Sync to RTC'),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ),
               ],
@@ -924,15 +937,18 @@ class _ScheduleTabState extends State<ScheduleTab> {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.primaryLight),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline_rounded, color: AppColors.primaryDark, size: 20),
-                SizedBox(width: 10),
+                const Icon(Icons.info_outline_rounded, color: AppColors.primaryDark, size: 20),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Timer Masak tersinkronisasi penuh dengan knop fisik Rotary Encoder KY-040 di kotak alat. Saat hitung mundur mencapai 00:00 atau melewati jam tutup toko RTC DS3231, katup solenoid otomatis memutus aliran gas.',
-                    style: TextStyle(
+                    lang.t(
+                      'Timer Masak tersinkronisasi penuh dengan knop fisik Rotary Encoder KY-040 di kotak alat. Saat hitung mundur mencapai 00:00 atau melewati jam tutup toko RTC DS3231, katup solenoid otomatis memutus aliran gas.',
+                      'Cooking Timer is fully synchronized with the physical KY-040 Rotary Knob on the device box. When countdown reaches 00:00 or passes the RTC closing time, the solenoid valve automatically cuts off gas flow.',
+                    ),
+                    style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
                       height: 1.4,
@@ -973,6 +989,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
   }
 
   Widget _buildScheduleCard(ScheduleModel item) {
+    final lang = LanguageService.instance;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
@@ -997,7 +1014,12 @@ class _ScheduleTabState extends State<ScheduleTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item.name,
+                  lang.t(
+                    item.name,
+                    item.name.contains('Jadwal Operasional')
+                        ? item.name.replaceAll('Jadwal Operasional', 'Operating Schedule')
+                        : item.name,
+                  ),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -1006,7 +1028,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Buka ${item.openTime} • Kunci Gas ${item.closeTime}',
+                  '${lang.t("Buka", "Open")} ${item.openTime} • ${lang.t("Kunci Gas", "Lock Gas")} ${item.closeTime}',
                   style: const TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,

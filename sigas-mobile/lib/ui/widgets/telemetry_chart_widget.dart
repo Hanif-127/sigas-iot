@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_config.dart';
+import '../../services/language_service.dart';
 
 /// Widget Grafik Rekaman Konsentrasi Gas Real-time 60 Detik (Proposal Hal 7)
 class TelemetryChartWidget extends StatelessWidget {
@@ -18,6 +19,7 @@ class TelemetryChartWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService.instance;
     final curVal = currentPpm.round();
     Color statusColor = AppColors.primary;
     if (curVal >= AppConfig.gasEmergencyPpm) {
@@ -63,11 +65,11 @@ class TelemetryChartWidget extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Flexible(
+                    Flexible(
                       child: Text(
-                        'Rekaman gas 60 detik',
+                        lang.t('Rekaman gas 60 detik', '60-Sec Gas Telemetry'),
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary,
@@ -114,12 +116,12 @@ class TelemetryChartWidget extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  '• Rata-rata bergerak tersaring',
+                  lang.t('• Rata-rata bergerak tersaring', '• Filtered moving average'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 11,
                     color: AppColors.textMuted,
                     fontWeight: FontWeight.w500,
@@ -141,6 +143,7 @@ class TelemetryChartWidget extends StatelessWidget {
                 actionThreshold: AppConfig.gasActionThreshold,
                 maxPpm: 1200.0,
                 lineColor: statusColor,
+                thresholdLabel: lang.t('ambang 1.000', 'threshold 1,000'),
               ),
             ),
           ),
@@ -162,7 +165,7 @@ class TelemetryChartWidget extends StatelessWidget {
                       children: [
                         Container(width: 8, height: 3, color: AppColors.primary),
                         const SizedBox(width: 4),
-                        const Text('Tersaring', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                        Text(lang.t('Tersaring', 'Filtered'), style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
                       ],
                     ),
                     Row(
@@ -170,16 +173,16 @@ class TelemetryChartWidget extends StatelessWidget {
                       children: [
                         Container(width: 8, height: 2, color: AppColors.danger),
                         const SizedBox(width: 4),
-                        const Text('Ambang (1000 ppm)', style: TextStyle(fontSize: 10, color: AppColors.danger)),
+                        Text(lang.t('Ambang (1000 ppm)', 'Threshold (1000 ppm)'), style: const TextStyle(fontSize: 10, color: AppColors.danger)),
                       ],
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 6),
-              const Text(
-                'sekarang',
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
+              Text(
+                lang.t('sekarang', 'now'),
+                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
               ),
             ],
           ),
@@ -195,12 +198,14 @@ class _TelemetryChartPainter extends CustomPainter {
   final double actionThreshold;
   final double maxPpm;
   final Color lineColor;
+  final String thresholdLabel;
 
   _TelemetryChartPainter({
     required this.dataPoints,
     required this.actionThreshold,
     required this.maxPpm,
     required this.lineColor,
+    required this.thresholdLabel,
   });
 
   @override
@@ -237,11 +242,11 @@ class _TelemetryChartPainter extends CustomPainter {
       startX += dashWidth + dashSpace;
     }
 
-    // Teks Label "ambang tindakan"
+    // Teks Label ambang tindakan
     final textPainter = TextPainter(
-      text: const TextSpan(
-        text: 'ambang 1.000',
-        style: TextStyle(fontSize: 9, color: AppColors.danger, fontWeight: FontWeight.bold),
+      text: TextSpan(
+        text: thresholdLabel,
+        style: const TextStyle(fontSize: 9, color: AppColors.danger, fontWeight: FontWeight.bold),
       ),
       textDirection: TextDirection.ltr,
     )..layout();

@@ -82,6 +82,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService.instance;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -312,8 +314,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               controller: _fullNameController,
                               keyboardType: TextInputType.name,
                               decoration: InputDecoration(
-                                labelText: 'Nama Lengkap Pemilik',
-                                hintText: 'Contoh: Budi Santoso',
+                                labelText: lang.t('Nama Lengkap Pemilik', 'Full Name'),
+                                hintText: lang.t('Contoh: Budi Santoso', 'e.g. John Doe'),
                                 prefixIcon: const Icon(Icons.person_outline_rounded, size: 20),
                                 filled: true,
                                 fillColor: AppColors.surfaceSubtle,
@@ -326,7 +328,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               validator: (v) {
                                 if (!_isRegisterMode) return null;
-                                if (v == null || v.trim().isEmpty) return 'Nama lengkap wajib diisi';
+                                if (v == null || v.trim().isEmpty) return lang.t('Nama lengkap wajib diisi', 'Full name is required');
                                 return null;
                               },
                             ),
@@ -337,7 +339,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               controller: _phoneController,
                               keyboardType: TextInputType.phone,
                               decoration: InputDecoration(
-                                labelText: 'Nomor WhatsApp / HP',
+                                labelText: lang.t('Nomor WhatsApp / HP', 'WhatsApp / Phone Number'),
                                 hintText: '0812-3456-7890',
                                 prefixIcon: const Icon(Icons.phone_outlined, size: 20),
                                 filled: true,
@@ -351,8 +353,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               validator: (v) {
                                 if (!_isRegisterMode) return null;
-                                if (v == null || v.trim().isEmpty) return 'Nomor WhatsApp wajib diisi';
-                                if (v.trim().length < 9) return 'Nomor HP minimal 9 digit';
+                                if (v == null || v.trim().isEmpty) return lang.t('Nomor WhatsApp wajib diisi', 'WhatsApp number is required');
+                                if (v.trim().length < 9) return lang.t('Nomor HP minimal 9 digit', 'Phone number must be at least 9 digits');
                                 return null;
                               },
                             ),
@@ -364,7 +366,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
                             decoration: InputDecoration(
-                              labelText: 'Alamat Email',
+                              labelText: lang.t('Alamat Email', 'Email Address'),
                               hintText: 'nama@umkm.id',
                               prefixIcon: const Icon(Icons.email_outlined, size: 20),
                               filled: true,
@@ -377,8 +379,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                             ),
                             validator: (v) {
-                              if (v == null || v.isEmpty) return 'Email wajib diisi';
-                              if (!v.contains('@')) return 'Format email tidak valid';
+                              if (v == null || v.isEmpty) return lang.t('Email wajib diisi', 'Email is required');
+                              if (!v.contains('@')) return lang.t('Format email tidak valid', 'Invalid email address');
                               return null;
                             },
                           ),
@@ -389,7 +391,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             controller: _passwordController,
                             obscureText: _obscurePassword,
                             decoration: InputDecoration(
-                              labelText: 'Kata Sandi',
+                              labelText: lang.t('Kata Sandi', 'Password'),
                               prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
                               suffixIcon: IconButton(
                                 icon: Icon(
@@ -411,8 +413,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                             ),
                             validator: (v) {
-                              if (v == null || v.isEmpty) return 'Kata sandi wajib diisi';
-                              if (v.length < 6) return 'Minimal 6 karakter';
+                              if (v == null || v.isEmpty) return lang.t('Kata sandi wajib diisi', 'Password is required');
+                              if (v.length < 6) return lang.t('Minimal 6 karakter', 'Minimum 6 characters');
                               return null;
                             },
                           ),

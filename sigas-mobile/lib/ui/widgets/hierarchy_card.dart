@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../models/kitchen_unit.dart';
+import '../../services/language_service.dart';
 
 /// Widget Kartu 3 Tingkat Perlindungan Otomatis — Dark premium design
 class HierarchyCard extends StatelessWidget {
@@ -15,6 +16,8 @@ class HierarchyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService.instance;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -41,13 +44,13 @@ class HierarchyCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '3 LAPIS PROTEKSI',
-                      style: TextStyle(
+                      lang.t('3 LAPIS PROTEKSI', '3 LAYERS OF PROTECTION'),
+                      style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 0.5,
@@ -55,8 +58,8 @@ class HierarchyCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Sistem Keamanan Gas Terpadu',
-                      style: TextStyle(
+                      lang.t('Sistem Keamanan Gas Terpadu', 'Integrated Gas Safety System'),
+                      style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textMuted,
@@ -71,13 +74,13 @@ class HierarchyCard extends StatelessWidget {
                   color: AppColors.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.check_circle_rounded, size: 12, color: AppColors.primaryAccent),
-                    SizedBox(width: 4),
+                    const Icon(Icons.check_circle_rounded, size: 12, color: AppColors.primaryAccent),
+                    const SizedBox(width: 4),
                     Text(
-                      'Aktif',
-                      style: TextStyle(
+                      lang.t('Aktif', 'Active'),
+                      style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
                         color: AppColors.primaryAccent,
@@ -93,35 +96,41 @@ class HierarchyCard extends StatelessWidget {
 
           _HierarchyLevelCard(
             levelNumber: '1',
-            badgeText: 'DARURAT <1 DETIK',
-            title: 'Pemutusan Otomatis Darurat',
-            subtitle: 'Sensor gas bocor / panas api ➔ katup langsung menutup.',
+            badgeText: lang.t('DARURAT <1 DETIK', 'EMERGENCY <1 SEC'),
+            title: lang.t('Pemutusan Otomatis Darurat', 'Emergency Auto Cut-Off'),
+            subtitle: lang.t(
+              'Sensor gas bocor / panas api ➔ katup langsung menutup.',
+              'Gas leak / extreme heat ➔ valve cuts off instantly.',
+            ),
             icon: Icons.local_fire_department_rounded,
             iconColor: AppColors.danger,
             isActive: currentState == SystemSafetyState.emergency,
-            activeStatusText: 'TERPICU',
+            activeStatusText: lang.t('TERPICU', 'TRIGGERED'),
           ),
           const SizedBox(height: 8),
           _HierarchyLevelCard(
             levelNumber: '2',
             badgeText: 'AUTO-LOCK $closeTime & TIMER',
-            title: 'Penguncian Jadwal & Timer Masak',
-            subtitle: 'Katup terkunci otomatis via RTC DS3231 & Rotary KY-040.',
+            title: lang.t('Penguncian Jadwal & Timer Masak', 'Schedule Lock & Cooking Timer'),
+            subtitle: lang.t(
+              'Katup terkunci otomatis via RTC DS3231 & Rotary KY-040.',
+              'Auto lock via hardware RTC DS3231 & Rotary knob.',
+            ),
             icon: Icons.lock_clock_rounded,
             iconColor: AppColors.primaryAccent,
             isActive: currentState == SystemSafetyState.scheduled,
-            activeStatusText: 'TERKUNCI',
+            activeStatusText: lang.t('TERKUNCI', 'LOCKED'),
           ),
           const SizedBox(height: 8),
           _HierarchyLevelCard(
             levelNumber: '3',
-            badgeText: 'IOT 24 JAM',
-            title: 'Kendali Jarak Jauh',
-            subtitle: 'Buka/tutup katup dari smartphone.',
+            badgeText: lang.t('IOT 24 JAM', '24/7 IOT'),
+            title: lang.t('Kendali Jarak Jauh', 'Remote Valve Control'),
+            subtitle: lang.t('Buka/tutup katup dari smartphone.', 'Open/close valve securely from smartphone.'),
             icon: Icons.cell_tower_rounded,
             iconColor: AppColors.info,
             isActive: currentState == SystemSafetyState.normal,
-            activeStatusText: 'SIAGA',
+            activeStatusText: lang.t('SIAGA', 'ARMED'),
           ),
         ],
       ),

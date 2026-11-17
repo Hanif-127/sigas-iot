@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../constants/app_colors.dart';
 import '../../services/sigas_service.dart';
+import '../../services/language_service.dart';
 
 /// Layar Pindai QR & Verifikasi PIN Keamanan Perangkat SIGAS
 class QrScannerScreen extends StatefulWidget {
@@ -91,6 +92,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
   }
 
   Future<void> _processQrCode(String code) async {
+    final lang = LanguageService.instance;
     setState(() => _isProcessing = true);
 
     String deviceId = code.trim();
@@ -130,7 +132,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
           if (mounted) Navigator.pop(context, deviceId);
         });
       } else {
-        widget.sigasService.showToast('Gagal Pairing', error, type: 'danger');
+        widget.sigasService.showToast(lang.t('Gagal Pairing', 'Pairing Failed'), error, type: 'danger');
         setState(() => _isProcessing = false);
       }
     } else {
@@ -157,6 +159,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
 
   /// Modal Verifikasi PIN jika QR Code hanya memuat ID Perangkat
   void _showPinVerifyModal(String deviceId) {
+    final lang = LanguageService.instance;
     final pinController = TextEditingController();
     bool obscurePin = true;
     String? localError;
@@ -209,13 +212,13 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Verifikasi PIN Unit $deviceId',
+                          lang.t('Verifikasi PIN Unit $deviceId', 'Verify PIN for Unit $deviceId'),
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                         ),
                         const SizedBox(height: 2),
-                        const Text(
-                          'Masukkan PIN keamanan fisik untuk pairing',
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        Text(
+                          lang.t('Masukkan PIN keamanan fisik untuk pairing', 'Enter hardware security PIN for pairing'),
+                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                         ),
                       ],
                     ),
@@ -232,14 +235,17 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppColors.border),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.info_outline_rounded, size: 16, color: AppColors.infoDark),
-                    SizedBox(width: 8),
+                    const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.infoDark),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'PIN Keamanan 6 digit tertera pada stiker fisik di bawah casing alat (PIN default: 123456).',
-                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        lang.t(
+                          'PIN Keamanan 6 digit tertera pada stiker fisik di bawah casing alat (PIN default: 123456).',
+                          '6-digit Security PIN is on the physical sticker under device casing (default: 123456).',
+                        ),
+                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                       ),
                     ),
                   ],
@@ -280,8 +286,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                 maxLength: 6,
                 autofocus: true,
                 decoration: InputDecoration(
-                  labelText: 'PIN Keamanan (6 Digit)',
-                  hintText: 'Masukkan 6 angka PIN',
+                  labelText: lang.t('PIN Keamanan (6 Digit)', 'Security PIN (6 Digits)'),
+                  hintText: lang.t('Masukkan 6 angka PIN', 'Enter 6-digit PIN'),
                   filled: true,
                   fillColor: AppColors.surfaceSubtle,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -309,7 +315,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                       : () async {
                           final pin = pinController.text.trim();
                           if (pin.length < 6) {
-                            setModalState(() => localError = 'PIN keamanan harus 6 digit angka.');
+                            setModalState(() => localError = lang.t('PIN keamanan harus 6 digit angka.', 'Security PIN must be 6 digits.'));
                             return;
                           }
 
@@ -333,7 +339,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                         },
                   child: isSubmitting
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Text('Verifikasi & Hubungkan', style: TextStyle(fontWeight: FontWeight.w800)),
+                      : Text(lang.t('Verifikasi & Hubungkan', 'Verify & Connect'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ),
             ],
@@ -347,6 +353,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
 
   /// Dialog Input Manual ID & PIN Perangkat
   void _showManualInputDialog() {
+    final lang = LanguageService.instance;
     final idController = TextEditingController(text: 'U-01');
     final pinController = TextEditingController();
     bool obscurePin = true;
@@ -358,20 +365,23 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.link_rounded, color: AppColors.primary, size: 24),
-              SizedBox(width: 8),
-              Text('Hubungkan Perangkat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const Icon(Icons.link_rounded, color: AppColors.primary, size: 24),
+              const SizedBox(width: 8),
+              Text(lang.t('Hubungkan Perangkat', 'Connect Device'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Masukkan ID Unit dan PIN Keamanan fisik alat untuk menghubungkan pengaman dapur ke akun Anda:',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              Text(
+                lang.t(
+                  'Masukkan ID Unit dan PIN Keamanan fisik alat untuk menghubungkan pengaman dapur ke akun Anda:',
+                  'Enter Unit ID and hardware Security PIN to link the kitchen safety device to your account:',
+                ),
+                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 14),
 
@@ -404,8 +414,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                 controller: idController,
                 textCapitalization: TextCapitalization.characters,
                 decoration: InputDecoration(
-                  labelText: 'ID Perangkat',
-                  hintText: 'Contoh: U-01',
+                  labelText: lang.t('ID Perangkat', 'Device ID'),
+                  hintText: lang.t('Contoh: U-01', 'e.g. U-01'),
                   filled: true,
                   fillColor: AppColors.surfaceSubtle,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
@@ -422,7 +432,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                 obscureText: obscurePin,
                 maxLength: 6,
                 decoration: InputDecoration(
-                  labelText: 'PIN Keamanan (6 Digit)',
+                  labelText: lang.t('PIN Keamanan (6 Digit)', 'Security PIN (6 Digits)'),
                   hintText: 'Default: 123456',
                   filled: true,
                   fillColor: AppColors.surfaceSubtle,
@@ -438,15 +448,18 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
               const SizedBox(height: 4),
 
               // Petunjuk Letak PIN
-              const Row(
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline, size: 14, color: AppColors.textMuted),
-                  SizedBox(width: 6),
+                  const Icon(Icons.info_outline, size: 14, color: AppColors.textMuted),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'PIN tertera pada stiker di bagian bawah alat atau dokumen garansi resmi.',
-                      style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                      lang.t(
+                        'PIN tertera pada stiker di bagian bawah alat atau dokumen garansi resmi.',
+                        'PIN is printed on the sticker below device or official warranty card.',
+                      ),
+                      style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                     ),
                   ),
                 ],
@@ -470,17 +483,17 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(Icons.kitchen_rounded, size: 15, color: AppColors.primary),
-                      SizedBox(width: 8),
+                      const Icon(Icons.kitchen_rounded, size: 15, color: AppColors.primary),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Isi Cepat Unit Siap Pakai (ID: U-07 • PIN: 127127)',
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
+                          lang.t('Isi Cepat Unit Siap Pakai (ID: U-07 • PIN: 127127)', 'Quick Fill Ready Unit (ID: U-07 • PIN: 127127)'),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
                         ),
                       ),
-                      Icon(Icons.arrow_forward_ios_rounded, size: 11, color: AppColors.primary),
+                      const Icon(Icons.arrow_forward_ios_rounded, size: 11, color: AppColors.primary),
                     ],
                   ),
                 ),
@@ -490,7 +503,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
           actions: [
             TextButton(
               onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
-              child: const Text('Batal', style: TextStyle(color: AppColors.textMuted)),
+              child: Text(lang.t('Batal', 'Cancel'), style: const TextStyle(color: AppColors.textMuted)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -505,11 +518,11 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                       final pin = pinController.text.trim();
 
                       if (id.isEmpty) {
-                        setDialogState(() => localError = 'ID perangkat tidak boleh kosong.');
+                        setDialogState(() => localError = lang.t('ID perangkat tidak boleh kosong.', 'Device ID cannot be empty.'));
                         return;
                       }
                       if (pin.length < 6) {
-                        setDialogState(() => localError = 'PIN keamanan harus 6 digit.');
+                        setDialogState(() => localError = lang.t('PIN keamanan harus 6 digit.', 'Security PIN must be 6 digits.'));
                         return;
                       }
 
@@ -533,7 +546,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                     },
               child: isSubmitting
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Hubungkan', style: TextStyle(fontWeight: FontWeight.bold)),
+                  : Text(lang.t('Hubungkan', 'Connect'), style: const TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -543,14 +556,16 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService.instance;
+
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: const Text(
-          'Pindai QR Perangkat',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        title: Text(
+          lang.t('Pindai QR Perangkat', 'Scan Device QR'),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         actions: [
           ValueListenableBuilder<MobileScannerState>(
@@ -558,7 +573,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
             builder: (context, state, child) {
               final isTorchOn = state.torchState == TorchState.on;
               return IconButton(
-                tooltip: isTorchOn ? 'Matikan Senter' : 'Nyalakan Senter',
+                tooltip: isTorchOn ? lang.t('Matikan Senter', 'Turn Off Flashlight') : lang.t('Nyalakan Senter', 'Turn On Flashlight'),
                 icon: Icon(
                   isTorchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
                   color: isTorchOn ? Colors.amber : Colors.white,
@@ -574,7 +589,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
             },
           ),
           IconButton(
-            tooltip: 'Putar Kamera',
+            tooltip: lang.t('Putar Kamera', 'Switch Camera'),
             icon: const Icon(Icons.flip_camera_ios_rounded),
             onPressed: () => _controller.switchCamera(),
           ),
@@ -610,14 +625,22 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                         ),
                         const SizedBox(height: 14),
                         Text(
-                          isPermissionDenied ? 'Izin Kamera Belum Diaktifkan' : 'Menghubungkan Kamera...',
+                          isPermissionDenied
+                              ? lang.t('Izin Kamera Belum Diaktifkan', 'Camera Permission Required')
+                              : lang.t('Menghubungkan Kamera...', 'Connecting Camera...'),
                           style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           isPermissionDenied
-                              ? 'Aktifkan izin kamera di Pengaturan HP untuk memindai QR, atau gunakan tombol Input Manual di bawah.'
-                              : 'Kamera sedang diinisialisasi atau mengalami kendala (${error.errorCode.name}). Ketuk tombol coba lagi di bawah.',
+                              ? lang.t(
+                                  'Aktifkan izin kamera di Pengaturan HP untuk memindai QR, atau gunakan tombol Input Manual di bawah.',
+                                  'Enable camera permission in device Settings to scan QR, or use manual entry below.',
+                                )
+                              : lang.t(
+                                  'Kamera sedang diinisialisasi atau mengalami kendala (${error.errorCode.name}). Ketuk tombol coba lagi di bawah.',
+                                  'Camera initializing or encountered an issue (${error.errorCode.name}). Tap retry below.',
+                                ),
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: Colors.white70, fontSize: 11.5),
                         ),
@@ -631,7 +654,10 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                           ),
                           onPressed: _restartCamera,
                           icon: const Icon(Icons.refresh_rounded, size: 16),
-                          label: const Text('Coba Lagi / Mulai Kamera', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          label: Text(
+                            lang.t('Coba Lagi / Mulai Kamera', 'Retry / Start Camera'),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                          ),
                         ),
                       ],
                     ),
@@ -656,15 +682,15 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                     borderRadius: BorderRadius.circular(30),
                     border: Border.all(color: Colors.white24),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.qr_code_scanner_rounded, color: AppColors.primaryAccent, size: 18),
-                      SizedBox(width: 8),
+                      const Icon(Icons.qr_code_scanner_rounded, color: AppColors.primaryAccent, size: 18),
+                      const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          'Arahkan kamera ke QR Code unit fisik SIGAS',
-                          style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                          lang.t('Arahkan kamera ke QR Code unit fisik SIGAS', 'Point camera at physical SIGAS QR code'),
+                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ],
@@ -770,9 +796,9 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                     ),
                     onPressed: _showManualInputDialog,
                     icon: const Icon(Icons.pin_rounded, size: 18, color: Colors.white),
-                    label: const Text(
-                      'Input ID & PIN Keamanan Manual',
-                      style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                    label: Text(
+                      lang.t('Input ID & PIN Keamanan Manual', 'Manual Device ID & PIN Entry'),
+                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),

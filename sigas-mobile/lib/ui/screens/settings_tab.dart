@@ -20,6 +20,8 @@ class SettingsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService.instance;
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -34,9 +36,9 @@ class SettingsTab extends StatelessWidget {
             const SizedBox(height: 18),
           ],
 
-          const Text(
-            'PUSAT PENGATURAN DAPUR',
-            style: TextStyle(
+          Text(
+            lang.t('PUSAT PENGATURAN DAPUR', 'KITCHEN SETTINGS CENTER'),
+            style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.6,
@@ -62,9 +64,9 @@ class SettingsTab extends StatelessWidget {
           const SizedBox(height: 14),
 
           // 3. Modul Bantuan & Keselamatan Konsumen
-          const Text(
-            'PUSAT BANTUAN & KESELAMATAN DAPUR',
-            style: TextStyle(
+          Text(
+            lang.t('PUSAT BANTUAN & KESELAMATAN DAPUR', 'KITCHEN SAFETY & SUPPORT CENTER'),
+            style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.6,
@@ -77,8 +79,8 @@ class SettingsTab extends StatelessWidget {
           _buildSupportMenuButton(
             icon: Icons.warning_amber_rounded,
             color: AppColors.danger,
-            title: 'SOP Tindakan Cepat Saat Gas Bocor',
-            subtitle: 'Langkah pencegahan kebakaran wajib dipatuhi jika tercium bau gas',
+            title: lang.t('SOP Tindakan Cepat Saat Gas Bocor', 'Quick SOP for Gas Leaks'),
+            subtitle: lang.t('Langkah pencegahan kebakaran wajib dipatuhi jika tercium bau gas', 'Fire prevention safety rules to follow if gas is smelled'),
             onTap: () {
               showDialog(
                 context: context,
@@ -93,8 +95,8 @@ class SettingsTab extends StatelessWidget {
           _buildSupportMenuButton(
             icon: Icons.phone_in_talk_rounded,
             color: AppColors.info,
-            title: 'Panggilan Cepat Damkar (113) & Teknisi',
-            subtitle: 'Akses instan pemadam kebakaran, Pertamina 135, & servis SIGAS',
+            title: lang.t('Panggilan Cepat Damkar (113) & Teknisi', 'Emergency Hotlines & Tech Support'),
+            subtitle: lang.t('Akses instan pemadam kebakaran, Pertamina 135, & servis SIGAS', 'Instant access to Fire Dept, Pertamina 135 & SIGAS service'),
             onTap: () {
               showDialog(
                 context: context,
@@ -109,34 +111,34 @@ class SettingsTab extends StatelessWidget {
           _buildSupportMenuButton(
             icon: Icons.verified_outlined,
             color: AppColors.accent,
-            title: 'Panduan Perawatan & Garansi Unit',
-            subtitle: 'Garansi resmi aktif • Tips bersihkan debu/minyak sensor dapur',
+            title: lang.t('Panduan Perawatan & Garansi Unit', 'Maintenance & Warranty Guide'),
+            subtitle: lang.t('Garansi resmi aktif • Tips bersihkan debu/minyak sensor dapur', 'Official warranty active • Sensor cleaning & upkeep tips'),
             onTap: () {
               showDialog(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  title: const Row(
+                  title: Row(
                     children: [
-                      Icon(Icons.verified_rounded, color: AppColors.accent),
-                      SizedBox(width: 8),
-                      Text('Garansi & Pemeliharaan', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                      const Icon(Icons.verified_rounded, color: AppColors.accent),
+                      const SizedBox(width: 8),
+                      Text(lang.t('Garansi & Pemeliharaan', 'Warranty & Maintenance'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                     ],
                   ),
-                  content: const Column(
+                  content: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Status Garansi: AKTIF (1 Tahun)', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.accentDark)),
-                      SizedBox(height: 8),
-                      Text('• Bersihkan kisi ventilasi sensor gas MQ-6 menggunakan kuas kering lembut sebulan sekali.'),
-                      SizedBox(height: 4),
-                      Text('• Hindarkan sensor dari cipratan kuah minyak panas langsung.'),
-                      SizedBox(height: 4),
-                      Text('• Periksa sambungan klem nepel dan fungsi solenoid valve berkala setiap pergantian tabung LPG baru.'),
+                      Text(lang.t('Status Garansi: AKTIF (1 Tahun)', 'Warranty Status: ACTIVE (1 Year)'), style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.accentDark)),
+                      const SizedBox(height: 8),
+                      Text(lang.t('• Bersihkan kisi ventilasi sensor gas MQ-6 menggunakan kuas kering lembut sebulan sekali.', '• Clean gas sensor ventilation grill with soft dry brush monthly.')),
+                      const SizedBox(height: 4),
+                      Text(lang.t('• Hindarkan sensor dari cipratan kuah minyak panas langsung.', '• Keep sensor away from direct hot oil and liquid splatters.')),
+                      const SizedBox(height: 4),
+                      Text(lang.t('• Periksa sambungan klem nepel dan fungsi solenoid valve berkala setiap pergantian tabung LPG baru.', '• Inspect clamp fittings and solenoid valve operation during each LPG replacement.')),
                     ],
                   ),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tutup')),
+                    TextButton(onPressed: () => Navigator.pop(ctx), child: Text(lang.t('Tutup', 'Close'))),
                   ],
                 ),
               );
@@ -146,18 +148,18 @@ class SettingsTab extends StatelessWidget {
           const SizedBox(height: 20),
 
           // Footer Komersial Bersih
-          const Center(
+          Center(
             child: Column(
               children: [
-                Text(
+                const Text(
                   'SIGAS Smart Gas Safety System • v1.0.0',
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
-                  'Platform Proteksi Kebocoran LPG & Otomatisasi Katup Terintegrasi',
+                  lang.t('Platform Proteksi Kebocoran LPG & Otomatisasi Katup Terintegrasi', 'Integrated LPG Leak Protection & Valve Automation Platform'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 10, color: AppColors.textMuted),
+                  style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
                 ),
               ],
             ),
@@ -235,6 +237,8 @@ class SettingsTab extends StatelessWidget {
   }
 
   Widget _buildDeviceHealthCard(BuildContext context) {
+    final lang = LanguageService.instance;
+
     if (!service.hasDevices) {
       return Container(
         padding: const EdgeInsets.all(18),
@@ -256,9 +260,9 @@ class SettingsTab extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'STATUS PENGAMAN GAS',
-                  style: TextStyle(
+                Text(
+                  lang.t('STATUS PENGAMAN GAS', 'GAS SAFETY STATUS'),
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.5,
@@ -272,9 +276,9 @@ class SettingsTab extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.border),
                   ),
-                  child: const Text(
-                    'Belum Terhubung',
-                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textMuted),
+                  child: Text(
+                    lang.t('Belum Terhubung', 'Not Connected'),
+                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textMuted),
                   ),
                 ),
               ],
@@ -291,18 +295,21 @@ class SettingsTab extends StatelessWidget {
                   child: const Icon(Icons.sensors_off_rounded, color: AppColors.textMuted, size: 24),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Belum Ada Alat Terhubung',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                        lang.t('Belum Ada Alat Terhubung', 'No Device Connected'),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
-                        'Hubungkan unit SIGAS melalui menu Beranda untuk mengaktifkan pemantauan dan proteksi otomatis.',
-                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        lang.t(
+                          'Hubungkan unit SIGAS melalui menu Beranda untuk mengaktifkan pemantauan dan proteksi otomatis.',
+                          'Connect a SIGAS unit via Home to activate real-time monitoring and protection.',
+                        ),
+                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                       ),
                     ],
                   ),
@@ -317,7 +324,6 @@ class SettingsTab extends StatelessWidget {
     final unit = service.currentUnit;
     final isOnline = unit.isConnected;
     final isValveOpen = unit.isValveOpen;
-    final lang = LanguageService.instance;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -447,6 +453,8 @@ class SettingsTab extends StatelessWidget {
   }
 
   Widget _buildSafetyStandardsCard() {
+    final lang = LanguageService.instance;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -464,9 +472,9 @@ class SettingsTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'STANDAR KESELAMATAN OTOMATIS',
-            style: TextStyle(
+          Text(
+            lang.t('STANDAR KESELAMATAN OTOMATIS', 'AUTOMATIC SAFETY STANDARDS'),
+            style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.5,
@@ -474,11 +482,11 @@ class SettingsTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          _buildSpecRow('Peringatan Rembesan Gas', '200 PPM', valColor: AppColors.warningDark),
-          _buildSpecRow('Tutup Otomatis Kebocoran', '400 PPM', valColor: AppColors.danger),
-          _buildSpecRow('Ambang Tindakan Kritis', '1.000 PPM (~5% LEL)', valColor: AppColors.danger),
-          _buildSpecRow('Tutup Otomatis Suhu Panas', '55.0 °C', valColor: AppColors.danger),
-          _buildSpecRow('Kecepatan Pemutusan Gas', '< 0.2 Detik (Seketika)', valColor: AppColors.primaryDark),
+          _buildSpecRow(lang.t('Peringatan Rembesan Gas', 'Gas Seepage Warning'), '200 PPM', valColor: AppColors.warningDark),
+          _buildSpecRow(lang.t('Tutup Otomatis Kebocoran', 'Auto Cut-Off Gas Leak'), '400 PPM', valColor: AppColors.danger),
+          _buildSpecRow(lang.t('Ambang Tindakan Kritis', 'Critical Action Threshold'), lang.t('1.000 PPM (~5% LEL)', '1,000 PPM (~5% LEL)'), valColor: AppColors.danger),
+          _buildSpecRow(lang.t('Tutup Otomatis Suhu Panas', 'High Temp Auto Cut-Off'), '55.0 °C', valColor: AppColors.danger),
+          _buildSpecRow(lang.t('Kecepatan Pemutusan Gas', 'Gas Cut-Off Speed'), lang.t('< 0.2 Detik (Seketika)', '< 0.2 Seconds (Instant)'), valColor: AppColors.primaryDark),
         ],
       ),
     );
@@ -567,6 +575,7 @@ class SettingsTab extends StatelessWidget {
   }
 
   Widget _buildUserProfileCard(BuildContext context) {
+    final lang = LanguageService.instance;
     final auth = authService!;
     final isGoogle = auth.currentUser?.providerData.any((p) => p.providerId == 'google.com') ?? false;
 
@@ -637,23 +646,23 @@ class SettingsTab extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Keluar Akun',
+            tooltip: lang.t('Keluar Akun', 'Sign Out'),
             icon: const Icon(Icons.logout_rounded, color: AppColors.danger, size: 20),
             onPressed: () {
               showDialog(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  title: const Text('Konfirmasi Keluar', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  content: const Text('Apakah Anda yakin ingin keluar dari akun SIGAS?'),
+                  title: Text(lang.t('Konfirmasi Keluar', 'Confirm Sign Out'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  content: Text(lang.t('Apakah Anda yakin ingin keluar dari akun SIGAS?', 'Are you sure you want to sign out from SIGAS?')),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+                    TextButton(onPressed: () => Navigator.pop(ctx), child: Text(lang.t('Batal', 'Cancel'))),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: Colors.white),
                       onPressed: () {
                         Navigator.pop(ctx);
                         auth.signOut();
                       },
-                      child: const Text('Keluar'),
+                      child: Text(lang.t('Keluar', 'Sign Out')),
                     ),
                   ],
                 ),
@@ -666,13 +675,14 @@ class SettingsTab extends StatelessWidget {
   }
 
   Widget _buildBusinessInfoCard(BuildContext context) {
+    final lang = LanguageService.instance;
     final auth = authService!;
     final profile = auth.userProfile;
 
-    final businessName = profile?.businessName ?? 'Belum Diatur';
-    final category = profile?.businessCategory ?? 'Warung Nasi / Warteg';
-    final location = profile?.locationAddress ?? 'Sentra Kuliner UMKM';
-    final lpgInfo = '${profile?.lpgType ?? "LPG 3 kg"} • ${profile?.lpgCount ?? 2} Tabung Aktif';
+    final businessName = profile?.businessName ?? lang.t('Belum Diatur', 'Not Configured');
+    final category = profile?.businessCategory ?? lang.t('Warung Nasi / Warteg', 'Food Stall / Eatery');
+    final location = profile?.locationAddress ?? lang.t('Sentra Kuliner UMKM', 'SME Culinary Center');
+    final lpgInfo = '${profile?.lpgType ?? "LPG 3 kg"} • ${profile?.lpgCount ?? 2} ${lang.t("Tabung Aktif", "Active Tanks")}';
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -725,7 +735,7 @@ class SettingsTab extends StatelessWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 icon: const Icon(Icons.edit_outlined, size: 14, color: AppColors.primary),
-                label: const Text('Edit', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                label: Text(lang.t('Edit', 'Edit'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary)),
                 onPressed: () => EditBusinessProfileDialog.show(context, auth),
               ),
             ],

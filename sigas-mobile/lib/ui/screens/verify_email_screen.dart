@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../services/auth_service.dart';
+import '../../services/language_service.dart';
 
 /// Layar Verifikasi Email Asli (Firebase Email Verification)
 /// Memastikan akun yang didaftarkan nyata dan dimiliki oleh pelaku usaha kuliner
@@ -69,6 +70,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   }
 
   Future<void> _manualCheck() async {
+    final lang = LanguageService.instance;
     setState(() {
       _isChecking = true;
       _statusMessage = null;
@@ -85,12 +87,16 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       setState(() {
         _isChecking = false;
         _isError = true;
-        _statusMessage = 'Email belum terverifikasi. Pastikan Anda sudah membuka tautan di inbox atau spam email.';
+        _statusMessage = lang.t(
+          'Email belum terverifikasi. Pastikan Anda sudah membuka tautan di inbox atau spam email.',
+          'Email not yet verified. Please make sure you clicked the verification link in your inbox or spam folder.',
+        );
       });
     }
   }
 
   Future<void> _resendVerificationEmail() async {
+    final lang = LanguageService.instance;
     if (_cooldownSeconds > 0 || _isSending) return;
 
     setState(() {
@@ -106,7 +112,10 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       _isSending = false;
       if (error == null) {
         _isError = false;
-        _statusMessage = 'Link verifikasi baru telah dikirimkan ke email Anda!';
+        _statusMessage = lang.t(
+          'Link verifikasi baru telah dikirimkan ke email Anda!',
+          'A new verification link has been sent to your email!',
+        );
         _startCooldown();
       } else {
         _isError = true;
@@ -117,7 +126,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final email = widget.authService.currentUser?.email ?? 'email Anda';
+    final lang = LanguageService.instance;
+    final email = widget.authService.currentUser?.email ?? lang.t('email Anda', 'your email');
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -138,14 +148,14 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: AppColors.primaryLight),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.mark_email_read_rounded, size: 16, color: AppColors.primary),
-                        SizedBox(width: 6),
+                        const Icon(Icons.mark_email_read_rounded, size: 16, color: AppColors.primary),
+                        const SizedBox(width: 6),
                         Text(
-                          'Verifikasi Akun Pengelola Usaha',
-                          style: TextStyle(
+                          lang.t('Verifikasi Akun Pengelola Usaha', 'Business Account Verification'),
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: AppColors.primaryDark,
@@ -187,10 +197,10 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
 
                   const SizedBox(height: 24),
 
-                  const Text(
-                    'Periksa Kotak Masuk Email',
+                  Text(
+                    lang.t('Periksa Kotak Masuk Email', 'Check Your Email Inbox'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w900,
                       letterSpacing: -0.5,
@@ -200,10 +210,13 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
 
                   const SizedBox(height: 8),
 
-                  const Text(
-                    'Kami telah mengirimkan tautan aktivasi resmi ke alamat email berikut:',
+                  Text(
+                    lang.t(
+                      'Kami telah mengirimkan tautan aktivasi resmi ke alamat email berikut:',
+                      'We have sent an official activation link to the following email address:',
+                    ),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.textSecondary,
                       height: 1.4,
@@ -284,16 +297,16 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.border),
                     ),
-                    child: const Column(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.info_outline_rounded, size: 16, color: AppColors.infoDark),
-                            SizedBox(width: 8),
+                            const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.infoDark),
+                            const SizedBox(width: 8),
                             Text(
-                              'Panduan Verifikasi:',
-                              style: TextStyle(
+                              lang.t('Panduan Verifikasi:', 'Verification Guide:'),
+                              style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimary,
@@ -301,13 +314,19 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                             ),
                           ],
                         ),
-                        SizedBox(height: 10),
+                        const SizedBox(height: 10),
                         Text(
-                          '1. Buka aplikasi Gmail atau email di perangkat Anda.\n'
-                          '2. Cari email masuk dari "Firebase / SIGAS".\n'
-                          '3. Klik tautan verifikasi yang tercantum di dalam email.\n'
-                          '4. Jika tidak ada di Kotak Masuk, mohon periksa folder Spam / Promosi.',
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.5),
+                          lang.t(
+                            '1. Buka aplikasi Gmail atau email di perangkat Anda.\n'
+                            '2. Cari email masuk dari "Firebase / SIGAS".\n'
+                            '3. Klik tautan verifikasi yang tercantum di dalam email.\n'
+                            '4. Jika tidak ada di Kotak Masuk, mohon periksa folder Spam / Promosi.',
+                            '1. Open your Gmail or email app on your phone.\n'
+                            '2. Look for an email from "Firebase / SIGAS".\n'
+                            '3. Click the verification link in the email.\n'
+                            '4. If not found in Inbox, please check Spam / Junk folder.',
+                          ),
+                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.5),
                         ),
                       ],
                     ),
@@ -337,7 +356,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                             )
                           : const Icon(Icons.refresh_rounded, size: 20),
                       label: Text(
-                        _isChecking ? 'Memeriksa Verifikasi...' : 'Saya Sudah Klik Link di Email',
+                        _isChecking
+                            ? lang.t('Memeriksa Verifikasi...', 'Checking Verification...')
+                            : lang.t('Saya Sudah Klik Link di Email', 'I Have Clicked the Link in Email'),
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                       ),
                     ),
@@ -369,8 +390,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                           : const Icon(Icons.send_rounded, size: 16, color: AppColors.primaryDark),
                       label: Text(
                         _cooldownSeconds > 0
-                            ? 'Kirim Ulang Email ($_cooldownSeconds dtk)'
-                            : 'Kirim Ulang Email Verifikasi',
+                            ? lang.t('Kirim Ulang Email ($_cooldownSeconds dtk)', 'Resend Email (${_cooldownSeconds}s)')
+                            : lang.t('Kirim Ulang Email Verifikasi', 'Resend Verification Email'),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -391,9 +412,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                       await widget.authService.signOut();
                     },
                     icon: const Icon(Icons.arrow_back_rounded, size: 16),
-                    label: const Text(
-                      'Kembali ke Halaman Masuk / Ganti Akun',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    label: Text(
+                      lang.t('Kembali ke Halaman Masuk / Ganti Akun', 'Back to Sign In / Change Account'),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],

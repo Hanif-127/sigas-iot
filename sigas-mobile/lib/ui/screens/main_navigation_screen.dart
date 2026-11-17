@@ -177,6 +177,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   Widget _buildToastNotification(ToastMessage toast, SigasService service) {
+    final lang = LanguageService.instance;
     Color accentColor;
     IconData icon;
 
@@ -242,7 +243,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    toast.title,
+                    _translateToastTitle(toast.title, lang),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -254,7 +255,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    toast.message,
+                    _translateToastMessage(toast.message, lang),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -287,6 +288,62 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         ),
       ),
     );
+  }
+
+  String _translateToastTitle(String title, LanguageService lang) {
+    if (!lang.isEnglish) return title;
+    switch (title) {
+      case 'Katup Gas Ditutup': return 'Gas Valve Closed';
+      case 'Katup Gas Dibuka': return 'Gas Valve Opened';
+      case 'Buzzer Dibisukan': return 'Buzzer Muted';
+      case 'Sistem Direset Normal': return 'System Reset to Normal';
+      case 'Timer Dibatalkan': return 'Timer Cancelled';
+      case 'Timer Masak Aktif': return 'Cooking Timer Active';
+      case 'Timer Masak Selesai': return 'Cooking Timer Expired';
+      case 'Jadwal Operasional Aktif': return 'Operational Schedule Active';
+      case 'Jadwal Dihapus': return 'Schedule Deleted';
+      case 'Gagal Pairing': return 'Pairing Failed';
+      case 'Belum Ada Perangkat': return 'No Device Connected';
+      case 'Gagal Mengirim Perintah': return 'Command Failed';
+      case 'Mode Toko Tutup': return 'Store Closing Mode';
+      case 'Skenario: Dapur Normal': return 'Scenario: Normal Kitchen';
+      case 'Skenario: Rembesan Gas': return 'Scenario: Gas Seepage';
+      default: return title;
+    }
+  }
+
+  String _translateToastMessage(String message, LanguageService lang) {
+    if (!lang.isEnglish) return message;
+    if (message.contains('Aliran gas regulator berhasil dimatikan secara manual.')) {
+      return 'Regulator gas flow successfully turned off manually.';
+    }
+    if (message.contains('Aliran gas dibuka kembali untuk operasional dapur.')) {
+      return 'Gas flow opened for kitchen operations.';
+    }
+    if (message.contains('Alarm lokal dapur telah dibisukan.')) {
+      return 'Local kitchen alarm muted. Please check gas source promptly.';
+    }
+    if (message.contains('Kondisi dapur telah dinormalkan dan katup dibuka kembali.')) {
+      return 'Kitchen status normalized and valve reopened.';
+    }
+    if (message.contains('Timer masak telah direset kembali ke 00:00.')) {
+      return 'Cooking timer has been reset to 00:00.';
+    }
+    if (message.contains('berhasil disimpan ke RTC')) {
+      return message
+          .replaceAll('Sinkronisasi jam operasional', 'Operating hours sync')
+          .replaceAll('berhasil disimpan ke RTC.', 'successfully saved to RTC.');
+    }
+    if (message.contains('Jadwal berhasil dihapus dan disinkronkan.')) {
+      return 'Schedule deleted and synchronized.';
+    }
+    if (message.contains('Silakan hubungkan unit alat SIGAS terlebih dahulu.')) {
+      return 'Please connect a SIGAS hardware unit first.';
+    }
+    if (message.contains('Gas otomatis diputus')) {
+      return message.replaceAll('Gas otomatis diputus', 'Gas automatically cut off');
+    }
+    return message;
   }
 
   Widget _buildBottomNav() {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../models/user_profile.dart';
 import '../../services/auth_service.dart';
+import '../../services/language_service.dart';
 
 /// Dialog Lengkapi / Edit Profil Usaha Kuliner
 class EditBusinessProfileDialog extends StatefulWidget {
@@ -50,6 +51,27 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
     'LPG Komersial 50 kg',
   ];
 
+  String _categoryLabel(String cat, LanguageService lang) {
+    switch (cat) {
+      case 'Warung Nasi / Warteg':
+        return lang.t('Warung Nasi / Warteg', 'Food Stall / Eatery');
+      case 'Kios Bakso / Mie Ayam':
+        return lang.t('Kios Bakso / Mie Ayam', 'Noodle / Meatball Stall');
+      case 'Fast Food / Ayam Goreng':
+        return lang.t('Fast Food / Ayam Goreng', 'Fast Food / Fried Chicken');
+      case 'Street Food / Kios Gerobak':
+        return lang.t('Street Food / Kios Gerobak', 'Street Food / Cart');
+      case 'Katering / Dapur Sentral':
+        return lang.t('Katering / Dapur Sentral', 'Catering / Central Kitchen');
+      case 'Kafe / Kedai Kopi':
+        return lang.t('Kafe / Kedai Kopi', 'Cafe / Coffee Shop');
+      case 'Lainnya':
+        return lang.t('Lainnya', 'Other');
+      default:
+        return cat;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -85,6 +107,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
   }
 
   void _saveProfile() {
+    final lang = LanguageService.instance;
     if (!_formKey.currentState!.validate()) return;
 
     final current = widget.authService.userProfile;
@@ -110,8 +133,8 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
     widget.authService.updateUserProfile(updated);
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Profil Usaha Berhasil Disimpan'),
+      SnackBar(
+        content: Text(lang.t('Profil Usaha Berhasil Disimpan', 'Business Profile Saved Successfully')),
         backgroundColor: AppColors.accentDark,
       ),
     );
@@ -119,6 +142,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService.instance;
     final mediaQuery = MediaQuery.of(context);
     final availableHeight = mediaQuery.size.height - mediaQuery.viewInsets.bottom;
 
@@ -151,21 +175,21 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                           color: AppColors.primary, size: 22),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Identitas Usaha Kuliner',
-                            style: TextStyle(
+                            lang.t('Identitas Usaha Kuliner', 'Culinary Business Identity'),
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                               color: AppColors.textPrimary,
                             ),
                           ),
                           Text(
-                            'Lengkapi identitas dapur untuk pengawasan aset',
-                            style: TextStyle(
+                            lang.t('Lengkapi identitas dapur untuk pengawasan aset', 'Complete kitchen profile for asset tracking'),
+                            style: const TextStyle(
                               fontSize: 11,
                               color: AppColors.textSecondary,
                             ),
@@ -190,8 +214,8 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Nama Usaha
-                        const Text('Nama Usaha / Kios',
-                            style: TextStyle(
+                        Text(lang.t('Nama Usaha / Kios', 'Business / Stall Name'),
+                            style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimary)),
@@ -199,7 +223,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                         TextFormField(
                           controller: _businessNameController,
                           decoration: InputDecoration(
-                            hintText: 'Contoh: Warung Rames Barokah',
+                            hintText: lang.t('Contoh: Warung Rames Barokah', 'e.g. Barokah Eatery'),
                             prefixIcon: const Icon(Icons.store_rounded, size: 18),
                             filled: true,
                             fillColor: AppColors.surfaceSubtle,
@@ -211,13 +235,13 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                                 const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                           ),
                           validator: (v) =>
-                              (v == null || v.isEmpty) ? 'Nama usaha wajib diisi' : null,
+                              (v == null || v.isEmpty) ? lang.t('Nama usaha wajib diisi', 'Business name is required') : null,
                         ),
                         const SizedBox(height: 14),
 
                         // Kategori Usaha
-                        const Text('Kategori Usaha Kuliner',
-                            style: TextStyle(
+                        Text(lang.t('Kategori Usaha Kuliner', 'Business Category'),
+                            style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimary)),
@@ -238,7 +262,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                           ),
                           items: _categories
                               .map((c) =>
-                                  DropdownMenuItem(value: c, child: Text(c, style: const TextStyle(fontSize: 13))))
+                                  DropdownMenuItem(value: c, child: Text(_categoryLabel(c, lang), style: const TextStyle(fontSize: 13))))
                               .toList(),
                           onChanged: (v) {
                             if (v != null) setState(() => _selectedCategory = v);
@@ -247,8 +271,8 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                         const SizedBox(height: 14),
 
                         // Lokasi / Alamat Kios
-                        const Text('Alamat / Lokasi Kios',
-                            style: TextStyle(
+                        Text(lang.t('Alamat / Lokasi Kios', 'Address / Stall Location'),
+                            style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimary)),
@@ -256,7 +280,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                         TextFormField(
                           controller: _locationController,
                           decoration: InputDecoration(
-                            hintText: 'Contoh: Sentra Kuliner Blok B No. 04',
+                            hintText: lang.t('Contoh: Sentra Kuliner Blok B No. 04', 'e.g. Food Court Block B No. 04'),
                             prefixIcon: const Icon(Icons.location_on_outlined, size: 18),
                             filled: true,
                             fillColor: AppColors.surfaceSubtle,
@@ -271,8 +295,8 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                         const SizedBox(height: 14),
 
                         // Nomor WhatsApp Pemilik
-                        const Text('Nomor WhatsApp Pemilik',
-                            style: TextStyle(
+                        Text(lang.t('Nomor WhatsApp Pemilik', 'Owner WhatsApp Number'),
+                            style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimary)),
@@ -296,9 +320,9 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                         const SizedBox(height: 14),
 
                         // Spesifikasi Tabung Gas LPG
-                        const Text(
-                          'Tipe Tabung Gas LPG',
-                          style: TextStyle(
+                        Text(
+                          lang.t('Tipe Tabung Gas LPG', 'LPG Cylinder Type'),
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: AppColors.textPrimary,
@@ -346,20 +370,20 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Column(
+                              Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Jumlah Tabung Terpasang',
-                                    style: TextStyle(
+                                    lang.t('Jumlah Tabung Terpasang', 'Installed Cylinders Count'),
+                                    style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.textPrimary,
                                     ),
                                   ),
                                   Text(
-                                    'Total unit tabung aktif',
-                                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                                    lang.t('Total unit tabung aktif', 'Total active cylinder units'),
+                                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                                   ),
                                 ],
                               ),
@@ -419,8 +443,8 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                         const SizedBox(height: 14),
 
                         // Kontak Darurat
-                        const Text('Kontak Darurat Sekitar (Opsional)',
-                            style: TextStyle(
+                        Text(lang.t('Kontak Darurat Sekitar (Opsional)', 'Nearby Emergency Contact (Optional)'),
+                            style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimary)),
@@ -429,7 +453,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                           controller: _emergencyPhoneController,
                           keyboardType: TextInputType.phone,
                           decoration: InputDecoration(
-                            hintText: 'No. Pengelola Pasar / Pemadam',
+                            hintText: lang.t('No. Pengelola Pasar / Pemadam', 'Market Security / Fire Dept No.'),
                             prefixIcon: const Icon(Icons.emergency_outlined, size: 18),
                             filled: true,
                             fillColor: AppColors.surfaceSubtle,
@@ -460,8 +484,8 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text('Simpan Profil Usaha',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    child: Text(lang.t('Simpan Profil Usaha', 'Save Business Profile'),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   ),
                 ),
               ],

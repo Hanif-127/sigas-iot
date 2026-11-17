@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_config.dart';
+import '../../services/language_service.dart';
 
 /// Widget Hero Radial Gauge 270° untuk Kadar Gas LPG (MQ-6)
 /// Light mode dengan glow effect, animated counter, dan aksen biru.
@@ -62,6 +63,7 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
   @override
   Widget build(BuildContext context) {
     final ppm = widget.gasPpm.round();
+    final lang = LanguageService.instance;
 
     Color arcColor;
     Color glowColor;
@@ -75,42 +77,42 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
       glowColor = Colors.transparent;
       badgeBg = AppColors.surfaceSubtle;
       badgeBorder = AppColors.border;
-      statusText = 'Perangkat Offline / Menunggu Sambungan';
+      statusText = lang.t('Perangkat Offline / Menunggu Sambungan', 'Device Offline / Waiting Connection');
       statusIcon = Icons.wifi_off_rounded;
     } else if (ppm >= AppConfig.gasEmergencyPpm) {
       arcColor = AppColors.danger;
       glowColor = AppColors.danger;
       badgeBg = AppColors.dangerLight;
       badgeBorder = AppColors.dangerBorder;
-      statusText = 'Bahaya Kebocoran Gas!';
+      statusText = lang.t('Bahaya Kebocoran Gas!', 'Gas Leak Danger!');
       statusIcon = Icons.warning_rounded;
     } else if (widget.isEmergency) {
       arcColor = AppColors.danger;
       glowColor = AppColors.danger;
       badgeBg = AppColors.dangerLight;
       badgeBorder = AppColors.dangerBorder;
-      statusText = 'Katup Terkunci (Darurat)';
+      statusText = lang.t('Katup Terkunci (Darurat)', 'Valve Locked (Emergency)');
       statusIcon = Icons.warning_rounded;
     } else if (ppm >= AppConfig.gasWarningPpm) {
       arcColor = AppColors.warning;
       glowColor = AppColors.warning;
       badgeBg = AppColors.warningLight;
       badgeBorder = AppColors.warningBorder;
-      statusText = 'Waspada Rembesan';
+      statusText = lang.t('Waspada Rembesan', 'Seepage Warning');
       statusIcon = Icons.error_outline_rounded;
     } else if (ppm == 0) {
       arcColor = AppColors.accent;
       glowColor = AppColors.accent;
       badgeBg = AppColors.accentLight;
       badgeBorder = Colors.transparent;
-      statusText = 'Menunggu Data Sensor';
+      statusText = lang.t('Menunggu Data Sensor', 'Waiting for Sensor Data');
       statusIcon = Icons.sensors_rounded;
     } else {
       arcColor = AppColors.accent;
       glowColor = AppColors.accent;
       badgeBg = AppColors.accentLight;
       badgeBorder = Colors.transparent;
-      statusText = 'Kondisi Aman';
+      statusText = lang.t('Kondisi Aman', 'Safe Condition');
       statusIcon = Icons.check_circle_outline_rounded;
     }
 
@@ -145,10 +147,10 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
                 child: const Icon(Icons.local_fire_department_rounded, color: AppColors.accent, size: 18),
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'KONSENTRASI GAS LPG',
-                  style: TextStyle(
+                  lang.t('KONSENTRASI GAS LPG', 'LPG GAS CONCENTRATION'),
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.8,
@@ -157,7 +159,7 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
                 ),
               ),
               Text(
-                'Ambang: ${AppConfig.gasEmergencyPpm.toInt()} PPM',
+                '${lang.t("Ambang:", "Threshold:")} ${AppConfig.gasEmergencyPpm.toInt()} PPM',
                 style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w500, color: AppColors.textMuted),
               ),
             ],
@@ -212,9 +214,9 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
                           ),
                         ),
                         const SizedBox(height: 2),
-                        const Text(
-                          'PPM (Kadar Gas)',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                        Text(
+                          lang.t('PPM (Kadar Gas)', 'PPM (Gas Level)'),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textMuted),
                         ),
                       ],
                     ),
