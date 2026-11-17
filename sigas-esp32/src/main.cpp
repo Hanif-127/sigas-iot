@@ -1832,8 +1832,13 @@ void sendTelemetryToFirebase() {
 
   json.set("gas_ppm", (double)filteredGasPpm);
   json.set("raw_adc", latestRawAdc);
+  json.set("mq6_mv", (double)latestMq6Mv);
+  json.set("sensor_r0", (double)sensorR0);
+  json.set("mq6_valid", mq6SignalValid);
   json.set("temperature", (double)temperatureC);
   json.set("humidity", (double)humidityPercent);
+  json.set("dht_valid", dhtValid);
+  json.set("rtc_valid", rtcFound);
   json.set("valve_state", valveIsOpen ? "OPEN" : "CLOSED");
   json.set("safety_state", safetyStr);
   json.set("buzzer_active", (buzzerIsActive || (timerExpiredLock && (millis() - timerAlarmStartMillis < TIMER_ALARM_DURATION_MS))) && !isBuzzerMuted);
@@ -1845,6 +1850,7 @@ void sendTelemetryToFirebase() {
   json.set("timer_expired", timerExpiredLock);
   json.set("is_online", true);
   json.set("last_seen", (int)millis());
+  json.set("server_ts/.sv", "timestamp");
 
   Firebase.RTDB.updateNode(&fbdoTelemetry, path.c_str(), &json);
 }

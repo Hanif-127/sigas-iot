@@ -244,7 +244,7 @@ class SettingsTab extends StatelessWidget {
     }
 
     final unit = service.currentUnit;
-    final isOnline = unit.isConnected && (unit.gasPpm > 0 || unit.temperature > 0);
+    final isOnline = unit.isConnected;
     final isValveOpen = unit.isValveOpen;
 
     return Container(
@@ -283,7 +283,7 @@ class SettingsTab extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  isOnline ? 'Aktif & Siaga' : 'Menunggu Alat',
+                  isOnline ? 'Aktif & Siaga' : 'Offline / Menunggu Alat',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
@@ -299,8 +299,8 @@ class SettingsTab extends StatelessWidget {
           _buildSpecRow('Unit Pengaman', '${unit.name} (${unit.id})'),
           _buildSpecRow(
             'Koneksi Cloud',
-            isOnline ? 'Online (Terkoneksi)' : 'Menunggu Sinyal Alat',
-            valColor: isOnline ? AppColors.accentDark : AppColors.warningDark,
+            isOnline ? 'Online (Terkoneksi)' : 'Offline (Putus / Mati)',
+            valColor: isOnline ? AppColors.accentDark : AppColors.danger,
           ),
           _buildSpecRow(
             'Katup Regulator',
@@ -308,12 +308,24 @@ class SettingsTab extends StatelessWidget {
             valColor: isValveOpen ? AppColors.accentDark : AppColors.danger,
           ),
           _buildSpecRow(
-            'Sensor Gas LPG',
-            '${unit.gasPpm.round()} PPM (${unit.gasPpm < 200 ? 'Aman' : 'Waspada'})',
+            'Sensor Gas MQ-6',
+            unit.mq6Valid
+                ? '${unit.gasPpm.round()} PPM${unit.sensorR0 > 0 ? ' • R0 ${unit.sensorR0.toStringAsFixed(1)}k' : ''}'
+                : '${unit.gasPpm.round()} PPM (Sinyal Rendah)',
             valColor: unit.gasPpm < 200 ? AppColors.textPrimary : AppColors.warningDark,
           ),
-          _buildSpecRow('Sensor Suhu Dapur', '${unit.temperature.toStringAsFixed(1)} °C'),
-          _buildSpecRow('Proteksi Otomatis', 'Aktif Memutus Saat Bocor', valColor: AppColors.primaryDark),
+          _buildSpecRow(
+            'Sensor Suhu DHT22',
+            (unit.dhtValid && unit.temperature > 0)
+                ? '${unit.temperature.toStringAsFixed(1)} °C • ${unit.humidity.round()}% RH'
+                : 'Belum Terhubung (NaN)',
+            valColor: (unit.dhtValid && unit.temperature > 0) ? AppColors.textPrimary : AppColors.textMuted,
+          ),
+          _buildSpecRow(
+            'Modul Waktu RTC',
+            unit.rtcValid ? 'DS3231 Aktif' : 'Soft-Clock / NTP',
+            valColor: unit.rtcValid ? AppColors.accentDark : AppColors.warningDark,
+          ),
 
           const SizedBox(height: 14),
 
@@ -345,6 +357,27 @@ class SettingsTab extends StatelessWidget {
                         ? 'Sistem Proteksi Siap & Normal'
                         : 'Uji Respon & Sambungan Alat',
                 style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          // Tombol Kalibrasi Sensor MQ-6 Jarak Jauh
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryDark,
+                side: const BorderSide(color: AppColors.primary),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                padding: const EdgeInsets.symmetric(vertical: 11),
+              ),
+              onPressed: () => service.calibrateMq6Sensor(),
+              icon: const Icon(Icons.tune_rounded, size: 18),
+              label: const Text(
+                'Kalibrasi Ulang MQ-6 (Udara Bersih)',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               ),
             ),
           ),
@@ -385,7 +418,7 @@ class SettingsTab extends StatelessWidget {
           _buildSpecRow('Tutup Otomatis Kebocoran', '400 PPM', valColor: AppColors.danger),
           _buildSpecRow('Ambang Tindakan Kritis', '1.000 PPM (~5% LEL)', valColor: AppColors.danger),
           _buildSpecRow('Tutup Otomatis Suhu Panas', '55.0 °C', valColor: AppColors.danger),
-          _buildSpecRow('Kecepatan Pemutusan Gas', '< 0.4 Detik (Seketika)', valColor: AppColors.primaryDark),
+          _buildSpecRow('Kecepatan Pemutusan Gas', '< 0.2 Detik (Seketika)', valColor: AppColors.primaryDark),
         ],
       ),
     );

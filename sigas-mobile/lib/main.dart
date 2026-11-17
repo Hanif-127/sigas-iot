@@ -7,6 +7,7 @@ import 'services/sigas_service.dart';
 import 'services/auth_service.dart';
 import 'ui/screens/main_navigation_screen.dart';
 import 'ui/screens/login_screen.dart';
+import 'ui/screens/verify_email_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,6 +37,7 @@ class _SigasAppState extends State<SigasApp> {
   late final SigasService _sigasService;
   late final AuthService _authService;
   bool _isAuthenticated = false;
+  bool _isEmailVerified = false;
 
   @override
   void initState() {
@@ -44,12 +46,30 @@ class _SigasAppState extends State<SigasApp> {
     _authService = AuthService();
     _authService.addListener(_onAuthChanged);
     _isAuthenticated = _authService.isAuthenticated;
+    _isEmailVerified = _authService.isEmailVerified;
+    _syncAuthToService();
+  }
+
+  void _syncAuthToService() {
+    if (_authService.isAuthenticated && _authService.isEmailVerified) {
+      _sigasService.attachUser(
+        _authService.currentUser?.uid,
+        isGuest: _authService.isGuest,
+      );
+    } else {
+      _sigasService.attachUser(null, isGuest: false);
+    }
   }
 
   void _onAuthChanged() {
     final newAuth = _authService.isAuthenticated;
-    if (newAuth != _isAuthenticated) {
-      setState(() => _isAuthenticated = newAuth);
+    final newVerified = _authService.isEmailVerified;
+    _syncAuthToService();
+    if (newAuth != _isAuthenticated || newVerified != _isEmailVerified) {
+      setState(() {
+        _isAuthenticated = newAuth;
+        _isEmailVerified = newVerified;
+      });
     }
   }
 
@@ -103,12 +123,17 @@ class _SigasAppState extends State<SigasApp> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         ),
       ),
-      home: _isAuthenticated
-          ? MainNavigationScreen(service: _sigasService, authService: _authService)
-          : LoginScreen(
+      home: !_isAuthenticated
+          ? LoginScreen(
               authService: _authService,
-              onLoginSuccess: () => setState(() => _isAuthenticated = true),
-            ),
+              onLoginSuccess: _onAuthChanged,
+            )
+          : (!_isEmailVerified
+              ? VerifyEmailScreen(
+                  authService: _authService,
+                  onVerified: _onAuthChanged,
+                )
+              : MainNavigationScreen(service: _sigasService, authService: _authService)),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_database/firebase_database.dart';
 import '../constants/app_config.dart';
 import '../models/kitchen_unit.dart';
@@ -59,7 +60,7 @@ class SigasService extends ChangeNotifier {
 
   /// Hubungkan status login akun (Manusia Asli vs Mode Tamu)
   void attachUser(String? uid, {required bool isGuest}) {
-    if (_activeUserId == uid && _isGuestMode == isGuest) {
+    if (_activeUserId == uid && _isGuestMode == isGuest && (_units.isNotEmpty || (!isGuest && uid != null))) {
       return;
     }
     _activeUserId = uid;
@@ -67,9 +68,14 @@ class SigasService extends ChangeNotifier {
 
     _userDevicesSubscription?.cancel();
     _telemetrySubscription?.cancel();
+    _scheduleSubscription?.cancel();
+    _logsSubscription?.cancel();
+    _unitGasHistories.clear();
+    _unitLastHeartbeatAt.clear();
+    _unitLastPacketSignature.clear();
 
     if (_isGuestMode) {
-      // Mode Tamu / Demo: Siapkan 3 unit simulasi
+      // Mode Tamu / Demo: Siapkan 3 unit, jadwal, & riwayat simulasi
       _units = [
         KitchenUnit(
           id: 'U-01',
@@ -78,12 +84,14 @@ class SigasService extends ChangeNotifier {
           gasPpm: 86.0,
           temperature: 28.0,
           humidity: 62.0,
+          sensorR0: 17.4,
+          mq6Mv: 310.0,
           valveStatus: ValveStatus.open,
           safetyState: SystemSafetyState.normal,
           isConnected: true,
           openTime: '06:00',
           closeTime: '21:00',
-          activeDays: const ['S', 'S', 'R', 'K', 'J'],
+          activeDays: const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'],
           lastUpdated: DateTime.now(),
           lastLatency: '0.32s',
           pairingPin: '123456',
@@ -96,12 +104,14 @@ class SigasService extends ChangeNotifier {
           gasPpm: 110.0,
           temperature: 29.5,
           humidity: 58.0,
+          sensorR0: 15.8,
+          mq6Mv: 345.0,
           valveStatus: ValveStatus.open,
           safetyState: SystemSafetyState.normal,
           isConnected: true,
           openTime: '16:30',
           closeTime: '22:00',
-          activeDays: const ['S', 'S', 'R', 'K', 'J', 'S', 'M'],
+          activeDays: const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
           lastUpdated: DateTime.now(),
           lastLatency: '0.28s',
           pairingPin: '234567',
@@ -114,29 +124,58 @@ class SigasService extends ChangeNotifier {
           gasPpm: 92.0,
           temperature: 31.0,
           humidity: 65.0,
+          sensorR0: 18.2,
+          mq6Mv: 320.0,
           valveStatus: ValveStatus.open,
           safetyState: SystemSafetyState.normal,
           isConnected: true,
           openTime: '07:00',
           closeTime: '20:00',
-          activeDays: const ['S', 'S', 'R', 'K', 'J', 'S'],
+          activeDays: const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
           lastUpdated: DateTime.now(),
           lastLatency: '0.35s',
           pairingPin: '345678',
           iconKey: 'stove',
         ),
       ];
+      _schedules
+        ..clear()
+        ..addAll(const [
+          ScheduleModel(
+            id: '1',
+            name: 'Hari Kerja (Senin - Jumat)',
+            openTime: '06:00',
+            closeTime: '21:00',
+            activeDays: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'],
+            isActive: true,
+          ),
+          ScheduleModel(
+            id: '2',
+            name: 'Akhir Pekan (Sabtu - Minggu)',
+            openTime: '08:00',
+            closeTime: '22:00',
+            activeDays: ['Sab', 'Min'],
+            isActive: true,
+          ),
+        ]);
+      _incidentLogs
+        ..clear()
+        ..addAll(_buildDemoIncidentLogs());
       _selectedUnitIndex = 0;
       notifyListeners();
       _listenToCurrentUnitTelemetry();
     } else if (uid != null) {
-      // Akun Manusia Asli: Mulai dari kosong dan dengarkan daftar perangkat yang dimiliki
+      // Akun Manusia Asli: Mulai bersih tanpa data dummy, dengarkan perangkat & log nyata Firebase
       _units = [];
+      _schedules.clear();
+      _incidentLogs.clear();
       _selectedUnitIndex = 0;
       notifyListeners();
       _listenToUserDevices(uid);
     } else {
       _units = [];
+      _schedules.clear();
+      _incidentLogs.clear();
       _selectedUnitIndex = 0;
       notifyListeners();
     }
@@ -177,9 +216,12 @@ class SigasService extends ChangeNotifier {
                 gasPpm: isDemoU07 ? 82.0 : 0.0,
                 temperature: isDemoU07 ? 28.5 : 0.0,
                 humidity: isDemoU07 ? 62.0 : 0.0,
+                mq6Valid: isDemoU07,
+                dhtValid: isDemoU07,
+                rtcValid: isDemoU07,
                 valveStatus: ValveStatus.open,
                 safetyState: SystemSafetyState.normal,
-                isConnected: isDemoU07 ? true : false,
+                isConnected: isDemoU07,
                 lastUpdated: DateTime.now(),
                 pairingPin: pin,
                 iconKey: iconKey,
@@ -329,14 +371,19 @@ class SigasService extends ChangeNotifier {
         return 'PIN Keamanan salah! Periksa stiker di bawah unit fisik.';
       }
 
-      // Validasi status online perangkat fisik (alat harus bener-bener ON & terhubung internet)
+      // Validasi status online perangkat fisik (periksa kesegaran server_ts agar tidak tertipu cache lama)
       final telemetrySnap = devSnap.child('telemetry');
       final bool isOnline = telemetrySnap.child('is_online').value == true;
+      final int? serverTsMs = (telemetrySnap.child('server_ts').value as num?)?.toInt();
       final dynamic connectedAt = telemetrySnap.child('connected_at').value;
       final dynamic lastSeen = telemetrySnap.child('last_seen').value;
 
       if (!isOnline && connectedAt == null && lastSeen == null) {
-        return 'Alat "$cleanId" sedang mati atau belum terhubung ke internet. Pastikan alat menyala dan berbunyi bip 3x.';
+        return 'Alat "$cleanId" sedang mati atau belum terhubung ke internet. Pastikan alat menyala dan tersambung Wi-Fi.';
+      }
+      if (serverTsMs != null && !isTelemetryTimestampFresh(serverTsMs, maxAge: const Duration(seconds: 60))) {
+        final agoMin = max(1, DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(serverTsMs)).inMinutes);
+        return 'Alat "$cleanId" terakhir aktif sekitar $agoMin menit lalu (sedang offline). Nyalakan alat terlebih dahulu.';
       }
 
       // Tentukan Nama Perangkat yang ramah konsumen
@@ -345,12 +392,26 @@ class SigasService extends ChangeNotifier {
           ? customName.trim()
           : 'Kompor #$unitNumber ($cleanId)';
 
-      // Ambil nilai sensor fisik nyata (jika belum ada sensor/dht, default 0.0 bukan angka palsu)
+      // Ambil nilai sensor & jadwal aktual dari cloud
       final double gasPpm = (telemetrySnap.child('gas_ppm').value as num?)?.toDouble() ?? 0.0;
       final double temp = (telemetrySnap.child('temperature').value as num?)?.toDouble() ?? 0.0;
       final double hum = (telemetrySnap.child('humidity').value as num?)?.toDouble() ?? 0.0;
+      final double sensorR0 = (telemetrySnap.child('sensor_r0').value as num?)?.toDouble() ?? 0.0;
+      final double mq6Mv = (telemetrySnap.child('mq6_mv').value as num?)?.toDouble() ?? 0.0;
+      final bool mq6Valid = (telemetrySnap.child('mq6_valid').value as bool?) ?? true;
+      final bool dhtValid = (telemetrySnap.child('dht_valid').value as bool?) ?? (temp > 0.0);
+      final bool rtcValid = (telemetrySnap.child('rtc_valid').value as bool?) ?? true;
       final String valveStr = telemetrySnap.child('valve_state').value?.toString() ?? 'OPEN';
       final ValveStatus vStatus = (valveStr.toUpperCase() == 'CLOSED') ? ValveStatus.closed : ValveStatus.open;
+
+      final schedSnap = devSnap.child('settings/schedule');
+      final String openTime = schedSnap.child('open_time').value?.toString() ?? '06:00';
+      final String closeTime = schedSnap.child('close_time').value?.toString() ?? '21:00';
+      final bool schedEnabled = (schedSnap.child('enabled').value as bool?) ?? true;
+      final int? daysMask = (schedSnap.child('active_days_mask').value as num?)?.toInt();
+      final List<String> activeDays = daysMask != null
+          ? KitchenUnit.daysFromBitmask(daysMask)
+          : const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'];
 
       // 3. Simpan perangkat yang dipairing ke akun pengguna di Firebase
       if (_activeUserId != null) {
@@ -368,6 +429,8 @@ class SigasService extends ChangeNotifier {
         _firebaseDb!.ref('devices/$cleanId/settings/schedule/sync_rtc_epoch').set(currentEpoch);
       }
 
+      _unitLastHeartbeatAt[cleanId] = DateTime.now();
+
       // Masukkan unit yang terhubung ke state aplikasi
       final newUnit = KitchenUnit(
         id: cleanId,
@@ -376,8 +439,17 @@ class SigasService extends ChangeNotifier {
         gasPpm: gasPpm,
         temperature: temp,
         humidity: hum,
+        sensorR0: sensorR0,
+        mq6Mv: mq6Mv,
+        mq6Valid: mq6Valid,
+        dhtValid: dhtValid,
+        rtcValid: rtcValid,
         valveStatus: vStatus,
         safetyState: SystemSafetyState.normal,
+        openTime: openTime,
+        closeTime: closeTime,
+        activeDays: activeDays,
+        scheduleEnabled: schedEnabled,
         isConnected: true,
         lastUpdated: DateTime.now(),
         pairingPin: cleanPin,
@@ -471,90 +543,97 @@ class SigasService extends ChangeNotifier {
   }
 
 
-  // Telemetri Riwayat Gas 60 Detik (Chart Stream)
-  final List<double> _gasHistory = [85, 86, 85, 87, 86, 85, 88, 86, 85, 86];
-  List<double> get gasHistory => List.unmodifiable(_gasHistory);
+  // Telemetri Riwayat Gas per Unit (Chart Stream)
+  final Map<String, List<double>> _unitGasHistories = {};
+  static const List<double> _demoSeedHistory = [85, 86, 85, 87, 86, 85, 88, 86, 85, 86];
+  List<double> get gasHistory {
+    final unit = currentUnit;
+    final list = _unitGasHistories[unit.id];
+    if (list != null) return List.unmodifiable(list);
+    if (_isGuestMode || unit.id == 'U-07') {
+      return List.unmodifiable(_demoSeedHistory);
+    }
+    return const [];
+  }
+
+  void _appendGasHistory(String unitId, double ppm) {
+    final list = _unitGasHistories.putIfAbsent(
+      unitId,
+      () => (_isGuestMode || unitId == 'U-07') ? List<double>.from(_demoSeedHistory) : <double>[],
+    );
+    list.add(ppm);
+    if (list.length > 20) {
+      list.removeAt(0);
+    }
+  }
 
   // Jadwal Operasional Toko
-  final List<ScheduleModel> _schedules = [
-    const ScheduleModel(
-      id: '1',
-      name: 'Hari Kerja (Senin - Jumat)',
-      openTime: '06:00',
-      closeTime: '21:00',
-      activeDays: ['S', 'S', 'R', 'K', 'J'],
-      isActive: true,
-    ),
-    const ScheduleModel(
-      id: '2',
-      name: 'Akhir Pekan (Sabtu - Minggu)',
-      openTime: '08:00',
-      closeTime: '22:00',
-      activeDays: ['S', 'M'],
-      isActive: true,
-    ),
-  ];
+  final List<ScheduleModel> _schedules = [];
   List<ScheduleModel> get schedules => List.unmodifiable(_schedules);
 
   // Riwayat Catatan Kejadian (Incident Logs)
-  final List<IncidentLog> _incidentLogs = [
-    IncidentLog(
-      id: 'log-1',
-      unitId: 'U-01',
-      unitName: 'Warung Rames',
-      type: IncidentType.normal,
-      title: 'Kondisi Membaik',
-      description: 'U-01 Gas turun ke rentang normal (86 PPM). Katup menunggu pembukaan manual aman.',
-      timeStr: '09:30 - Hari ini',
-      timestamp: DateTime.now().subtract(const Duration(hours: 1)),
-      valveStatus: 'TERBUKA',
-    ),
-    IncidentLog(
-      id: 'log-2',
-      unitId: 'U-01',
-      unitName: 'Warung Rames',
-      type: IncidentType.danger,
-      title: 'DARURAT — Kebocoran Gas',
-      description: 'U-01 Terdeteksi 1.479 PPM di atas ambang batas. Solenoid valve otomatis diputus (<0.2s) & sirine aktif.',
-      timeStr: '13:00 - Hari ini',
-      timestamp: DateTime.now().subtract(const Duration(hours: 3)),
-      valveStatus: 'TERKUNCI TUTUP',
-    ),
-    IncidentLog(
-      id: 'log-3',
-      unitId: 'U-01',
-      unitName: 'Warung Rames',
-      type: IncidentType.warning,
-      title: 'Waspada Rembesan Gas',
-      description: 'U-01 Sensor mendeteksi 386 PPM melewati batas waspada 200 PPM. Notifikasi dikirim.',
-      timeStr: '12:00 - Hari ini',
-      timestamp: DateTime.now().subtract(const Duration(hours: 4)),
-      valveStatus: 'TERBUKA',
-    ),
-    IncidentLog(
-      id: 'log-4',
-      unitId: 'U-02',
-      unitName: 'Warung Ayam Goreng',
-      type: IncidentType.schedule,
-      title: 'Auto-Lock Terjadwal (Malam)',
-      description: 'U-02 Katup diputus otomatis sesuai jadwal tutup kios (22:00). Dapur aman saat ditinggal.',
-      timeStr: '22:00 - Kemarin',
-      timestamp: DateTime.now().subtract(const Duration(hours: 16)),
-      valveStatus: 'TERKUNCI TUTUP',
-    ),
-    IncidentLog(
-      id: 'log-5',
-      unitId: 'U-01',
-      unitName: 'Warung Rames',
-      type: IncidentType.manual,
-      title: 'Manual — Sakelar Dibuka Pengguna',
-      description: 'U-01 Pemilik membuka aliran gas via aplikasi untuk persiapan memasak pagi.',
-      timeStr: '06:00 - Kemarin',
-      timestamp: DateTime.now().subtract(const Duration(hours: 32)),
-      valveStatus: 'TERBUKA',
-    ),
-  ];
+  final List<IncidentLog> _incidentLogs = [];
   List<IncidentLog> get incidentLogs => List.unmodifiable(_incidentLogs);
+
+  static List<IncidentLog> _buildDemoIncidentLogs() {
+    return [
+      IncidentLog(
+        id: 'log-1',
+        unitId: 'U-01',
+        unitName: 'Warung Rames (Demo)',
+        type: IncidentType.normal,
+        title: 'Kondisi Membaik',
+        description: 'U-01 Gas turun ke rentang normal (86 PPM). Katup menunggu pembukaan manual aman.',
+        timeStr: '09:30 - Hari ini',
+        timestamp: DateTime.now().subtract(const Duration(hours: 1)),
+        valveStatus: 'TERBUKA',
+      ),
+      IncidentLog(
+        id: 'log-2',
+        unitId: 'U-01',
+        unitName: 'Warung Rames (Demo)',
+        type: IncidentType.danger,
+        title: 'DARURAT — Kebocoran Gas',
+        description: 'U-01 Terdeteksi 1.479 PPM di atas ambang batas. Solenoid valve otomatis diputus (<0.2s) & sirine aktif.',
+        timeStr: '13:00 - Hari ini',
+        timestamp: DateTime.now().subtract(const Duration(hours: 3)),
+        valveStatus: 'TERKUNCI TUTUP',
+      ),
+      IncidentLog(
+        id: 'log-3',
+        unitId: 'U-01',
+        unitName: 'Warung Rames (Demo)',
+        type: IncidentType.warning,
+        title: 'Waspada Rembesan Gas',
+        description: 'U-01 Sensor mendeteksi 386 PPM melewati batas waspada 200 PPM. Notifikasi dikirim.',
+        timeStr: '12:00 - Hari ini',
+        timestamp: DateTime.now().subtract(const Duration(hours: 4)),
+        valveStatus: 'TERBUKA',
+      ),
+      IncidentLog(
+        id: 'log-4',
+        unitId: 'U-02',
+        unitName: 'Warung Ayam Goreng (Demo)',
+        type: IncidentType.schedule,
+        title: 'Auto-Lock Terjadwal (Malam)',
+        description: 'U-02 Katup diputus otomatis sesuai jadwal tutup kios (22:00). Dapur aman saat ditinggal.',
+        timeStr: '22:00 - Kemarin',
+        timestamp: DateTime.now().subtract(const Duration(hours: 16)),
+        valveStatus: 'TERKUNCI TUTUP',
+      ),
+      IncidentLog(
+        id: 'log-5',
+        unitId: 'U-01',
+        unitName: 'Warung Rames (Demo)',
+        type: IncidentType.manual,
+        title: 'Manual — Sakelar Dibuka Pengguna',
+        description: 'U-01 Pemilik membuka aliran gas via aplikasi untuk persiapan memasak pagi.',
+        timeStr: '06:00 - Kemarin',
+        timestamp: DateTime.now().subtract(const Duration(hours: 32)),
+        valveStatus: 'TERBUKA',
+      ),
+    ];
+  }
 
   // Status Simulasi & Realtime Tick
   Timer? _tickerTimer;
@@ -562,33 +641,58 @@ class SigasService extends ChangeNotifier {
   bool _naturalDriftEnabled = true;
   bool get naturalDriftEnabled => _naturalDriftEnabled;
 
-  // Firebase Realtime Database
+  // Firebase Realtime Database & Heartbeat Tracking
   FirebaseDatabase? _firebaseDb;
   StreamSubscription<DatabaseEvent>? _telemetrySubscription;
+  StreamSubscription<DatabaseEvent>? _scheduleSubscription;
+  StreamSubscription<DatabaseEvent>? _logsSubscription;
+  final Map<String, DateTime> _unitLastHeartbeatAt = {};
+  final Map<String, String> _unitLastPacketSignature = {};
+  final Set<String> _unitHasLiveTelemetry = {};
+  final Map<String, DateTime> _lastAppValveActionAt = {};
   bool _isFirebaseLive = false;
   bool get isFirebaseLive => _isFirebaseLive;
 
   // Active Toast
   ToastMessage? _activeToast;
   ToastMessage? get activeToast => _activeToast;
+  Timer? _toastTimer;
 
   // Diagnostic State
   bool _isDiagnosticRunning = false;
   bool _isDiagnosticSuccess = false;
+  Timer? _diagnosticResetTimer;
+  bool _disposed = false;
   bool get isDiagnosticRunning => _isDiagnosticRunning;
   bool get isDiagnosticSuccess => _isDiagnosticSuccess;
 
-  SigasService() {
-    _initFirebase();
+  SigasService({bool enableFirebase = true}) {
+    if (enableFirebase) {
+      _initFirebase();
+    }
     _startTelemetryTicker();
     _startCookingTimerTicker();
   }
 
   @override
+  void notifyListeners() {
+    if (!_disposed) {
+      super.notifyListeners();
+    }
+  }
+
+  @override
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _userDevicesSubscription?.cancel();
     _telemetrySubscription?.cancel();
+    _scheduleSubscription?.cancel();
+    _logsSubscription?.cancel();
     _tickerTimer?.cancel();
     _cookingTimerTicker?.cancel();
+    _toastTimer?.cancel();
+    _diagnosticResetTimer?.cancel();
     super.dispose();
   }
 
@@ -608,19 +712,25 @@ class SigasService extends ChangeNotifier {
 
   void _listenToCurrentUnitTelemetry() {
     _telemetrySubscription?.cancel();
-    if (_firebaseDb == null) return;
+    _scheduleSubscription?.cancel();
+    _logsSubscription?.cancel();
+    if (_firebaseDb == null || _units.isEmpty) return;
 
     final unitId = currentUnit.id;
-    if (unitId == 'U-07') {
+    if (unitId == '-' || unitId == 'U-07' || _isGuestMode) {
       _isFirebaseLive = false;
       notifyListeners();
       return;
     }
 
+    _listenToCurrentUnitSchedule(unitId);
+    _listenToCurrentUnitLogs(unitId);
+
     final ref = _firebaseDb!.ref('devices/$unitId/telemetry');
 
     _telemetrySubscription = ref.onValue.listen((event) {
       if (!event.snapshot.exists || event.snapshot.value == null) return;
+      if (_units.isEmpty || currentUnit.id != unitId) return;
       try {
         final rawMap = event.snapshot.value;
         if (rawMap is! Map) return;
@@ -629,6 +739,12 @@ class SigasService extends ChangeNotifier {
         final double gasPpm = (data['gas_ppm'] as num?)?.toDouble() ?? 0.0;
         final double temp = (data['temperature'] as num?)?.toDouble() ?? 0.0;
         final double hum = (data['humidity'] as num?)?.toDouble() ?? 0.0;
+        final double sensorR0 = (data['sensor_r0'] as num?)?.toDouble() ?? currentUnit.sensorR0;
+        final double mq6Mv = (data['mq6_mv'] as num?)?.toDouble() ?? currentUnit.mq6Mv;
+        final bool mq6Valid = (data['mq6_valid'] as bool?) ?? true;
+        final bool dhtValid = (data['dht_valid'] as bool?) ?? (temp > 0.0);
+        final bool rtcValid = (data['rtc_valid'] as bool?) ?? true;
+
         final String valveStr = (data['valve_state'] as String?) ??
             (data['valve_physical_state'] as String?) ??
             'OPEN';
@@ -636,7 +752,36 @@ class SigasService extends ChangeNotifier {
                 (data['safety_level'] as String?) ??
                 'NORMAL')
             .toUpperCase();
-        final bool isOnline = (data['is_online'] as bool?) ?? false;
+        final bool isOnlineFlag = (data['is_online'] as bool?) ?? false;
+        final int? serverTsMs = (data['server_ts'] as num?)?.toInt();
+        final int? lastSeenTick = (data['last_seen'] as num?)?.toInt();
+        final String sig = '${serverTsMs ?? ''}_${lastSeenTick ?? ''}_${gasPpm.toStringAsFixed(1)}';
+
+        // Cek kesegaran paket: jangan anggap online jika hanya cache lama di Firebase
+        bool actuallyOnline = isOnlineFlag;
+        final prevSig = _unitLastPacketSignature[unitId];
+        if (prevSig == null) {
+          _unitLastPacketSignature[unitId] = sig;
+          if (serverTsMs != null) {
+            actuallyOnline = isOnlineFlag && isTelemetryTimestampFresh(serverTsMs, maxAge: const Duration(seconds: 25));
+            if (actuallyOnline) {
+              _unitLastHeartbeatAt[unitId] = DateTime.now();
+            }
+          } else if (isOnlineFlag) {
+            // Kompatibilitas firmware sebelum ada server_ts: beri tenggang 12s untuk heartbeat berikutnya
+            _unitLastHeartbeatAt[unitId] = DateTime.now();
+          }
+        } else if (prevSig != sig) {
+          _unitLastPacketSignature[unitId] = sig;
+          _unitLastHeartbeatAt[unitId] = DateTime.now();
+          actuallyOnline = isOnlineFlag;
+        } else {
+          final lastHb = _unitLastHeartbeatAt[unitId];
+          actuallyOnline = isOnlineFlag &&
+              lastHb != null &&
+              DateTime.now().difference(lastHb) <= const Duration(seconds: 12);
+        }
+
         final bool buzzer = (data['buzzer_active'] as bool?) ?? false;
         final bool buzzerMuted = (data['is_buzzer_muted'] as bool?) ?? currentUnit.isBuzzerMuted;
 
@@ -659,13 +804,20 @@ class SigasService extends ChangeNotifier {
           sState = SystemSafetyState.scheduled;
         }
 
-        final bool wasExpired = currentUnit.timerExpired;
+        final prevUnit = currentUnit;
+        final bool wasInitialized = _unitHasLiveTelemetry.contains(unitId);
+        _unitHasLiveTelemetry.add(unitId);
 
-        _isFirebaseLive = isOnline;
-        _units[_selectedUnitIndex] = currentUnit.copyWith(
+        _isFirebaseLive = actuallyOnline;
+        _units[_selectedUnitIndex] = prevUnit.copyWith(
           gasPpm: gasPpm,
           temperature: temp,
           humidity: hum,
+          sensorR0: sensorR0,
+          mq6Mv: mq6Mv,
+          mq6Valid: mq6Valid,
+          dhtValid: dhtValid,
+          rtcValid: rtcValid,
           valveStatus: vStatus,
           safetyState: sState,
           isBuzzerActive: buzzer,
@@ -676,31 +828,80 @@ class SigasService extends ChangeNotifier {
           timerTargetSec: tTarget,
           timerExpired: tExpired,
           manualOverrideClosed: manualClosed,
-          isConnected: isOnline,
+          isConnected: actuallyOnline,
           lastUpdated: DateTime.now(),
-          lastLatency: isOnline ? '0.18s (Firebase Live)' : 'Offline',
+          lastLatency: actuallyOnline ? '0.18s (Firebase Live)' : 'Offline',
         );
 
-        if (tExpired && !wasExpired) {
-          showToast(
-            'Timer Masak Selesai (00:00)',
-            'Waktu masak habis! Solenoid valve telah menutup aliran gas kompor secara otomatis.',
-            type: 'warning',
-          );
-          _addLog(
-            IncidentType.schedule,
-            'Timer Masak Selesai — Auto Cut-Off',
-            'Hitung mundur timer masak mencapai 00:00. Katup solenoid otomatis diputus & alarm penanda berbunyi.',
-            'TERKUNCI TUTUP',
-          );
+        // Deteksi transisi kejadian nyata dari hardware ESP32
+        if (actuallyOnline) {
+          if (sState == SystemSafetyState.emergency && prevUnit.safetyState != SystemSafetyState.emergency) {
+            HapticFeedback.heavyImpact();
+            showToast(
+              'DARURAT — Proteksi Gas Aktif!',
+              'Unit $unitId mendeteksi kondisi kritis (${gasPpm.round()} PPM / ${temp.toStringAsFixed(1)}°C). Katup diputus instan!',
+              type: 'danger',
+            );
+            if (wasInitialized) {
+              _addLog(
+                IncidentType.danger,
+                'DARURAT — Pemutusan Otomatis',
+                'Sensor unit $unitId membaca ${gasPpm.round()} PPM, suhu ${temp.toStringAsFixed(1)}°C. Katup ditutup & sirine aktif.',
+                'TERKUNCI TUTUP',
+              );
+            }
+          } else if (wasInitialized &&
+              sState == SystemSafetyState.warning &&
+              prevUnit.safetyState == SystemSafetyState.normal) {
+            HapticFeedback.mediumImpact();
+            showToast(
+              'Waspada Rembesan / Suhu Tinggi',
+              'Unit $unitId membaca ${gasPpm.round()} PPM (${temp.toStringAsFixed(1)}°C). Segera periksa selang & kompor.',
+              type: 'warning',
+            );
+            _addLog(
+              IncidentType.warning,
+              'Waspada — Indikasi Rembesan',
+              'Unit $unitId melewati ambang waspada (${gasPpm.round()} PPM / ${temp.toStringAsFixed(1)}°C).',
+              vStatus == ValveStatus.open ? 'TERBUKA' : 'TUTUP',
+            );
+          } else if (wasInitialized &&
+              sState == SystemSafetyState.scheduled &&
+              prevUnit.safetyState != SystemSafetyState.scheduled) {
+            _addLog(
+              IncidentType.schedule,
+              'Auto-Lock Jadwal Toko',
+              'RTC DS3231 mengunci katup di luar jam operasional (${prevUnit.openTime}–${prevUnit.closeTime}).',
+              'TERKUNCI TUTUP',
+            );
+          } else if (wasInitialized && tExpired && !prevUnit.timerExpired) {
+            HapticFeedback.mediumImpact();
+            showToast(
+              'Timer Masak Selesai (00:00)',
+              'Waktu masak habis! Solenoid valve telah menutup aliran gas kompor secara otomatis.',
+              type: 'warning',
+            );
+            _addLog(
+              IncidentType.schedule,
+              'Timer Masak Selesai — Auto Cut-Off',
+              'Hitung mundur timer masak mencapai 00:00. Katup solenoid otomatis diputus & alarm penanda berbunyi.',
+              'TERKUNCI TUTUP',
+            );
+          } else if (wasInitialized && prevUnit.valveStatus != vStatus && sState == prevUnit.safetyState) {
+            final lastAppCmd = _lastAppValveActionAt[unitId];
+            final fromAppRecently = lastAppCmd != null && DateTime.now().difference(lastAppCmd) < const Duration(seconds: 4);
+            if (!fromAppRecently) {
+              _addLog(
+                IncidentType.manual,
+                vStatus == ValveStatus.open ? 'Katup Dibuka dari Perangkat' : 'Katup Ditutup dari Perangkat',
+                'Perubahan posisi katup diterima langsung dari tombol/kontrol fisik ESP32 ($unitId).',
+                vStatus == ValveStatus.open ? 'TERBUKA' : 'TUTUP',
+              );
+            }
+          }
         }
 
-        // Update riwayat chart gas
-        _gasHistory.add(gasPpm);
-        if (_gasHistory.length > 20) {
-          _gasHistory.removeAt(0);
-        }
-
+        _appendGasHistory(unitId, gasPpm);
         notifyListeners();
       } catch (e) {
         debugPrint('Error parsing telemetry from Firebase: $e');
@@ -708,6 +909,91 @@ class SigasService extends ChangeNotifier {
     }, onError: (err) {
       debugPrint('Telemetry stream error: $err');
       _isFirebaseLive = false;
+    });
+  }
+
+  /// Sinkronisasi 2 arah jadwal operasional dari node /settings/schedule ESP32
+  void _listenToCurrentUnitSchedule(String unitId) {
+    _scheduleSubscription?.cancel();
+    if (_firebaseDb == null) return;
+
+    _scheduleSubscription = _firebaseDb!.ref('devices/$unitId/settings/schedule').onValue.listen((event) {
+      if (!event.snapshot.exists || event.snapshot.value == null) return;
+      if (_units.isEmpty || currentUnit.id != unitId) return;
+      try {
+        final raw = event.snapshot.value;
+        if (raw is! Map) return;
+        final data = Map<String, dynamic>.from(raw);
+        final openTime = data['open_time']?.toString() ?? currentUnit.openTime;
+        final closeTime = data['close_time']?.toString() ?? currentUnit.closeTime;
+        final enabled = (data['enabled'] as bool?) ?? currentUnit.scheduleEnabled;
+        final daysMask = (data['active_days_mask'] as num?)?.toInt();
+        final rawDays = (data['active_days'] as List<dynamic>?)?.map((e) => e.toString()).toList();
+        final activeDays = daysMask != null
+            ? KitchenUnit.daysFromBitmask(daysMask)
+            : (rawDays != null && rawDays.isNotEmpty
+                ? KitchenUnit.daysFromBitmask(KitchenUnit.bitmaskFromDays(rawDays))
+                : currentUnit.activeDays);
+
+        _units[_selectedUnitIndex] = currentUnit.copyWith(
+          openTime: openTime,
+          closeTime: closeTime,
+          scheduleEnabled: enabled,
+          activeDays: activeDays,
+        );
+
+        final sched = ScheduleModel(
+          id: 'unit-$unitId',
+          name: 'Jadwal Operasional ${currentUnit.name}',
+          openTime: openTime,
+          closeTime: closeTime,
+          activeDays: activeDays,
+          isActive: enabled,
+        );
+        final idx = _schedules.indexWhere((s) => s.id == 'unit-$unitId');
+        if (idx >= 0) {
+          _schedules[idx] = sched;
+        } else {
+          _schedules.insert(0, sched);
+        }
+        notifyListeners();
+      } catch (e) {
+        debugPrint('Error parsing schedule from Firebase: $e');
+      }
+    });
+  }
+
+  /// Sinkronisasi riwayat kejadian nyata per unit dari Firebase RTDB
+  void _listenToCurrentUnitLogs(String unitId) {
+    _logsSubscription?.cancel();
+    if (_firebaseDb == null) return;
+
+    _logsSubscription = _firebaseDb!.ref('devices/$unitId/logs').limitToLast(50).onValue.listen((event) {
+      if (_units.isEmpty || currentUnit.id != unitId) return;
+      if (!event.snapshot.exists || event.snapshot.value == null) {
+        _incidentLogs.clear();
+        notifyListeners();
+        return;
+      }
+      try {
+        final raw = event.snapshot.value;
+        if (raw is! Map) return;
+        final loaded = <IncidentLog>[];
+        raw.forEach((key, val) {
+          if (val is Map) {
+            final map = Map<String, dynamic>.from(val);
+            map['id'] ??= key.toString();
+            loaded.add(IncidentLog.fromJson(map));
+          }
+        });
+        loaded.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+        _incidentLogs
+          ..clear()
+          ..addAll(loaded.take(50));
+        notifyListeners();
+      } catch (e) {
+        debugPrint('Error parsing incident logs from Firebase: $e');
+      }
     });
   }
 
@@ -767,28 +1053,43 @@ class SigasService extends ChangeNotifier {
   static const List<double> _tempOffsets = [0.0, -0.1, 0.0, 0.1, 0.0, -0.1, 0.0, 0.1];
   static const List<double> _humOffsets = [0.0, -0.2, 0.1, -0.1, 0.2, 0.0, -0.2, 0.1];
 
-  /// Timer detak per 4 detik: simulasi fluktuasi sensor halus & natural (tanpa lonjakan cepat)
+  /// Timer detak per 2 detik: watchdog offline real-time ESP32 + simulasi demo halus per 4 detik
   void _startTelemetryTicker() {
-    _tickerTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
+    int tickCount = 0;
+    _tickerTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
       if (_units.isEmpty) return;
+      tickCount++;
       final unit = currentUnit;
       final isDemoUnit = _isGuestMode || unit.id == 'U-07';
-      if (!isDemoUnit || _isFirebaseLive) return;
+
+      // 1. Watchdog Offline Nyata untuk ESP32 Fisik (jika > 12 detik tidak ada heartbeat baru)
+      if (!isDemoUnit) {
+        final lastHb = _unitLastHeartbeatAt[unit.id];
+        if (unit.isConnected &&
+            (lastHb == null || DateTime.now().difference(lastHb) > const Duration(seconds: 12))) {
+          _isFirebaseLive = false;
+          _units[_selectedUnitIndex] = unit.copyWith(
+            isConnected: false,
+            lastLatency: 'Offline (Timeout)',
+          );
+          notifyListeners();
+        }
+        return;
+      }
+
+      if (_isFirebaseLive || tickCount % 2 != 0) return;
 
       if (_naturalDriftEnabled && unit.safetyState == SystemSafetyState.normal) {
         _driftStepCount++;
         final rand = Random();
-        // Fluktuasi gas PPM sangat halus (+-0.2 sampai 0.4 PPM)
         final gasNoise = (rand.nextDouble() - 0.5) * 0.5;
         final newGas = (unit.gasPpm + gasNoise).clamp(79.0, 84.5);
 
-        // Suhu & kelembaban berganti halus dan natural per 4 detik
-        // (misal 28.5 -> 28.4 -> 28.5 -> 28.6)
-        final baseTemp = 28.5;
+        const baseTemp = 28.5;
         final tempOffset = _tempOffsets[_driftStepCount % _tempOffsets.length];
         final newTemp = baseTemp + tempOffset;
 
-        final baseHum = 62.0;
+        const baseHum = 62.0;
         final humOffset = _humOffsets[_driftStepCount % _humOffsets.length];
         final newHum = baseHum + humOffset;
 
@@ -800,22 +1101,18 @@ class SigasService extends ChangeNotifier {
         );
       }
 
-      // Update gas history buffer (maksimal 20 titik)
-      _gasHistory.add(currentUnit.gasPpm);
-      if (_gasHistory.length > 20) {
-        _gasHistory.removeAt(0);
-      }
-
+      _appendGasHistory(unit.id, currentUnit.gasPpm);
       notifyListeners();
     });
   }
 
   /// Tampilkan Pesan Toast Notifikasi
   void showToast(String title, String message, {String type = 'info'}) {
+    _toastTimer?.cancel();
     _activeToast = ToastMessage(title: title, message: message, type: type);
     notifyListeners();
 
-    Timer(const Duration(seconds: 4), () {
+    _toastTimer = Timer(const Duration(seconds: 4), () {
       if (_activeToast?.title == title) {
         _activeToast = null;
         notifyListeners();
@@ -824,6 +1121,7 @@ class SigasService extends ChangeNotifier {
   }
 
   void dismissToast() {
+    _toastTimer?.cancel();
     _activeToast = null;
     notifyListeners();
   }
@@ -834,10 +1132,12 @@ class SigasService extends ChangeNotifier {
 
   /// Buka / Tutup Katup Gas secara Manual dari HP
   bool toggleValveManual() {
+    if (_units.isEmpty) return false;
     final unit = currentUnit;
 
-    // Safety Interlock: Katup dilarang keras dibuka HANYA jika sensor mendeteksi bahaya gas/suhu nyata!
-    if (!unit.isValveOpen && (unit.isGasEmergency || unit.isTempEmergency)) {
+    // Safety Interlock: Katup dilarang keras dibuka jika status darurat / bahaya gas / panas aktif!
+    if (!unit.isValveOpen &&
+        (unit.safetyState == SystemSafetyState.emergency || unit.isGasEmergency || unit.isTempEmergency)) {
       showToast(
         'Aksi Ditolak: Interlock Keamanan!',
         'Katup gas tidak dapat dibuka karena sensor mendeteksi kebocoran gas atau api.',
@@ -848,6 +1148,7 @@ class SigasService extends ChangeNotifier {
 
     final newStatus = unit.isValveOpen ? ValveStatus.closed : ValveStatus.open;
     final latency = '${(0.25 + Random().nextDouble() * 0.12).toStringAsFixed(2)}s';
+    _lastAppValveActionAt[unit.id] = DateTime.now();
 
     _units[_selectedUnitIndex] = unit.copyWith(
       valveStatus: newStatus,
@@ -897,6 +1198,7 @@ class SigasService extends ChangeNotifier {
 
   /// Bisukan Sirine Buzzer Darurat
   void muteBuzzer() {
+    if (_units.isEmpty) return;
     final unit = currentUnit;
     _units[_selectedUnitIndex] = unit.copyWith(isBuzzerMuted: true);
 
@@ -915,16 +1217,34 @@ class SigasService extends ChangeNotifier {
 
   /// Reset Sistem Setelah Kondisi Darurat Tertangani
   void resetSystemAfterEmergency() {
+    if (_units.isEmpty) return;
     final unit = currentUnit;
-    _units[_selectedUnitIndex] = unit.copyWith(
-      gasPpm: 86.0,
-      temperature: 28.0,
-      safetyState: SystemSafetyState.normal,
-      valveStatus: ValveStatus.open,
-      isBuzzerActive: false,
-      isBuzzerMuted: false,
-      lastUpdated: DateTime.now(),
-    );
+    final bool isDemo = _isGuestMode || unit.id == 'U-07';
+    _lastAppValveActionAt[unit.id] = DateTime.now();
+
+    if (isDemo) {
+      _units[_selectedUnitIndex] = unit.copyWith(
+        gasPpm: 86.0,
+        temperature: 28.0,
+        safetyState: SystemSafetyState.normal,
+        valveStatus: ValveStatus.open,
+        isBuzzerActive: false,
+        isBuzzerMuted: false,
+        lastUpdated: DateTime.now(),
+      );
+      showToast('Sistem Direset Normal', 'Kondisi dapur telah dinormalkan dan katup dibuka kembali.', type: 'success');
+    } else {
+      // Pada unit fisik nyata, pertahankan angka sensor riil dan kirim perintah ke ESP32
+      _units[_selectedUnitIndex] = unit.copyWith(
+        isBuzzerMuted: false,
+        lastUpdated: DateTime.now(),
+      );
+      showToast(
+        'Perintah Reset Dikirim',
+        'Memulihkan status darurat ESP32 (${unit.id}). Pastikan sumber gas sudah aman & berventilasi.',
+        type: 'info',
+      );
+    }
 
     if (_firebaseDb != null && unit.id != 'U-07') {
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
@@ -937,12 +1257,11 @@ class SigasService extends ChangeNotifier {
       });
     }
 
-    showToast('Sistem Direset Normal', 'Kondisi dapur telah dinormalkan dan katup dibuka kembali.', type: 'success');
     _addLog(
       IncidentType.normal,
-      'Sistem Direset ke Normal',
-      'Operator mereset sistem setelah verifikasi ventilasi dapur aman.',
-      'TERBUKA',
+      'Sistem Direset Operator',
+      'Operator meminta pemulihan status normal setelah verifikasi ventilasi dapur aman.',
+      isDemo ? 'TERBUKA' : (unit.isValveOpen ? 'TERBUKA' : 'TUTUP'),
     );
     notifyListeners();
   }
@@ -1048,26 +1367,30 @@ class SigasService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Tambah Log Baru
+  /// Tambah Log Baru (dan simpan ke Firebase untuk perangkat fisik nyata)
   void _addLog(IncidentType type, String title, String desc, String valve) {
     final now = DateTime.now();
     final timeStr = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} - Hari ini';
-    _incidentLogs.insert(
-      0,
-      IncidentLog(
-        id: 'log-${DateTime.now().millisecondsSinceEpoch}',
-        unitId: currentUnit.id,
-        unitName: currentUnit.name,
-        type: type,
-        title: title,
-        description: desc,
-        timeStr: timeStr,
-        timestamp: now,
-        valveStatus: valve,
-      ),
+    final log = IncidentLog(
+      id: 'log-${now.millisecondsSinceEpoch}',
+      unitId: currentUnit.id,
+      unitName: currentUnit.name,
+      type: type,
+      title: title,
+      description: desc,
+      timeStr: timeStr,
+      timestamp: now,
+      valveStatus: valve,
     );
+    _incidentLogs.insert(0, log);
     if (_incidentLogs.length > 50) {
       _incidentLogs.removeLast();
+    }
+
+    if (_firebaseDb != null && !_isGuestMode && currentUnit.id != '-' && currentUnit.id != 'U-07') {
+      _firebaseDb!.ref('devices/${currentUnit.id}/logs/${log.id}').set(log.toJson()).catchError((e) {
+        debugPrint('Firebase save incident log error: $e');
+      });
     }
   }
 
@@ -1218,24 +1541,88 @@ class SigasService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Hitung bitmask hari aktif (Bit 0=Minggu, Bit 1=Senin .. Bit 6=Sabtu)
-  int _computeActiveDaysMask(List<String> days) {
-    int mask = 0;
-    for (final d in days) {
-      final norm = d.trim().toUpperCase();
-      if (norm == 'MIN' || norm == 'M') mask |= (1 << 0);
-      if (norm == 'SEN') mask |= (1 << 1);
-      if (norm == 'SEL') mask |= (1 << 2);
-      if (norm == 'RAB' || norm == 'R') mask |= (1 << 3);
-      if (norm == 'KAM' || norm == 'K') mask |= (1 << 4);
-      if (norm == 'JUM' || norm == 'J') mask |= (1 << 5);
-      if (norm == 'SAB') mask |= (1 << 6);
-      if (norm == 'S') {
-        // Kompatibilitas mundur jika kode 'S' lama digunakan
-        mask |= (1 << 1) | (1 << 2) | (1 << 6);
+  /// Setel durasi prasetel timer saat siaga & sinkronkan ke ESP32 bila terhubung
+  void setCookingTimerDraftSeconds(int durationSeconds) {
+    final unit = currentUnit;
+    final clampedSec = durationSeconds.clamp(15, 10800);
+    if (_units.isEmpty) return;
+
+    _units[_selectedUnitIndex] = unit.copyWith(
+      timerRemainingSec: clampedSec,
+      timerTargetSec: unit.timerActive ? max(unit.timerTargetSec, clampedSec) : clampedSec,
+      timerExpired: false,
+      lastUpdated: DateTime.now(),
+    );
+
+    if (_firebaseDb != null && unit.id != 'U-07' && unit.isConnected) {
+      _firebaseDb!.ref('devices/${unit.id}/commands').update({
+        'timer_action': 'SET_DURATION',
+        'timer_duration_sec': clampedSec,
+        'command_timestamp': ServerValue.timestamp,
+      }).catchError((e) {
+        debugPrint('Firebase set timer preset error: $e');
+      });
+    }
+
+    notifyListeners();
+  }
+
+  /// Kirim perintah kalibrasi udara bersih MQ-6 ke ESP32
+  Future<void> calibrateMq6Sensor() async {
+    if (!hasDevices) return;
+    final unit = currentUnit;
+    if (_isGuestMode || unit.id == 'U-07') {
+      showToast(
+        'Simulasi Kalibrasi MQ-6',
+        'Baseline udara bersih unit demo (${unit.id}) disegarkan ke R0 optimal.',
+        type: 'success',
+      );
+      return;
+    }
+
+    if (!unit.isConnected) {
+      showToast(
+        'Perangkat Offline',
+        'Pastikan alat ${unit.id} menyala dan terhubung Wi-Fi sebelum mengirim perintah kalibrasi.',
+        type: 'warning',
+      );
+      return;
+    }
+
+    if (_firebaseDb != null) {
+      try {
+        await _firebaseDb!.ref('devices/${unit.id}/commands').update({
+          'calibrate_mq6': true,
+          'command_timestamp': ServerValue.timestamp,
+        });
+        showToast(
+          'Kalibrasi MQ-6 Dikirim',
+          'ESP32 sedang menstabilkan pemanas sensor di udara bersih (sekitar 5–15 detik).',
+          type: 'info',
+        );
+        _addLog(
+          IncidentType.normal,
+          'Kalibrasi Sensor MQ-6',
+          'Perintah kalibrasi ulang baseline R0 udara bersih dikirim dari aplikasi.',
+          unit.isValveOpen ? 'TERBUKA' : 'TUTUP',
+        );
+      } catch (e) {
+        showToast('Gagal Mengirim Perintah', '$e', type: 'danger');
       }
     }
-    return mask == 0 ? 0x7F : mask;
+  }
+
+  /// Evaluasi apakah timestamp paket telemetri masih segar (bukan cache lama alat offline)
+  static bool isTelemetryTimestampFresh(
+    int? serverTsMs, {
+    Duration maxAge = const Duration(seconds: 30),
+    DateTime? now,
+  }) {
+    if (serverTsMs == null || serverTsMs <= 0) return false;
+    final current = now ?? DateTime.now();
+    final packetTime = DateTime.fromMillisecondsSinceEpoch(serverTsMs);
+    final diff = current.difference(packetTime);
+    return diff <= maxAge;
   }
 
   /// Evaluasi apakah jam saat ini berada dalam jadwal buka toko (untuk simulasi/demo langsung)
@@ -1303,7 +1690,7 @@ class SigasService extends ChangeNotifier {
     // Kirim sinkronisasi jadwal & jam HP ke Firebase Realtime Database (disimpan ke Flash NVS & RTC ESP32)
     if (_firebaseDb != null && unit.id != 'U-07') {
       final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      final daysMask = _computeActiveDaysMask(activeDays);
+      final daysMask = KitchenUnit.bitmaskFromDays(activeDays);
       _firebaseDb!.ref('devices/${unit.id}/settings/schedule').set({
         'enabled': enabled,
         'open_time': openTime,
@@ -1379,21 +1766,22 @@ class SigasService extends ChangeNotifier {
       _isDiagnosticSuccess = true;
       showToast(
         'Sistem Proteksi Aktif',
-        'Unit ${unit.name} (${unit.id}) terhubung ke Cloud. Sensor gas & katup siap siaga.',
+        'Unit ${unit.name} (${unit.id}) terhubung ke Cloud.${unit.dhtValid ? '' : ' Catatan: Sensor DHT22 belum terdeteksi.'}',
         type: 'success',
       );
     } else {
       _isDiagnosticSuccess = false;
       showToast(
-        'Menunggu Data Sensor',
-        'Unit ${unit.id} terdaftar, namun belum menerima sinyal sensor. Pastikan alat menyala dan terhubung Wi-Fi.',
+        'Perangkat Offline / Menunggu Sinyal',
+        'Unit ${unit.id} tidak merespons heartbeat terbaru. Pastikan alat menyala dan terhubung Wi-Fi.',
         type: 'warning',
       );
     }
     notifyListeners();
 
     // Auto reset diagnostic badge after 4 seconds
-    Timer(const Duration(seconds: 4), () {
+    _diagnosticResetTimer?.cancel();
+    _diagnosticResetTimer = Timer(const Duration(seconds: 4), () {
       _isDiagnosticSuccess = false;
       notifyListeners();
     });

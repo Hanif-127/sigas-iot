@@ -132,10 +132,15 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
 
   String _normalizeDeviceId(String raw) {
     final upper = raw.toUpperCase().trim();
-    if (upper.contains('U-01') || upper == 'U01' || upper == '1') return 'U-01';
-    if (upper.contains('U-02') || upper == 'U02' || upper == '2') return 'U-02';
-    if (upper.contains('U-03') || upper == 'U03' || upper == '3') return 'U-03';
     if (upper.contains('SIGAS-TEST') || upper == 'TEST') return 'SIGAS-TEST';
+    final uMatch = RegExp(r'^U-?0*(\d+)$').firstMatch(upper);
+    if (uMatch != null) {
+      return 'U-${uMatch.group(1)!.padLeft(2, '0')}';
+    }
+    final numMatch = RegExp(r'^0*(\d+)$').firstMatch(upper);
+    if (numMatch != null) {
+      return 'U-${numMatch.group(1)!.padLeft(2, '0')}';
+    }
     return upper;
   }
 

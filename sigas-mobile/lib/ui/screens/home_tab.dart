@@ -54,6 +54,7 @@ class HomeTab extends StatelessWidget {
             temperature: unit.temperature,
             humidity: unit.humidity,
             isConnected: unit.isConnected,
+            dhtValid: unit.dhtValid,
           ),
 
           const SizedBox(height: 14),
@@ -349,9 +350,64 @@ class HomeTab extends StatelessWidget {
 
 
 
-  /// Banner Status Dapur Dinamis (Normal / Darurat)
+  Widget _buildInfoStatusBanner({
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
+    required Color borderColor,
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
+            child: Icon(icon, color: iconColor, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Banner Status Dapur Dinamis (Darurat / Offline / Waspada / Timer / Jadwal / Manual / Normal)
   Widget _buildStatusBanner(BuildContext context, KitchenUnit unit, bool isEmergency) {
-    // 1. Kondisi Darurat Kebocoran Gas Nyata
+    // 1. Kondisi Darurat Kebocoran Gas / Overheat Nyata
     if (isEmergency) {
       return Container(
         padding: const EdgeInsets.all(14),
@@ -441,106 +497,76 @@ class HomeTab extends StatelessWidget {
       );
     }
 
-    // 2. Katup Dimatikan Manual oleh Pengguna (Kondisi Aman)
-    if (!unit.isValveOpen) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.power_settings_new_rounded, color: AppColors.primary, size: 22),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Katup Gas Dimatikan Manual',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Aliran gas regulator dimatikan. Tekan switch di bawah untuk membuka kembali.',
-                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+    // 2. Perangkat Offline / Belum Mengirim Heartbeat Terbaru
+    if (!unit.isConnected) {
+      return _buildInfoStatusBanner(
+        icon: Icons.wifi_off_rounded,
+        iconColor: AppColors.warningDark,
+        iconBg: AppColors.warningLight,
+        borderColor: AppColors.warningBorder,
+        title: 'Perangkat Sedang Offline',
+        subtitle: 'Belum menerima sinyal terbaru dari ${unit.id}. Pastikan unit menyala & terhubung Wi-Fi.',
       );
     }
 
-    // Kondisi Normal / Aman: Gradien Segar Emerald -> Biru Lembut
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.transparent),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(
-              color: AppColors.accentLight,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.check_circle_outline_rounded, color: AppColors.accentDark, size: 22),
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Status Dapur: Aman & Terkendali',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'Alat pengaman gas aktif memantau dapur Anda secara real-time.',
-                  style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    // 3. Kondisi Waspada Rembesan Gas (200-399 PPM) atau Suhu Panas (45-54.9 C)
+    if (unit.safetyState == SystemSafetyState.warning ||
+        unit.isGasWarning ||
+        (unit.dhtValid && unit.isTempWarning)) {
+      return _buildInfoStatusBanner(
+        icon: Icons.error_outline_rounded,
+        iconColor: AppColors.warningDark,
+        iconBg: AppColors.warningLight,
+        borderColor: AppColors.warningBorder,
+        title: 'Waspada Rembesan Gas / Panas!',
+        subtitle: 'Terbaca ${unit.gasPpm.round()} PPM${unit.dhtValid ? ' (${unit.temperature.toStringAsFixed(1)}°C)' : ''}. Segera periksa selang, regulator & ventilasi.',
+      );
+    }
+
+    // 4. Katup Terkunci Otomatis oleh Timer Masak (00:00)
+    if (unit.timerExpired && !unit.isValveOpen) {
+      return _buildInfoStatusBanner(
+        icon: Icons.alarm_off_rounded,
+        iconColor: AppColors.warningDark,
+        iconBg: AppColors.warningLight,
+        borderColor: AppColors.warningBorder,
+        title: 'Timer Selesai — Katup Tertutup',
+        subtitle: 'Hitungan mundur mencapai 00:00. Buka switch di bawah bila ingin memasak kembali.',
+      );
+    }
+
+    // 5. Katup Terkunci Otomatis Sesuai Jadwal Toko (RTC DS3231)
+    if (unit.safetyState == SystemSafetyState.scheduled && !unit.isValveOpen) {
+      return _buildInfoStatusBanner(
+        icon: Icons.lock_clock_rounded,
+        iconColor: AppColors.primaryDark,
+        iconBg: AppColors.primaryLight,
+        borderColor: AppColors.border,
+        title: 'Terkunci Jadwal (${unit.openTime}–${unit.closeTime})',
+        subtitle: 'RTC DS3231 mengunci gas di luar jam buka toko. Bisa di-override manual dari switch.',
+      );
+    }
+
+    // 6. Katup Dimatikan Manual oleh Pengguna (Kondisi Aman)
+    if (!unit.isValveOpen) {
+      return _buildInfoStatusBanner(
+        icon: Icons.power_settings_new_rounded,
+        iconColor: AppColors.primary,
+        iconBg: AppColors.primary.withValues(alpha: 0.1),
+        borderColor: AppColors.border,
+        title: 'Katup Gas Dimatikan Manual',
+        subtitle: 'Aliran gas regulator dimatikan. Tekan switch di bawah untuk membuka kembali.',
+      );
+    }
+
+    // 7. Kondisi Normal / Aman
+    return _buildInfoStatusBanner(
+      icon: Icons.check_circle_outline_rounded,
+      iconColor: AppColors.accentDark,
+      iconBg: AppColors.accentLight,
+      borderColor: Colors.transparent,
+      title: 'Status Dapur: Aman & Terkendali',
+      subtitle: 'Alat pengaman gas aktif memantau dapur Anda secara real-time.',
     );
   }
 
@@ -938,7 +964,7 @@ class HomeTab extends StatelessWidget {
                         ],
                       ),
                       subtitle: Text(
-                        'Gas: ${u.gasPpm.round()} PPM • Suhu: ${u.temperature.toStringAsFixed(0)}°C • ${u.isValveOpen ? 'Katup Buka' : 'Katup Tutup'}',
+                        'Gas: ${u.gasPpm.round()} PPM • Suhu: ${u.dhtValid && u.temperature > 0 ? '${u.temperature.toStringAsFixed(0)}°C' : '--°C'} • ${u.isValveOpen ? 'Katup Buka' : 'Katup Tutup'}',
                         style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted),
                       ),
                       trailing: Row(

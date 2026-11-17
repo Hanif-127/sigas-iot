@@ -23,6 +23,11 @@ class KitchenUnit {
   final double gasPpm;
   final double temperature;
   final double humidity;
+  final double sensorR0;
+  final double mq6Mv;
+  final bool mq6Valid;
+  final bool dhtValid;
+  final bool rtcValid;
   final ValveStatus valveStatus;
   final SystemSafetyState safetyState;
   final bool isConnected;
@@ -30,7 +35,7 @@ class KitchenUnit {
   final bool isBuzzerMuted;
   final String openTime;  // e.g. "06:00"
   final String closeTime; // e.g. "21:00"
-  final List<String> activeDays; // e.g. ["S", "S", "R", "K", "J"]
+  final List<String> activeDays; // e.g. ["Sen", "Sel", "Rab", "Kam", "Jum"]
   final bool scheduleEnabled;
   final bool timerActive;
   final bool timerPaused;
@@ -50,6 +55,11 @@ class KitchenUnit {
     required this.gasPpm,
     required this.temperature,
     required this.humidity,
+    this.sensorR0 = 0.0,
+    this.mq6Mv = 0.0,
+    this.mq6Valid = true,
+    this.dhtValid = true,
+    this.rtcValid = true,
     required this.valveStatus,
     required this.safetyState,
     this.isConnected = true,
@@ -57,7 +67,7 @@ class KitchenUnit {
     this.isBuzzerMuted = false,
     this.openTime = '06:00',
     this.closeTime = '21:00',
-    this.activeDays = const ['S', 'S', 'R', 'K', 'J'],
+    this.activeDays = const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'],
     this.scheduleEnabled = true,
     this.timerActive = false,
     this.timerPaused = false,
@@ -70,6 +80,46 @@ class KitchenUnit {
     this.pairingPin = '123456',
     this.iconKey = 'stove',
   });
+
+  /// Bit 0 = Minggu, Bit 1 = Senin .. Bit 6 = Sabtu (sesuai ESP32 RTClib dayOfTheWeek)
+  static int bitmaskFromDays(List<String> days) {
+    int mask = 0;
+    for (final d in days) {
+      final norm = d.trim().toUpperCase();
+      if (norm == 'MIN' || norm == 'M') mask |= (1 << 0);
+      if (norm == 'SEN') mask |= (1 << 1);
+      if (norm == 'SEL') mask |= (1 << 2);
+      if (norm == 'RAB' || norm == 'R') mask |= (1 << 3);
+      if (norm == 'KAM' || norm == 'K') mask |= (1 << 4);
+      if (norm == 'JUM' || norm == 'J') mask |= (1 << 5);
+      if (norm == 'SAB') mask |= (1 << 6);
+      if (norm == 'S') {
+        // Kompatibilitas format singkat lama 'S' -> Senin, Selasa, Sabtu
+        mask |= (1 << 1) | (1 << 2) | (1 << 6);
+      }
+    }
+    return mask == 0 ? 0x7F : mask;
+  }
+
+  /// Konversi bitmask hari ESP32 menjadi label 3 huruf terurut Sen..Min
+  static List<String> daysFromBitmask(int mask) {
+    const orderedBits = [
+      (1, 'Sen'),
+      (2, 'Sel'),
+      (3, 'Rab'),
+      (4, 'Kam'),
+      (5, 'Jum'),
+      (6, 'Sab'),
+      (0, 'Min'),
+    ];
+    final result = <String>[];
+    for (final entry in orderedBits) {
+      if ((mask & (1 << entry.$1)) != 0) {
+        result.add(entry.$2);
+      }
+    }
+    return result.isEmpty ? ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] : result;
+  }
 
   /// Format sisa waktu timer menjadi MM:SS
   String get formattedTimer {
@@ -114,6 +164,11 @@ class KitchenUnit {
     double? gasPpm,
     double? temperature,
     double? humidity,
+    double? sensorR0,
+    double? mq6Mv,
+    bool? mq6Valid,
+    bool? dhtValid,
+    bool? rtcValid,
     ValveStatus? valveStatus,
     SystemSafetyState? safetyState,
     bool? isConnected,
@@ -141,6 +196,11 @@ class KitchenUnit {
       gasPpm: gasPpm ?? this.gasPpm,
       temperature: temperature ?? this.temperature,
       humidity: humidity ?? this.humidity,
+      sensorR0: sensorR0 ?? this.sensorR0,
+      mq6Mv: mq6Mv ?? this.mq6Mv,
+      mq6Valid: mq6Valid ?? this.mq6Valid,
+      dhtValid: dhtValid ?? this.dhtValid,
+      rtcValid: rtcValid ?? this.rtcValid,
       valveStatus: valveStatus ?? this.valveStatus,
       safetyState: safetyState ?? this.safetyState,
       isConnected: isConnected ?? this.isConnected,
@@ -163,39 +223,82 @@ class KitchenUnit {
     );
   }
 
-  /// Konversi dari JSON Firebase
+  /// Konversi dari JSON Firebase (mendukung format telemetri ESP32 V3.0 & legacy)
   factory KitchenUnit.fromJson(Map<String, dynamic> json, {String id = 'U-01'}) {
     final telemetry = json['telemetry'] as Map<String, dynamic>? ?? {};
     final valve = json['valve'] as Map<String, dynamic>? ?? {};
-    final schedule = json['schedule'] as Map<String, dynamic>? ?? {};
+    final settingsSchedule = (json['settings'] as Map<String, dynamic>?)?['schedule'] as Map<String, dynamic>?;
+    final schedule = settingsSchedule ?? (json['schedule'] as Map<String, dynamic>? ?? {});
     final auth = json['auth'] as Map<String, dynamic>? ?? {};
 
-    final gas = (telemetry['gas_ppm'] as num?)?.toDouble() ?? 85.0;
-    final temp = (telemetry['temp_c'] as num?)?.toDouble() ?? 28.0;
-    final hum = (telemetry['humidity'] as num?)?.toDouble() ?? 60.0;
-    final valveStateStr = (valve['state'] as String?)?.toUpperCase() ?? 'OPEN';
-    final isValveOpen = valveStateStr == 'OPEN';
+    final gas = (telemetry['gas_ppm'] as num?)?.toDouble() ?? 0.0;
+    final temp = (telemetry['temperature'] as num?)?.toDouble() ??
+        (telemetry['temp_c'] as num?)?.toDouble() ??
+        0.0;
+    final hum = (telemetry['humidity'] as num?)?.toDouble() ?? 0.0;
+    final sensorR0 = (telemetry['sensor_r0'] as num?)?.toDouble() ?? 0.0;
+    final mq6Mv = (telemetry['mq6_mv'] as num?)?.toDouble() ?? 0.0;
+    final mq6Valid = (telemetry['mq6_valid'] as bool?) ?? true;
+    final dhtValid = (telemetry['dht_valid'] as bool?) ?? (temp > 0.0);
+    final rtcValid = (telemetry['rtc_valid'] as bool?) ?? true;
+
+    final valveStateStr = (telemetry['valve_state'] as String?) ??
+        (valve['state'] as String?) ??
+        'OPEN';
+    final isValveOpen = valveStateStr.toUpperCase() == 'OPEN';
+    final safetyStr = (telemetry['safety_state'] as String? ?? '').toUpperCase();
 
     SystemSafetyState state = SystemSafetyState.normal;
-    if (gas >= AppConfig.gasEmergencyPpm || temp >= AppConfig.tempEmergency) {
+    if (safetyStr == 'DANGER' ||
+        safetyStr == 'EMERGENCY' ||
+        gas >= AppConfig.gasEmergencyPpm ||
+        (dhtValid && temp >= AppConfig.tempEmergency)) {
       state = SystemSafetyState.emergency;
-    } else if (gas >= AppConfig.gasWarningPpm) {
+    } else if (safetyStr == 'WARNING' ||
+        gas >= AppConfig.gasWarningPpm ||
+        (dhtValid && temp >= AppConfig.tempWarning)) {
       state = SystemSafetyState.warning;
+    } else if (safetyStr == 'SCHEDULED' || safetyStr == 'SCHEDULE_LOCKED') {
+      state = SystemSafetyState.scheduled;
     }
+
+    final daysMask = (schedule['active_days_mask'] as num?)?.toInt();
+    final rawDays = (schedule['active_days'] as List<dynamic>?)?.map((e) => e.toString()).toList();
+    final activeDays = daysMask != null
+        ? daysFromBitmask(daysMask)
+        : (rawDays != null && rawDays.isNotEmpty
+            ? daysFromBitmask(bitmaskFromDays(rawDays))
+            : const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum']);
 
     return KitchenUnit(
       id: id,
-      name: json['name'] as String? ?? 'Warung Rames',
+      name: (json['info'] as Map<String, dynamic>?)?['device_name']?.toString() ??
+          json['name'] as String? ??
+          'SIGAS Unit $id',
       category: json['category'] as String? ?? 'Tabung LPG 3 kg • Dapur Masak Utama',
       gasPpm: gas,
       temperature: temp,
       humidity: hum,
+      sensorR0: sensorR0,
+      mq6Mv: mq6Mv,
+      mq6Valid: mq6Valid,
+      dhtValid: dhtValid,
+      rtcValid: rtcValid,
       valveStatus: isValveOpen ? ValveStatus.open : ValveStatus.closed,
       safetyState: state,
-      isConnected: (telemetry['online'] as bool?) ?? true,
-      isBuzzerActive: state == SystemSafetyState.emergency,
+      isConnected: (telemetry['is_online'] as bool?) ?? (telemetry['online'] as bool?) ?? false,
+      isBuzzerActive: (telemetry['buzzer_active'] as bool?) ?? (state == SystemSafetyState.emergency),
+      isBuzzerMuted: (telemetry['is_buzzer_muted'] as bool?) ?? false,
       openTime: (schedule['open_time'] as String?) ?? '06:00',
       closeTime: (schedule['close_time'] as String?) ?? '21:00',
+      activeDays: activeDays,
+      scheduleEnabled: (schedule['enabled'] as bool?) ?? true,
+      timerActive: (telemetry['timer_active'] as bool?) ?? false,
+      timerPaused: (telemetry['timer_paused'] as bool?) ?? false,
+      timerRemainingSec: (telemetry['timer_remaining_sec'] as num?)?.toInt() ?? 0,
+      timerTargetSec: (telemetry['timer_target_sec'] as num?)?.toInt() ?? 0,
+      timerExpired: (telemetry['timer_expired'] as bool?) ?? (safetyStr == 'TIMER_LOCK'),
+      manualOverrideClosed: safetyStr == 'MANUAL_OVERRIDE',
       lastUpdated: DateTime.now(),
       pairingPin: (auth['pin'] as String?) ?? (json['pairing_pin'] as String?) ?? '123456',
       iconKey: json['icon_key'] as String? ?? 'stove',

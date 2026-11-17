@@ -6,18 +6,20 @@ class SensorMetricsRow extends StatelessWidget {
   final double temperature;
   final double humidity;
   final bool isConnected;
+  final bool dhtValid;
 
   const SensorMetricsRow({
     super.key,
     required this.temperature,
     required this.humidity,
     this.isConnected = true,
+    this.dhtValid = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bool hasTemp = isConnected && temperature > 0.0;
-    final bool hasHum = isConnected && humidity > 0.0;
+    final bool hasTemp = isConnected && dhtValid && temperature > 0.0;
+    final bool hasHum = isConnected && dhtValid && humidity > 0.0;
 
     return Row(
       children: [

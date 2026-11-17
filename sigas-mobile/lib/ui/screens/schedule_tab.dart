@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
+import '../../models/kitchen_unit.dart';
 import '../../models/schedule_model.dart';
 import '../../services/sigas_service.dart';
 
@@ -20,6 +21,11 @@ class _ScheduleTabState extends State<ScheduleTab> {
   final List<String> _dayNames = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
   final Set<int> _selectedDayIndices = {0, 1, 2, 3, 4}; // Senin - Jumat
 
+  String? _syncedUnitId;
+  String? _syncedOpenTime;
+  String? _syncedCloseTime;
+  int? _syncedDaysMask;
+
   static const List<Map<String, dynamic>> _timerPresets = [
     {'label': '15 Detik (Demo)', 'sec': 15},
     {'label': '5 Menit (Rebus)', 'sec': 300},
@@ -31,10 +37,36 @@ class _ScheduleTabState extends State<ScheduleTab> {
   @override
   void initState() {
     super.initState();
-    _openTime = widget.service.currentUnit.openTime;
-    _closeTime = widget.service.currentUnit.closeTime;
-    if (widget.service.currentUnit.timerRemainingSec > 0) {
-      _draftTimerSeconds = widget.service.currentUnit.timerRemainingSec;
+    _syncIfNeeded(widget.service.currentUnit);
+  }
+
+  void _syncIfNeeded(KitchenUnit unit) {
+    final mask = KitchenUnit.bitmaskFromDays(unit.activeDays);
+    if (_syncedUnitId == unit.id &&
+        _syncedOpenTime == unit.openTime &&
+        _syncedCloseTime == unit.closeTime &&
+        _syncedDaysMask == mask) {
+      return;
+    }
+    _syncedUnitId = unit.id;
+    _syncedOpenTime = unit.openTime;
+    _syncedCloseTime = unit.closeTime;
+    _syncedDaysMask = mask;
+    _openTime = unit.openTime;
+    _closeTime = unit.closeTime;
+
+    final normalizedDays = KitchenUnit.daysFromBitmask(mask);
+    _selectedDayIndices
+      ..clear()
+      ..addAll([
+        for (int i = 0; i < _dayNames.length; i++)
+          if (normalizedDays.contains(_dayNames[i])) i,
+      ]);
+    if (_selectedDayIndices.isEmpty) {
+      _selectedDayIndices.addAll({0, 1, 2, 3, 4});
+    }
+    if (unit.timerRemainingSec > 0) {
+      _draftTimerSeconds = unit.timerRemainingSec;
     }
   }
 
@@ -140,6 +172,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
     }
 
     final unit = widget.service.currentUnit;
+    _syncIfNeeded(unit);
     final schedules = widget.service.schedules;
     final int displayedSec = (unit.timerActive || unit.timerRemainingSec > 0)
         ? unit.timerRemainingSec
@@ -371,6 +404,8 @@ class _ScheduleTabState extends State<ScheduleTab> {
                         });
                         if (unit.timerActive) {
                           widget.service.startCookingTimer(sec);
+                        } else {
+                          widget.service.setCookingTimerDraftSeconds(sec);
                         }
                       },
                       child: Container(
@@ -507,7 +542,30 @@ class _ScheduleTabState extends State<ScheduleTab> {
           const SizedBox(height: 6),
 
           // Daftar Jadwal Aktif
-          ...schedules.map((item) => _buildScheduleCard(item)),
+          if (schedules.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(14),
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSubtle,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.schedule_outlined, size: 18, color: AppColors.textMuted),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Belum ada jadwal tersimpan untuk unit ini. Atur jam buka & tutup di bawah lalu tekan Simpan.',
+                      style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            ...schedules.map((item) => _buildScheduleCard(item)),
 
           const SizedBox(height: 16),
 
