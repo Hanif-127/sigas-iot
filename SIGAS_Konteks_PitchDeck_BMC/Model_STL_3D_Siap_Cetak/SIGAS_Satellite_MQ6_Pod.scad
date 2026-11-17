@@ -38,8 +38,8 @@ mq_pcb_w      = 22.0;   // Lebar PCB biru FC-22 (22 mm)
 mq_pcb_d      = 32.0;   // Panjang PCB biru FC-22 (32 mm)
 mq_pcb_t      = 1.6;    // Tebal PCB
 mq_pcb_tol    = 0.35;   // Toleransi celah slip-fit per sisi
-mq_hole_dx    = 17.0;   // Jarak lubang sudut PCB arah X (17 mm)
-mq_hole_dy    = 27.0;   // Jarak lubang sudut PCB arah Y (27 mm)
+mq_hole_dx    = 14.95;  // Jarak titik tengah lubang sudut PCB arah X (14.95 mm)
+mq_hole_dy    = 27.0;   // Jarak titik tengah lubang sudut PCB arah Y (27.0 mm)
 mq_base_dia   = 20.0;   // Diameter cincin klem nikel & resin bakelit MQ-6 (20 mm)
 mq_mesh_dia   = 16.8;   // Diameter kasa stainless SUS316 100-mesh (16.8 mm)
 mq_head_h     = 16.5;   // Tinggi elemen MQ-6 di atas PCB (16.5 mm)
@@ -105,11 +105,11 @@ module sigas_mq6_pod_base() {
                     cylinder(d=boss_od, h=base_h - floor_t + 0.5);
             }
 
-            // C. 4 Dudukan Penyangga Sudut PCB FC-22 (Tinggi 9.4 mm)
+            // C. 4 Dudukan Penyangga Sudut PCB FC-22 (Tinggi 9.4 mm, jarak baut 27.0 x 14.95 mm)
             for (sx = [-mq_hole_dx/2, mq_hole_dx/2]) {
                 for (sy = [-mq_hole_dy/2, mq_hole_dy/2]) {
                     translate([mq_cx + sx, mq_pcb_cy + sy, floor_t - 0.2])
-                        cylinder(d=5.4, h=mq_standoff_h + 0.2);
+                        cylinder(d=4.6, h=mq_standoff_h + 0.2);
                 }
             }
 
@@ -164,10 +164,12 @@ module sigas_mq6_pod_base() {
                 cylinder(d=screw_m3_pilot, h=15.0);
         }
 
-        // 2. Lubang Pilot Baut Opsional M2.5 (Ø 2.2 mm) di 2 Sudut Belakang Standoff PCB
+        // 2. Lubang Pilot Baut M2.5 (Ø 2.2 mm) di 4 Standoff PCB (jarak 27.0 x 14.95 mm)
         for (sx = [-mq_hole_dx/2, mq_hole_dx/2]) {
-            translate([mq_cx + sx, mq_pcb_cy + mq_hole_dy/2, mq_pcb_z - 6.0])
-                cylinder(d=2.2, h=7.0);
+            for (sy = [-mq_hole_dy/2, mq_hole_dy/2]) {
+                translate([mq_cx + sx, mq_pcb_cy + sy, mq_pcb_z - 6.0])
+                    cylinder(d=2.2, h=7.0);
+            }
         }
 
         // 3. 1 LUBANG KABEL LANGSUNG MENEMBUS BOX SENSOR (Dinding Depan -Y = 0, Z = 11.5 mm)
