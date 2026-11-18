@@ -5,7 +5,7 @@
 // KONFIGURASI JARINGAN WI-FI & CLOUD
 // ============================================================================
 // Nilai default jika belum disetel via Web Config Portal (192.168.4.1)
-#define DEFAULT_WIFI_SSID           "sigas-iot"
+#define DEFAULT_WIFI_SSID           "sigasiot"
 #define DEFAULT_WIFI_PASSWORD       "12345678"
 
 // URL Realtime Database dari Firebase Console proyek SIGAS (tanpa https://)

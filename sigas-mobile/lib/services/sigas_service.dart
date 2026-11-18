@@ -375,13 +375,11 @@ class SigasService extends ChangeNotifier {
       final telemetrySnap = devSnap.child('telemetry');
       final bool isOnline = telemetrySnap.child('is_online').value == true;
       final int? serverTsMs = (telemetrySnap.child('server_ts').value as num?)?.toInt();
-      final dynamic connectedAt = telemetrySnap.child('connected_at').value;
-      final dynamic lastSeen = telemetrySnap.child('last_seen').value;
 
-      if (!isOnline && connectedAt == null && lastSeen == null) {
-        return 'Alat "$cleanId" sedang mati atau belum terhubung ke internet. Pastikan alat menyala dan tersambung Wi-Fi.';
+      if (!isOnline || serverTsMs == null) {
+        return 'Alat "$cleanId" sedang mati atau belum mengirim heartbeat terbaru. Pastikan alat menyala dan tersambung Wi-Fi.';
       }
-      if (serverTsMs != null && !isTelemetryTimestampFresh(serverTsMs, maxAge: const Duration(seconds: 60))) {
+      if (!isTelemetryTimestampFresh(serverTsMs, maxAge: const Duration(seconds: 60))) {
         final agoMin = max(1, DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(serverTsMs)).inMinutes);
         return 'Alat "$cleanId" terakhir aktif sekitar $agoMin menit lalu (sedang offline). Nyalakan alat terlebih dahulu.';
       }
@@ -942,19 +940,23 @@ class SigasService extends ChangeNotifier {
           activeDays: activeDays,
         );
 
-        final sched = ScheduleModel(
-          id: 'unit-$unitId',
-          name: 'Jadwal Operasional ${currentUnit.name}',
-          openTime: openTime,
-          closeTime: closeTime,
-          activeDays: activeDays,
-          isActive: enabled,
-        );
-        final idx = _schedules.indexWhere((s) => s.id == 'unit-$unitId');
-        if (idx >= 0) {
-          _schedules[idx] = sched;
+        if (!enabled) {
+          _schedules.removeWhere((s) => s.id == 'unit-$unitId');
         } else {
-          _schedules.insert(0, sched);
+          final sched = ScheduleModel(
+            id: 'unit-$unitId',
+            name: 'Jadwal Operasional ${currentUnit.name}',
+            openTime: openTime,
+            closeTime: closeTime,
+            activeDays: activeDays,
+            isActive: enabled,
+          );
+          final idx = _schedules.indexWhere((s) => s.id == 'unit-$unitId');
+          if (idx >= 0) {
+            _schedules[idx] = sched;
+          } else {
+            _schedules.insert(0, sched);
+          }
         }
         notifyListeners();
       } catch (e) {
@@ -1130,6 +1132,10 @@ class SigasService extends ChangeNotifier {
   /// LOGIKA HIRARKI KEAMANAN 3 LAPIS
   /// ------------------------------------------------------------------------
 
+  /// Pastikan hanya unit fisik milik pengguna (bukan Guest Mode / Demo) yang menulis ke Firebase RTDB
+  bool canSyncUnitToCloud(KitchenUnit unit) =>
+      _firebaseDb != null && !_isGuestMode && unit.id != 'U-07' && unit.id != '-';
+
   /// Buka / Tutup Katup Gas secara Manual dari HP
   bool toggleValveManual() {
     if (_units.isEmpty) return false;
@@ -1182,7 +1188,7 @@ class SigasService extends ChangeNotifier {
     }
 
     // Sinkronisasi Perintah Nyata ke Firebase Realtime Database
-    if (_firebaseDb != null && unit.id != 'U-07') {
+    if (canSyncUnitToCloud(unit)) {
       final actionStr = (newStatus == ValveStatus.closed) ? 'CLOSE_MANUAL' : 'OPEN_MANUAL';
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'valve_action': actionStr,
@@ -1202,7 +1208,7 @@ class SigasService extends ChangeNotifier {
     final unit = currentUnit;
     _units[_selectedUnitIndex] = unit.copyWith(isBuzzerMuted: true);
 
-    if (_firebaseDb != null && unit.id != 'U-07') {
+    if (canSyncUnitToCloud(unit)) {
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'buzzer_mute': true,
         'command_timestamp': ServerValue.timestamp,
@@ -1246,7 +1252,7 @@ class SigasService extends ChangeNotifier {
       );
     }
 
-    if (_firebaseDb != null && unit.id != 'U-07') {
+    if (canSyncUnitToCloud(unit)) {
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'valve_action': 'OPEN_RESTORE',
         'system_reset': true,
@@ -1426,7 +1432,7 @@ class SigasService extends ChangeNotifier {
       lastUpdated: DateTime.now(),
     );
 
-    if (_firebaseDb != null && unit.id != 'U-07') {
+    if (canSyncUnitToCloud(unit)) {
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'timer_action': 'START',
         'timer_duration_sec': clampedSec,
@@ -1465,7 +1471,7 @@ class SigasService extends ChangeNotifier {
       lastUpdated: DateTime.now(),
     );
 
-    if (_firebaseDb != null && unit.id != 'U-07') {
+    if (canSyncUnitToCloud(unit)) {
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'timer_action': willPause ? 'PAUSE' : 'RESUME',
         'timer_duration_sec': unit.timerRemainingSec,
@@ -1497,7 +1503,7 @@ class SigasService extends ChangeNotifier {
       lastUpdated: DateTime.now(),
     );
 
-    if (_firebaseDb != null && unit.id != 'U-07') {
+    if (canSyncUnitToCloud(unit)) {
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'timer_action': 'CANCEL',
         'timer_duration_sec': 0,
@@ -1508,6 +1514,36 @@ class SigasService extends ChangeNotifier {
     }
 
     showToast('Timer Dibatalkan', 'Timer masak telah direset kembali ke 00:00.', type: 'info');
+    notifyListeners();
+  }
+
+  /// Tutup notifikasi timer selesai sambil menjaga katup gas tetap tertutup aman
+  void acknowledgeTimerExpired() {
+    if (_units.isEmpty) return;
+    final unit = currentUnit;
+    _lastAppValveActionAt[unit.id] = DateTime.now();
+
+    _units[_selectedUnitIndex] = unit.copyWith(
+      timerActive: false,
+      timerPaused: false,
+      timerRemainingSec: 0,
+      timerTargetSec: 0,
+      timerExpired: false,
+      valveStatus: ValveStatus.closed,
+      manualOverrideClosed: true,
+      lastUpdated: DateTime.now(),
+    );
+
+    if (canSyncUnitToCloud(unit)) {
+      _firebaseDb!.ref('devices/${unit.id}/commands').update({
+        'timer_action': 'ACK_EXPIRED',
+        'timer_duration_sec': 0,
+        'command_timestamp': ServerValue.timestamp,
+      }).catchError((e) {
+        debugPrint('Firebase ack expired timer error: $e');
+      });
+    }
+
     notifyListeners();
   }
 
@@ -1528,7 +1564,7 @@ class SigasService extends ChangeNotifier {
       lastUpdated: DateTime.now(),
     );
 
-    if (_firebaseDb != null && unit.id != 'U-07') {
+    if (canSyncUnitToCloud(unit)) {
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'timer_action': 'SET_DURATION',
         'timer_duration_sec': newSec,
@@ -1554,7 +1590,7 @@ class SigasService extends ChangeNotifier {
       lastUpdated: DateTime.now(),
     );
 
-    if (_firebaseDb != null && unit.id != 'U-07' && unit.isConnected) {
+    if (canSyncUnitToCloud(unit) && unit.isConnected) {
       _firebaseDb!.ref('devices/${unit.id}/commands').update({
         'timer_action': 'SET_DURATION',
         'timer_duration_sec': clampedSec,
@@ -1688,7 +1724,7 @@ class SigasService extends ChangeNotifier {
     }
 
     // Kirim sinkronisasi jadwal & jam HP ke Firebase Realtime Database (disimpan ke Flash NVS & RTC ESP32)
-    if (_firebaseDb != null && unit.id != 'U-07') {
+    if (canSyncUnitToCloud(unit)) {
       final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       final daysMask = KitchenUnit.bitmaskFromDays(activeDays);
       _firebaseDb!.ref('devices/${unit.id}/settings/schedule').set({
@@ -1730,7 +1766,7 @@ class SigasService extends ChangeNotifier {
             ? SystemSafetyState.normal
             : unit.safetyState,
       );
-      if (_firebaseDb != null && unit.id != 'U-07') {
+      if (canSyncUnitToCloud(unit)) {
         _firebaseDb!.ref('devices/${unit.id}/settings/schedule').update({
           'enabled': false,
           'updated_at': ServerValue.timestamp,
@@ -1755,38 +1791,47 @@ class SigasService extends ChangeNotifier {
     notifyListeners();
 
     final unit = currentUnit;
+    final bool shouldCalibrateCloud = canSyncUnitToCloud(unit) && unit.isConnected;
 
     // Otomatis kirim perintah kalibrasi baseline sensor udara bersih ke ESP32
-    if (_firebaseDb != null && !_isGuestMode && unit.id != 'U-07' && unit.isConnected) {
+    if (shouldCalibrateCloud) {
       try {
-        _firebaseDb!.ref('devices/${unit.id}/commands').update({
+        await _firebaseDb!.ref('devices/${unit.id}/commands').update({
           'calibrate_mq6': true,
           'command_timestamp': ServerValue.timestamp,
         });
       } catch (e) {
         debugPrint('Firebase auto calibrate error: $e');
       }
+      // ESP32 butuh ~5–8 detik untuk stabilisasi heater MQ-6 sambil mengirim heartbeat berkala
+      await Future.delayed(const Duration(seconds: 7));
+    } else {
+      await Future.delayed(const Duration(milliseconds: 1400));
     }
-
-    await Future.delayed(const Duration(milliseconds: 1400));
 
     _isDiagnosticRunning = false;
 
-    // Evaluasi apakah perangkat benar-benar tersambung dan mengirim data
-    final bool isReceivingData = unit.isConnected && (unit.gasPpm > 0 || unit.temperature > 0);
+    final latestUnit = currentUnit;
+    // Evaluasi apakah perangkat terbaru benar-benar tersambung dan mengirim data sensor valid
+    final bool isReceivingData = latestUnit.id == unit.id &&
+        latestUnit.isConnected &&
+        (latestUnit.mq6Valid || latestUnit.gasPpm > 0 || latestUnit.temperature > 0);
 
     if (isReceivingData) {
       _isDiagnosticSuccess = true;
+      final sensorNote = !latestUnit.dhtValid
+          ? 'MQ-6 terkalibrasi, namun sensor suhu DHT22 belum terdeteksi.'
+          : 'Unit ${latestUnit.name} (${latestUnit.id}) aktif, terhubung ke Cloud, dan sensor telah diselaraskan.';
       showToast(
         'Sistem Siaga & Terkalibrasi',
-        'Unit ${unit.name} (${unit.id}) aktif, terhubung ke Cloud, dan sensor telah diselaraskan.',
+        sensorNote,
         type: 'success',
       );
       _addLog(
         IncidentType.normal,
         'Uji Respon & Kalibrasi Otomatis',
         'Sistem proteksi dan baseline sensor berhasil diverifikasi & disinkronkan.',
-        unit.isValveOpen ? 'TERBUKA' : 'TUTUP',
+        latestUnit.isValveOpen ? 'TERBUKA' : 'TUTUP',
       );
     } else {
       _isDiagnosticSuccess = false;

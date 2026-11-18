@@ -5,6 +5,7 @@ import 'package:sigas_mobile/models/incident_log.dart';
 import 'package:sigas_mobile/models/kitchen_unit.dart';
 import 'package:sigas_mobile/services/sigas_service.dart';
 import 'package:sigas_mobile/ui/screens/home_tab.dart';
+import 'package:sigas_mobile/ui/screens/qr_scanner_screen.dart';
 import 'package:sigas_mobile/ui/widgets/sensor_metrics_row.dart';
 
 void main() {
@@ -154,6 +155,38 @@ void main() {
       expect(SigasService.isTelemetryTimestampFresh(freshTs, now: now), true);
       expect(SigasService.isTelemetryTimestampFresh(staleTs, now: now), false);
       expect(SigasService.isTelemetryTimestampFresh(null, now: now), false);
+    });
+
+    test('Guest mode isolates cloud sync and acknowledgeTimerExpired keeps valve closed', () {
+      final service = SigasService(enableFirebase: false);
+      addTearDown(service.dispose);
+
+      service.attachUser(null, isGuest: true);
+      expect(service.canSyncUnitToCloud(service.currentUnit), false);
+
+      service.acknowledgeTimerExpired();
+      expect(service.currentUnit.isValveOpen, false);
+      expect(service.currentUnit.manualOverrideClosed, true);
+      expect(service.currentUnit.timerExpired, false);
+      expect(service.currentUnit.timerActive, false);
+    });
+
+    test('QrScannerScreen parses JSON, delimited, URL, and bare device QR payloads', () {
+      final jsonQr = QrScannerScreen.parseQrPayload('{"device_id":"u01","pin":"123456"}');
+      expect(jsonQr.deviceId, 'U-01');
+      expect(jsonQr.pin, '123456');
+
+      final delimitedQr = QrScannerScreen.parseQrPayload('SIGAS:U01:123456');
+      expect(delimitedQr.deviceId, 'U-01');
+      expect(delimitedQr.pin, '123456');
+
+      final urlQr = QrScannerScreen.parseQrPayload('https://sigas.app/pair?id=u1&pin=654321');
+      expect(urlQr.deviceId, 'U-01');
+      expect(urlQr.pin, '654321');
+
+      final idOnlyQr = QrScannerScreen.parseQrPayload('u01');
+      expect(idOnlyQr.deviceId, 'U-01');
+      expect(idOnlyQr.pin, null);
     });
   });
 

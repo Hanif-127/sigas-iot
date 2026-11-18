@@ -523,6 +523,22 @@ void loop() {
       calibratedBaselineR0 = MQ6_R0_DEFAULT_KOHM;
       Serial.println("[NVS] Status kalibrasi R0 direset -> memulai kalibrasi ulang MQ-6...");
       calibrateMQ6(true);
+    } else if (cmd.startsWith("SET_WIFI:")) {
+      int commaIdx = cmd.indexOf(',', 9);
+      if (commaIdx > 9) {
+        String newSsid = cmd.substring(9, commaIdx);
+        String newPass = cmd.substring(commaIdx + 1);
+        newSsid.trim();
+        newPass.trim();
+        if (newSsid.length() > 0) {
+          saveWiFiPreferences(newSsid, newPass, storedDeviceId);
+          Serial.printf("[WIFI] Target Wi-Fi diperbarui ke '%s'. Menghubungkan ulang...\n", storedSsid.c_str());
+          WiFi.disconnect();
+          WiFi.mode(WIFI_STA);
+          WiFi.begin(storedSsid.c_str(), storedPassword.c_str());
+          lastWiFiRetryMillis = millis();
+        }
+      }
     } else if (cmd == "DIAG") {
       printHardwareDiagnostics();
     }
@@ -547,6 +563,16 @@ void loadPreferences() {
   scheduleEnabled = prefs.getBool("sch_enabled", true);
   scheduleActiveDaysMask = prefs.getUChar("sch_days_mask", 0x7F);
   prefs.end();
+
+  // Migrasi otomatis SSID default lama ('sigas-iot') ke hotspot default aktif ('sigasiot')
+  if (storedSsid == "sigas-iot") {
+    storedSsid = String(DEFAULT_WIFI_SSID);
+    storedPassword = String(DEFAULT_WIFI_PASSWORD);
+    prefs.begin("sigas", false);
+    prefs.putString("wifi_ssid", storedSsid);
+    prefs.putString("wifi_pass", storedPassword);
+    prefs.end();
+  }
 
   if (isnan(sensorR0) || sensorR0 < MQ6_R0_MIN_KOHM || sensorR0 > MQ6_R0_MAX_KOHM) {
     sensorR0 = MQ6_R0_DEFAULT_KOHM;
@@ -765,6 +791,9 @@ void calibrateMQ6(bool forceRecalibrate) {
     if (sec >= minWaitSec && winValid && stableStreak >= 2) {
       Serial.println("  [V] Heater MQ-6 stabil lebih awal!");
       break;
+    }
+    if (forceRecalibrate && (sec % 3 == 0) && WiFi.status() == WL_CONNECTED && Firebase.ready()) {
+      sendTelemetryToFirebase();
     }
     delay(200);
   }
@@ -1809,17 +1838,28 @@ void retryWiFiNonBlocking() {
 // ============================================================================
 // PUSH TELEMETRI KE FIREBASE REALTIME DATABASE (DIBACA APLIKASI FLUTTER)
 // ============================================================================
+bool cloudSessionRegistered = false;
+
 void sendTelemetryToFirebase() {
   if (WiFi.status() != WL_CONNECTED || !Firebase.ready()) return;
 
-  static bool infoRegistered = false;
-  if (!infoRegistered) {
+  if (!cloudSessionRegistered) {
     String authPath = "/devices/" + storedDeviceId + "/auth/pin";
     String infoPath = "/devices/" + storedDeviceId + "/info/device_name";
+    String cmdPath = "/devices/" + storedDeviceId + "/commands";
     Firebase.RTDB.setString(&fbdoTelemetry, authPath.c_str(), storedPairingPin.c_str());
     Firebase.RTDB.setString(&fbdoTelemetry, infoPath.c_str(), ("SIGAS Unit " + storedDeviceId).c_str());
-    infoRegistered = true;
-    Serial.println("[FIREBASE] Identitas unit & PIN resmi terdaftar di Realtime Database.");
+
+    FirebaseJson cleanCmd;
+    cleanCmd.set("valve_action", "IDLE");
+    cleanCmd.set("timer_action", "IDLE");
+    cleanCmd.set("buzzer_mute", false);
+    cleanCmd.set("calibrate_mq6", false);
+    cleanCmd.set("system_reset", false);
+    Firebase.RTDB.updateNode(&fbdoTelemetry, cmdPath.c_str(), &cleanCmd);
+
+    cloudSessionRegistered = true;
+    Serial.println("[FIREBASE] Identitas unit, PIN & antrean perintah bersih terdaftar di Realtime Database.");
   }
 
   String path = "/devices/" + storedDeviceId + "/telemetry";
@@ -1861,7 +1901,7 @@ void sendTelemetryToFirebase() {
 // POLLING PERINTAH REMOTE KONTROL DARI APLIKASI MOBILE (HP)
 // ============================================================================
 void pollFirebaseCommands() {
-  if (WiFi.status() != WL_CONNECTED || !Firebase.ready()) return;
+  if (WiFi.status() != WL_CONNECTED || !Firebase.ready() || !cloudSessionRegistered) return;
 
   String path = "/devices/" + storedDeviceId + "/commands";
   if (Firebase.RTDB.getJSON(&fbdoCmd, path.c_str())) {
@@ -1884,14 +1924,21 @@ void pollFirebaseCommands() {
         Firebase.RTDB.setString(&fbdoCmd, (path + "/valve_action").c_str(), "IDLE");
         stateChanged = true;
       } else if (action == "OPEN_MANUAL" || action == "OPEN_RESTORE") {
-        Serial.println("\n📲 [REMOTE] Perintah Diterima: RESET & BUKA KEMBALI KATUP dari Aplikasi.");
-        manualOverrideActive = false;
-        timerExpiredLock = false;
-        scheduleManualOverrideOpen = true;
-        currentState = STATE_NORMAL;
-        isBuzzerMuted = false;
-        setSolenoid(true);
-        setBuzzer(false);
+        bool emergencyHazard = (filteredGasPpm >= GAS_EMERGENCY_THRESHOLD) ||
+                               (dhtValid && temperatureC >= TEMP_EMERGENCY_THRESHOLD);
+        if (emergencyHazard) {
+          Serial.println("\n🚫 [REMOTE] PERINTAH BUKA KATUP DITOLAK: Kadar gas/suhu masih di ambang bahaya!");
+          setSolenoid(false);
+        } else {
+          Serial.println("\n📲 [REMOTE] Perintah Diterima: RESET & BUKA KEMBALI KATUP dari Aplikasi.");
+          manualOverrideActive = false;
+          timerExpiredLock = false;
+          scheduleManualOverrideOpen = true;
+          currentState = STATE_NORMAL;
+          isBuzzerMuted = false;
+          setSolenoid(true);
+          setBuzzer(false);
+        }
         Firebase.RTDB.setString(&fbdoCmd, (path + "/valve_action").c_str(), "IDLE");
         stateChanged = true;
       } else if (action == "CLOSE_EMERGENCY") {
@@ -1959,6 +2006,21 @@ void pollFirebaseCommands() {
           triggerShortBeep(70);
           Serial.println("\n📲 [REMOTE TIMER] Timer Masak DIBATALKAN / RESET dari Aplikasi.");
           stateChanged = true;
+        } else if (tAction == "ACK_EXPIRED") {
+          timerActive = false;
+          timerPaused = false;
+          timerRemainingSec = 0;
+          timerTargetSec = 0;
+          timerExpiredLock = false;
+          isBuzzerMuted = false;
+          manualOverrideActive = true;
+          scheduleManualOverrideOpen = false;
+          setSolenoid(false);
+          setBuzzer(false);
+          rotaryOverlayUntilMillis = millis() + TIMER_OVERLAY_SHOW_MS;
+          triggerShortBeep(50);
+          Serial.println("\n📲 [REMOTE TIMER] Alarm Timer Selesai Diakui (Katup Tetap Terkunci Tutup).");
+          stateChanged = true;
         } else if (tAction == "SET_DURATION") {
           timerRemainingSec = reqDurationSec;
           if (!timerActive || reqDurationSec > timerTargetSec) {
@@ -1998,6 +2060,13 @@ void pollFirebaseCommands() {
         Firebase.RTDB.setBool(&fbdoCmd, (path + "/calibrate_mq6").c_str(), false);
         calibrateMQ6(true);
         stateChanged = true;
+      }
+    }
+
+    // 5. Bersihkan bendera system_reset setelah dievaluasi
+    if (json.get(data, "system_reset")) {
+      if (data.to<bool>()) {
+        Firebase.RTDB.setBool(&fbdoCmd, (path + "/system_reset").c_str(), false);
       }
     }
 

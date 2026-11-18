@@ -202,7 +202,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
               const SizedBox(height: 12),
               Center(
                 child: Text(
-                  lang.t('Rentang: 10 detik s/d 180 menit', 'Range: 10 seconds up to 180 minutes'),
+                  lang.t('Rentang: 15 detik s/d 180 menit', 'Range: 15 seconds up to 180 minutes'),
                   style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                 ),
               ),
@@ -226,7 +226,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
               onPressed: () {
                 final int m = int.tryParse(minController.text.trim()) ?? 0;
                 final int s = int.tryParse(secController.text.trim()) ?? 0;
-                final total = (m * 60 + s).clamp(10, 10800);
+                final total = (m * 60 + s).clamp(15, 10800);
                 Navigator.of(ctx).pop(total);
               },
               child: Text(
@@ -491,12 +491,14 @@ class _ScheduleTabState extends State<ScheduleTab> {
                           _buildStepButton(
                             label: '-1m',
                             onTap: () {
-                              if (unit.timerActive || unit.timerRemainingSec > 0) {
+                              if (unit.timerActive) {
                                 widget.service.adjustCookingTimerSeconds(-60);
                               } else {
+                                final nextSec = (displayedSec - 60).clamp(15, 10800);
                                 setState(() {
-                                  _draftTimerSeconds = (_draftTimerSeconds - 60).clamp(15, 10800);
+                                  _draftTimerSeconds = nextSec;
                                 });
+                                widget.service.setCookingTimerDraftSeconds(nextSec);
                               }
                             },
                           ),
@@ -547,12 +549,14 @@ class _ScheduleTabState extends State<ScheduleTab> {
                           _buildStepButton(
                             label: '+1m',
                             onTap: () {
-                              if (unit.timerActive || unit.timerRemainingSec > 0) {
+                              if (unit.timerActive) {
                                 widget.service.adjustCookingTimerSeconds(60);
                               } else {
+                                final nextSec = (displayedSec + 60).clamp(15, 10800);
                                 setState(() {
-                                  _draftTimerSeconds = (_draftTimerSeconds + 60).clamp(15, 10800);
+                                  _draftTimerSeconds = nextSec;
                                 });
+                                widget.service.setCookingTimerDraftSeconds(nextSec);
                               }
                             },
                           ),

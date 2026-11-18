@@ -161,7 +161,7 @@ class HomeTab extends StatelessWidget {
             )
           else if (isExpired)
             TextButton(
-              onPressed: () => service.cancelCookingTimer(),
+              onPressed: () => service.acknowledgeTimerExpired(),
               child: Text(
                 lang.t('Tutup Info', 'Dismiss'),
                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),

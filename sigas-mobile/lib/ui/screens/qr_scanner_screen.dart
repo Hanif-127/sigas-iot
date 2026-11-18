@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -14,6 +15,59 @@ class QrScannerScreen extends StatefulWidget {
     required this.sigasService,
   });
 
+  /// Ekstrak ID Perangkat & PIN opsional dari berbagai format QR Code SIGAS
+  @visibleForTesting
+  static ({String deviceId, String? pin}) parseQrPayload(String code) {
+    final trimmed = code.trim();
+    String deviceId = trimmed;
+    String? pin;
+
+    try {
+      if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+        final data = jsonDecode(trimmed);
+        if (data is Map) {
+          deviceId = data['device_id']?.toString() ?? data['id']?.toString() ?? deviceId;
+          pin = data['pin']?.toString() ?? data['password']?.toString();
+        }
+      } else if (trimmed.contains('://')) {
+        final uri = Uri.tryParse(trimmed);
+        if (uri != null) {
+          deviceId = uri.queryParameters['device_id'] ??
+              uri.queryParameters['id'] ??
+              (uri.pathSegments.isNotEmpty ? uri.pathSegments.last : uri.host);
+          pin = uri.queryParameters['pin'] ?? uri.queryParameters['password'];
+        }
+      } else if (trimmed.contains(':')) {
+        final parts = trimmed.split(':');
+        if (parts.length >= 3) {
+          deviceId = parts[1].trim();
+          pin = parts[2].trim();
+        } else if (parts.length == 2) {
+          deviceId = parts[0].trim();
+          pin = parts[1].trim();
+        }
+      }
+    } catch (_) {}
+
+    return (deviceId: normalizeDeviceId(deviceId), pin: pin?.trim());
+  }
+
+  /// Normalisasi format ID (misal u01 -> U-01)
+  @visibleForTesting
+  static String normalizeDeviceId(String raw) {
+    final upper = raw.toUpperCase().trim();
+    if (upper.contains('SIGAS-TEST') || upper == 'TEST') return 'SIGAS-TEST';
+    final uMatch = RegExp(r'^U-?0*(\d+)$').firstMatch(upper);
+    if (uMatch != null) {
+      return 'U-${uMatch.group(1)!.padLeft(2, '0')}';
+    }
+    final numMatch = RegExp(r'^0*(\d+)$').firstMatch(upper);
+    if (numMatch != null) {
+      return 'U-${numMatch.group(1)!.padLeft(2, '0')}';
+    }
+    return upper;
+  }
+
   @override
   State<QrScannerScreen> createState() => _QrScannerScreenState();
 }
@@ -21,51 +75,65 @@ class QrScannerScreen extends StatefulWidget {
 class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingObserver {
   late final MobileScannerController _controller;
   bool _isProcessing = false;
+  String? _inlineScanError;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _controller = MobileScannerController(
-      detectionSpeed: DetectionSpeed.noDuplicates,
+      autoStart: false,
+      detectionSpeed: DetectionSpeed.normal,
+      detectionTimeoutMs: 1200,
       facing: CameraFacing.back,
       torchEnabled: false,
       formats: const [BarcodeFormat.qrCode],
     );
+    unawaited(_startCameraSafely());
+  }
+
+  Future<void> _startCameraSafely() async {
+    try {
+      await _controller.start();
+    } catch (e) {
+      debugPrint('Error starting camera: $e');
+    }
+  }
+
+  Future<void> _stopCameraSafely() async {
+    try {
+      if (_controller.value.isRunning) {
+        await _controller.stop();
+      }
+    } catch (e) {
+      debugPrint('Error stopping camera: $e');
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!_controller.value.hasCameraPermission) return;
     switch (state) {
+      case AppLifecycleState.detached:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        return;
       case AppLifecycleState.resumed:
         if (!_controller.value.isRunning) {
-          _restartCamera();
+          unawaited(_startCameraSafely());
         }
         break;
       case AppLifecycleState.inactive:
-      case AppLifecycleState.paused:
-        if (_controller.value.isRunning) {
-          _controller.stop();
-        }
-        break;
-      default:
+        unawaited(_stopCameraSafely());
         break;
     }
   }
 
   Future<void> _restartCamera() async {
-    try {
-      if (_controller.value.isRunning) {
-        await _controller.stop();
-      }
-    } catch (_) {}
+    await _stopCameraSafely();
+    await Future.delayed(const Duration(milliseconds: 250));
     if (mounted) {
-      try {
-        await _controller.start();
-      } catch (e) {
-        debugPrint('Error restarting camera: $e');
-      }
+      await _startCameraSafely();
       if (mounted) setState(() {});
     }
   }
@@ -73,8 +141,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _controller.dispose();
     super.dispose();
+    unawaited(_controller.dispose());
   }
 
   void _handleBarcode(BarcodeCapture capture) {
@@ -90,35 +158,14 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
   }
 
   Future<void> _processQrCode(String code) async {
-    final lang = LanguageService.instance;
-    setState(() => _isProcessing = true);
+    setState(() {
+      _isProcessing = true;
+      _inlineScanError = null;
+    });
 
-    String deviceId = code.trim();
-    String? pin;
-
-    // 1. Coba parsing jika isi QR berupa JSON
-    try {
-      if (code.startsWith('{') && code.endsWith('}')) {
-        final data = jsonDecode(code);
-        if (data is Map) {
-          deviceId = data['device_id']?.toString() ?? data['id']?.toString() ?? deviceId;
-          pin = data['pin']?.toString() ?? data['password']?.toString();
-        }
-      } else if (code.contains(':')) {
-        // Format DELIMITED: SIGAS:U-01:123456 atau U-01:123456
-        final parts = code.split(':');
-        if (parts.length >= 3) {
-          deviceId = parts[1].trim();
-          pin = parts[2].trim();
-        } else if (parts.length == 2) {
-          deviceId = parts[0].trim();
-          pin = parts[1].trim();
-        }
-      }
-    } catch (_) {}
-
-    // Normalisasi format ID (misal U01 -> U-01)
-    deviceId = _normalizeDeviceId(deviceId);
+    final parsed = QrScannerScreen.parseQrPayload(code);
+    final deviceId = parsed.deviceId;
+    final pin = parsed.pin;
 
     // Jika di dalam QR sudah tercantum PIN resmi
     if (pin != null && pin.isNotEmpty) {
@@ -126,12 +173,16 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
       if (!mounted) return;
 
       if (error == null) {
-        Future.delayed(const Duration(milliseconds: 600), () {
+        Future.delayed(const Duration(milliseconds: 500), () {
           if (mounted) Navigator.pop(context, deviceId);
         });
       } else {
-        widget.sigasService.showToast(lang.t('Gagal Pairing', 'Pairing Failed'), error, type: 'danger');
-        setState(() => _isProcessing = false);
+        setState(() {
+          _inlineScanError = '$deviceId: $error';
+        });
+        Future.delayed(const Duration(milliseconds: 1500), () {
+          if (mounted) setState(() => _isProcessing = false);
+        });
       }
     } else {
       // Jika QR hanya berisi ID, minta user memasukkan PIN keamanan
@@ -139,20 +190,6 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
         _showPinVerifyModal(deviceId);
       }
     }
-  }
-
-  String _normalizeDeviceId(String raw) {
-    final upper = raw.toUpperCase().trim();
-    if (upper.contains('SIGAS-TEST') || upper == 'TEST') return 'SIGAS-TEST';
-    final uMatch = RegExp(r'^U-?0*(\d+)$').firstMatch(upper);
-    if (uMatch != null) {
-      return 'U-${uMatch.group(1)!.padLeft(2, '0')}';
-    }
-    final numMatch = RegExp(r'^0*(\d+)$').firstMatch(upper);
-    if (numMatch != null) {
-      return 'U-${numMatch.group(1)!.padLeft(2, '0')}';
-    }
-    return upper;
   }
 
   /// Modal Verifikasi PIN jika QR Code hanya memuat ID Perangkat
@@ -779,6 +816,55 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                     ),
                   ),
                 ),
+
+                // Banner status pemrosesan / error inline di atas tombol manual
+                if (_isProcessing && _inlineScanError == null)
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.78),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.primaryAccent.withValues(alpha: 0.7)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryAccent),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          lang.t('Memverifikasi perangkat QR...', 'Verifying QR device...'),
+                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (_inlineScanError != null)
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF991B1B).withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.redAccent.shade100),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.error_outline_rounded, color: Colors.white, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _inlineScanError!,
+                            style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
 
                 // Tombol Input Manual di Bagian Bawah
                 Padding(
