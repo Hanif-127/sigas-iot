@@ -1807,12 +1807,22 @@ class SigasService extends ChangeNotifier {
   }
 
   /// Ekspor Riwayat Kejadian ke Format CSV
-  String generateCsvReport() {
+  String generateCsvReport({bool isEnglish = false}) {
     final buffer = StringBuffer();
-    buffer.writeln('ID Kejadian,Waktu,Unit,Kategori,Judul Insiden,Tindakan / Keterangan,Status Katup');
+    if (isEnglish) {
+      buffer.writeln('Incident ID,Time,Unit,Category,Incident Title,Action / Description,Valve Status');
+    } else {
+      buffer.writeln('ID Kejadian,Waktu,Unit,Kategori,Judul Insiden,Tindakan / Keterangan,Status Katup');
+    }
     for (final log in _incidentLogs) {
+      final time = isEnglish
+          ? log.timeStr.replaceAll('Hari ini', 'Today').replaceAll('Kemarin', 'Yesterday')
+          : log.timeStr;
+      final valve = isEnglish
+          ? (log.valveStatus.toUpperCase().contains('TERBUKA') ? 'OPEN' : 'CLOSED')
+          : log.valveStatus;
       buffer.writeln(
-        '"${log.id}","${log.timeStr}","${log.unitName}","${log.categoryLabel}","${log.title}","${log.description}","${log.valveStatus}"',
+        '"${log.id}","$time","${log.unitName}","${log.categoryLabel}","${log.title}","${log.description}","$valve"',
       );
     }
     return buffer.toString();

@@ -988,6 +988,36 @@ class _ScheduleTabState extends State<ScheduleTab> {
     );
   }
 
+  String _formatScheduleName(String name, LanguageService lang) {
+    if (!lang.isEnglish) return name;
+    if (name.contains('Hari Kerja (Senin - Jumat)')) {
+      return name.replaceAll('Hari Kerja (Senin - Jumat)', 'Weekdays (Mon - Fri)');
+    }
+    if (name.contains('Akhir Pekan (Sabtu - Minggu)')) {
+      return name.replaceAll('Akhir Pekan (Sabtu - Minggu)', 'Weekend (Sat - Sun)');
+    }
+    if (name.contains('Jadwal Operasional')) {
+      return name.replaceAll('Jadwal Operasional', 'Operating Schedule');
+    }
+    return name
+        .replaceAll('Hari Kerja', 'Weekdays')
+        .replaceAll('Akhir Pekan', 'Weekend')
+        .replaceAll('Senin', 'Monday')
+        .replaceAll('Selasa', 'Tuesday')
+        .replaceAll('Rabu', 'Wednesday')
+        .replaceAll('Kamis', 'Thursday')
+        .replaceAll('Jumat', 'Friday')
+        .replaceAll('Sabtu', 'Saturday')
+        .replaceAll('Minggu', 'Sunday')
+        .replaceAll('Sen', 'Mon')
+        .replaceAll('Sel', 'Tue')
+        .replaceAll('Rab', 'Wed')
+        .replaceAll('Kam', 'Thu')
+        .replaceAll('Jum', 'Fri')
+        .replaceAll('Sab', 'Sat')
+        .replaceAll('Min', 'Sun');
+  }
+
   Widget _buildScheduleCard(ScheduleModel item) {
     final lang = LanguageService.instance;
     return Container(
@@ -1014,12 +1044,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  lang.t(
-                    item.name,
-                    item.name.contains('Jadwal Operasional')
-                        ? item.name.replaceAll('Jadwal Operasional', 'Operating Schedule')
-                        : item.name,
-                  ),
+                  _formatScheduleName(item.name, lang),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,

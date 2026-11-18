@@ -29,23 +29,54 @@ class _HistoryTabState extends State<HistoryTab> {
 
   String _formatLogTitle(String title, LanguageService lang) {
     if (!lang.isEnglish) return title;
+    if (title.startsWith('Timer Masak Dimulai')) {
+      return title
+          .replaceAll('Timer Masak Dimulai', 'Cooking Timer Started')
+          .replaceAll('menit', 'mins')
+          .replaceAll('mnt', 'mins')
+          .replaceAll('detik', 'secs')
+          .replaceAll('dtk', 'secs');
+    }
     switch (title) {
       case 'Kondisi Membaik':
         return 'Condition Normalized';
       case 'DARURAT — Kebocoran Gas':
+      case 'DARURAT — Kebocoran Gas Kritis':
         return 'EMERGENCY — Gas Leak Detected';
+      case 'DARURAT — Pemutusan Otomatis':
+        return 'EMERGENCY — Automatic Cut-Off';
+      case 'DARURAT — Suhu Panas Ekstrem':
+        return 'EMERGENCY — Extreme Heat / Fire';
       case 'Waspada Rembesan Gas':
+      case 'Waspada — Indikasi Rembesan':
+      case 'Waspada — Rembesan Gas Terdeteksi':
         return 'Warning — Gas Seepage';
       case 'Auto-Lock Terjadwal (Malam)':
+      case 'Auto-Lock Jadwal Toko':
+      case 'Jadwal — Katup Terkunci Malam':
         return 'Scheduled Auto-Lock (Night)';
       case 'Manual — Sakelar Dibuka Pengguna':
+      case 'Manual — Katup Dibuka Pengguna':
         return 'Manual — Valve Opened by User';
       case 'Manual — Sakelar Ditutup Pengguna':
+      case 'Manual — Katup Ditutup Pengguna':
         return 'Manual — Valve Closed by User';
+      case 'Katup Dibuka dari Perangkat':
+        return 'Valve Opened from Hardware';
+      case 'Katup Ditutup dari Perangkat':
+        return 'Valve Closed from Hardware';
       case 'Timer Masak Selesai':
+      case 'Timer Masak Selesai — Auto Cut-Off':
         return 'Cooking Timer Expired';
       case 'Uji Respon & Diagnostik Selesai':
+      case 'Uji Respon & Kalibrasi Otomatis':
         return 'Diagnostic Self-Test Completed';
+      case 'Kalibrasi Sensor MQ-6':
+        return 'MQ-6 Sensor Calibration';
+      case 'Sistem Direset Operator':
+        return 'System Reset by Operator';
+      case 'Perubahan Status':
+        return 'Status Change';
       default:
         return title;
     }
@@ -60,44 +91,153 @@ class _HistoryTabState extends State<HistoryTab> {
 
   String _formatLogDesc(String desc, LanguageService lang) {
     if (!lang.isEnglish) return desc;
-    if (desc.contains('Gas turun ke rentang normal')) {
-      return desc
+    String res = desc;
+
+    // 1. Frasa spesifik pembukaan/penutupan katup manual
+    if (res.contains('Pemilik membuka aliran gas via aplikasi untuk persiapan memasak pagi.')) {
+      res = res.replaceAll(
+        'Pemilik membuka aliran gas via aplikasi untuk persiapan memasak pagi.',
+        'Owner opened gas valve via app for morning cooking preparation.',
+      );
+    }
+    if (res.contains('Pengguna membuka kembali aliran gas regulator dari aplikasi SIGAS Mobile.')) {
+      res = res.replaceAll(
+        'Pengguna membuka kembali aliran gas regulator dari aplikasi SIGAS Mobile.',
+        'User re-opened regulator gas valve from SIGAS Mobile app.',
+      );
+    }
+    if (res.contains('Pengguna mematikan aliran gas regulator dari aplikasi SIGAS Mobile.')) {
+      res = res.replaceAll(
+        'Pengguna mematikan aliran gas regulator dari aplikasi SIGAS Mobile.',
+        'User shut off regulator gas valve from SIGAS Mobile app.',
+      );
+    }
+    if (res.contains('Pengguna membuka aliran gas regulator melalui tombol aplikasi.')) {
+      res = res.replaceAll(
+        'Pengguna membuka aliran gas regulator melalui tombol aplikasi.',
+        'User opened gas valve via mobile app toggle.',
+      );
+    }
+    if (res.contains('Pengguna memutus aliran gas regulator melalui tombol aplikasi.')) {
+      res = res.replaceAll(
+        'Pengguna memutus aliran gas regulator melalui tombol aplikasi.',
+        'User cut off gas valve via mobile app toggle.',
+      );
+    }
+
+    // 2. Normalisasi & Insiden Kebocoran / Suhu
+    if (res.contains('Gas turun ke rentang normal')) {
+      res = res
           .replaceAll('Gas turun ke rentang normal', 'Gas decreased to normal range')
           .replaceAll('Katup siap digunakan.', 'Valve ready for use.');
     }
-    if (desc.contains('Terdeteksi') && desc.contains('di atas ambang batas')) {
-      return desc
+    if (res.contains('Terdeteksi') && res.contains('di atas ambang batas')) {
+      res = res
           .replaceAll('Terdeteksi', 'Detected')
           .replaceAll(
             'di atas ambang batas. Solenoid valve otomatis diputus (<0.2s) & sirine aktif.',
             'above safety threshold. Solenoid valve automatically cut off (<0.2s) & alarm triggered.',
           );
     }
-    if (desc.contains('Sensor mendeteksi') && desc.contains('melewati batas waspada')) {
-      return desc
+    if (res.contains('Sensor mendeteksi') && res.contains('melewati batas waspada')) {
+      res = res
           .replaceAll('Sensor mendeteksi', 'Sensor detected')
           .replaceAll(
             'melewati batas waspada 200 PPM. Notifikasi dikirim.',
-            'exceeding 200 PPM warning threshold. Alert sent.',
+            'exceeding 200 PPM warning threshold. Alert notification sent.',
           );
     }
-    if (desc.contains('Katup diputus otomatis sesuai jadwal tutup')) {
-      return desc
+    if (res.contains('Katup diputus otomatis sesuai jadwal tutup')) {
+      res = res
           .replaceAll('Katup diputus otomatis sesuai jadwal tutup kios', 'Valve auto-locked per kitchen closing schedule')
           .replaceAll('Dapur aman saat ditinggal.', 'Kitchen secured.');
     }
-    if (desc.contains('Pengguna membuka aliran gas regulator melalui tombol aplikasi.')) {
-      return desc.replaceAll('Pengguna membuka aliran gas regulator melalui tombol aplikasi.', 'User opened gas valve via mobile app toggle.');
+    if (res.contains('Waktu melewati jam tutup toko')) {
+      res = res.replaceAll(
+        'Waktu melewati jam tutup toko (21:00). Aliran gas dikunci otomatis agar aman ditinggal.',
+        'Time passed store closing hours (21:00). Gas line auto-locked for overnight safety.',
+      );
     }
-    if (desc.contains('Pengguna memutus aliran gas regulator melalui tombol aplikasi.')) {
-      return desc.replaceAll('Pengguna memutus aliran gas regulator melalui tombol aplikasi.', 'User cut off gas valve via mobile app toggle.');
+    if (res.contains('Sensor unit') && res.contains('Katup ditutup & sirine aktif.')) {
+      res = res
+          .replaceAll('Sensor unit', 'Sensor unit')
+          .replaceAll('membaca', 'read')
+          .replaceAll('suhu', 'temp')
+          .replaceAll('Katup ditutup & sirine aktif.', 'Valve closed & siren triggered.');
     }
-    return desc;
+    if (res.contains('melewati ambang waspada')) {
+      res = res.replaceAll('melewati ambang waspada', 'exceeded warning threshold');
+    }
+    if (res.contains('RTC DS3231 mengunci katup di luar jam operasional')) {
+      res = res.replaceAll(
+        'RTC DS3231 mengunci katup di luar jam operasional',
+        'RTC DS3231 locked valve outside operating hours',
+      );
+    }
+    if (res.contains('Hitung mundur timer masak mencapai 00:00')) {
+      res = res.replaceAll(
+        'Hitung mundur timer masak mencapai 00:00. Katup solenoid otomatis diputus & alarm penanda berbunyi.',
+        'Cooking timer countdown reached 00:00. Solenoid valve automatically shut off & buzzer sounded.',
+      );
+    }
+    if (res.contains('Perubahan posisi katup diterima langsung')) {
+      res = res.replaceAll(
+        'Perubahan posisi katup diterima langsung dari tombol/kontrol fisik ESP32',
+        'Valve position change received directly from physical ESP32 button',
+      );
+    }
+    if (res.contains('Hitung mundur aktif selama')) {
+      res = res
+          .replaceAll('Hitung mundur aktif selama', 'Countdown active for')
+          .replaceAll('(sinkron layar OLED & knop Rotary KY-040).', '(synced with OLED & Rotary KY-040).')
+          .replaceAll('menit', 'minutes')
+          .replaceAll('detik', 'seconds')
+          .replaceAll('dtk', 'sec')
+          .replaceAll('mnt', 'min');
+    }
+    if (res.contains('Perintah kalibrasi ulang baseline R0')) {
+      res = res.replaceAll(
+        'Perintah kalibrasi ulang baseline R0 udara bersih dikirim dari aplikasi.',
+        'Clean air R0 baseline recalibration command sent from app.',
+      );
+    }
+    if (res.contains('Sistem proteksi dan baseline sensor berhasil diverifikasi')) {
+      res = res.replaceAll(
+        'Sistem proteksi dan baseline sensor berhasil diverifikasi & disinkronkan.',
+        'Protection system & sensor baseline successfully verified & synced.',
+      );
+    }
+    if (res.contains('Operator meminta pemulihan status normal')) {
+      res = res.replaceAll(
+        'Operator meminta pemulihan status normal setelah verifikasi ventilasi dapur aman.',
+        'Operator requested normal status restore after kitchen ventilation verified safe.',
+      );
+    }
+    if (res.contains('Konsentrasi gas mencapai 275 PPM')) {
+      res = res.replaceAll(
+        'Konsentrasi gas mencapai 275 PPM. Segera periksa sambungan selang regulator.',
+        'Gas concentration reached 275 PPM. Inspect regulator hose connections immediately.',
+      );
+    }
+    if (res.contains('Gas pekat 680 PPM terdeteksi')) {
+      res = res.replaceAll(
+        'Gas pekat 680 PPM terdeteksi! Solenoid valve otomatis menutup aliran gas & buzzer aktif.',
+        'Dense gas 680 PPM detected! Solenoid valve auto-cut off gas flow & buzzer activated.',
+      );
+    }
+    if (res.contains('Suhu ruang dapur melonjak ke 68°C')) {
+      res = res.replaceAll(
+        'Suhu ruang dapur melonjak ke 68°C. Katup diputus otomatis demi proteksi kebakaran.',
+        'Kitchen temperature spiked to 68°C. Valve auto-cut off for fire prevention.',
+      );
+    }
+
+    return res;
   }
 
   void _exportCsv() {
     final lang = LanguageService.instance;
-    final csvData = widget.service.generateCsvReport();
+    final csvData = widget.service.generateCsvReport(isEnglish: lang.isEnglish);
     Clipboard.setData(ClipboardData(text: csvData));
 
     showDialog(
