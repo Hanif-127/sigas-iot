@@ -1,11 +1,11 @@
 // ==============================================================================
 // PROYEK: SIGAS (Sistem Integrasi Gas Aman) - STEAMPreneur SMK 2026
-// BERKAS: SIGAS_Satellite_MQ6_Pod.scad (REVISI COMPACT V3.2 - FC-22 32x22x27mm)
+// BERKAS: SIGAS_Satellite_MQ6_Pod.scad (REVISI COMPACT V3.2 - FC-22 32.44x20.35x27mm)
 // KOMPONEN: Benda 2 - Housing Satelit Sensor Gas LPG (MQ-6 Floor/Wall Pod)
 // FITUR REKAYASA TERBARU:
 // 1. Ukuran Kompak & Ergonomis (40.0 x 55.0 x 36.0 mm — "Sedikit Ngepas, Nyaman"):
-//    - Dirancang khusus agar modul MQ-6 FC-22 (32 x 22 x 27 mm) masuk presisi tanpa
-//      kelonggaran berlebih, namun tetap bebas jepitan & bebas benturan pin kabel.
+//    - Dirancang khusus agar modul MQ-6 FC-22 (32.44 x 20.35 x 27 mm, lubang 27 x 14.95 mm)
+//      masuk presisi tanpa kelonggaran berlebih, bebas jepitan & bebas benturan pin kabel.
 //    - Ruang bawah PCB 9.4 mm menampung lega trimpot 3362, LM393 & 6 pin sensor;
 //      headroom atas 3.7 mm di atas kasa stainless Ø 16.8 mm menuju kisi cerobong.
 // 2. 1 Lubang Kabel Langsung Menembus Box (Tanpa Soket Panel di Pod Sensor):
@@ -24,8 +24,8 @@ $fn = 64;
 // ==============================================================================
 // 1. PARAMETER DIMENSI COMPACT V3.2 (Satuan: mm)
 // ==============================================================================
-pod_w       = 40.0;   // Lebar luar housing kompak (Sumbu X, memuat pas PCB 22mm + rail + plenum udara)
-pod_d       = 55.0;   // Kedalaman luar housing kompak (Sumbu Y: 32mm PCB + 16.6mm ruang kabel depan)
+pod_w       = 40.0;   // Lebar luar housing kompak (Sumbu X, memuat pas PCB 20.35mm + rail + plenum udara)
+pod_d       = 55.0;   // Kedalaman luar housing kompak (Sumbu Y: 32.44mm PCB + ruang kabel depan)
 base_h      = 25.0;   // Tinggi bodi bawah
 lid_h       = 11.0;   // Tinggi tutup atas (Total tinggi terpasang = 36.0 mm)
 wall_t      = 2.4;    // Ketebalan dinding
@@ -33,11 +33,11 @@ floor_t     = 2.4;    // Ketebalan lantai
 lid_top_t   = 2.4;    // Ketebalan plafon tutup
 corner_r    = 4.0;    // Radius sudut halus
 
-// Dimensi Akurat Modul Sensor MQ-6 FC-22 (32.0 x 22.0 x 27.0 mm)
-mq_pcb_w      = 22.0;   // Lebar PCB biru FC-22 (22 mm)
-mq_pcb_d      = 32.0;   // Panjang PCB biru FC-22 (32 mm)
+// Dimensi Akurat Modul Sensor MQ-6 FC-22 (32.44 x 20.35 x 27.0 mm)
+mq_pcb_w      = 20.35;  // Lebar PCB FC-22 aktual (20.35 mm)
+mq_pcb_d      = 32.44;  // Panjang PCB FC-22 aktual (32.44 mm)
 mq_pcb_t      = 1.6;    // Tebal PCB
-mq_pcb_tol    = 0.35;   // Toleransi celah slip-fit per sisi
+mq_pcb_tol    = 0.35;   // Toleransi celah slip-fit per sisi (kantong 21.05 x 33.14 mm)
 mq_hole_dx    = 14.95;  // Jarak titik tengah lubang sudut PCB arah X (14.95 mm)
 mq_hole_dy    = 27.0;   // Jarak titik tengah lubang sudut PCB arah Y (27.0 mm)
 mq_base_dia   = 20.0;   // Diameter cincin klem nikel & resin bakelit MQ-6 (20 mm)
@@ -113,7 +113,7 @@ module sigas_mq6_pod_base() {
                 }
             }
 
-            // D. Rel Pengapit Samping Kiri & Kanan + Stopper Belakang & Sudut Depan PCB (22.7 x 32.7 mm)
+            // D. Rel Pengapit Samping Kiri & Kanan + Stopper Belakang & Sudut Depan PCB (21.05 x 33.14 mm)
             for (side = [-1, 1]) {
                 rx = (side == -1) ? (mq_cx - mq_pcb_w/2 - mq_pcb_tol - 1.6) : (mq_cx + mq_pcb_w/2 + mq_pcb_tol);
                 translate([rx, mq_pcb_cy - mq_pcb_d/2 + 2.5, floor_t - 0.2])
@@ -268,11 +268,11 @@ module sigas_mq6_pod_lid() {
 }
 
 // ==============================================================================
-// 5. VISUALISASI REALISTIS MODUL MQ-6 FC-22 (32x22x27mm), KABEL LANGSUNG & KOP KARET
+// 5. VISUALISASI REALISTIS MODUL MQ-6 FC-22 (32.44x20.35x27mm), KABEL LANGSUNG & KOP KARET
 // ==============================================================================
 module mq6_fc22_module_realistic() {
     translate([mq_cx, mq_pcb_cy, mq_pcb_z]) {
-        // 1. Papan PCB Biru FC-22 (22.0 x 32.0 x 1.6 mm)
+        // 1. Papan PCB Biru FC-22 (20.35 x 32.44 x 1.6 mm)
         difference() {
             color([0.06, 0.34, 0.68])
                 translate([-mq_pcb_w/2, -mq_pcb_d/2, 0])
