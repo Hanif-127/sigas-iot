@@ -19,41 +19,35 @@ class QrScannerScreen extends StatefulWidget {
 }
 
 class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingObserver {
-  final MobileScannerController _controller = MobileScannerController(
-    detectionSpeed: DetectionSpeed.noDuplicates,
-    facing: CameraFacing.back,
-    torchEnabled: false,
-  );
-
+  late final MobileScannerController _controller;
   bool _isProcessing = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _startCameraExplicitly();
-    });
-  }
-
-  Future<void> _startCameraExplicitly() async {
-    try {
-      await _controller.start();
-      if (mounted) setState(() {});
-    } catch (e) {
-      debugPrint('Error starting camera: $e');
-    }
+    _controller = MobileScannerController(
+      detectionSpeed: DetectionSpeed.noDuplicates,
+      facing: CameraFacing.back,
+      torchEnabled: false,
+      formats: const [BarcodeFormat.qrCode],
+    );
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_controller.value.hasCameraPermission) return;
     switch (state) {
       case AppLifecycleState.resumed:
-        _restartCamera();
+        if (!_controller.value.isRunning) {
+          _restartCamera();
+        }
         break;
       case AppLifecycleState.inactive:
       case AppLifecycleState.paused:
-        _controller.stop();
+        if (_controller.value.isRunning) {
+          _controller.stop();
+        }
         break;
       default:
         break;
@@ -62,12 +56,16 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
 
   Future<void> _restartCamera() async {
     try {
-      await _controller.stop();
+      if (_controller.value.isRunning) {
+        await _controller.stop();
+      }
     } catch (_) {}
     if (mounted) {
       try {
         await _controller.start();
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('Error restarting camera: $e');
+      }
       if (mounted) setState(() {});
     }
   }
