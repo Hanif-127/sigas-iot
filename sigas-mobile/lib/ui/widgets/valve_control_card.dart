@@ -85,8 +85,8 @@ class ValveControlCard extends StatelessWidget {
         content: Text(
           willClose
               ? lang.t(
-                  'Solenoid Valve 12V NC akan memutus suplai gas instan (<0.2 detik) untuk menghentikan aliran ke kompor.',
-                  '12V NC Solenoid Valve will immediately cut gas supply (<0.2s) to stop fuel flow to stove.',
+                  'Katup pengaman akan memutus suplai gas instan (<0.2 detik) untuk menghentikan aliran ke kompor.',
+                  'The safety valve will immediately cut gas supply (<0.2s) to stop fuel flow to the stove.',
                 )
               : lang.t(
                   'Pastikan kompor dan selang berada dalam kondisi aman sebelum menyalakan kembali aliran gas regulator.',

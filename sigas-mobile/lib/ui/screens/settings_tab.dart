@@ -135,7 +135,7 @@ class SettingsTab extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(lang.t('• Hindarkan sensor dari cipratan kuah minyak panas langsung.', '• Keep sensor away from direct hot oil and liquid splatters.')),
                       const SizedBox(height: 4),
-                      Text(lang.t('• Periksa sambungan klem nepel dan fungsi solenoid valve berkala setiap pergantian tabung LPG baru.', '• Inspect clamp fittings and solenoid valve operation during each LPG replacement.')),
+                      Text(lang.t('• Periksa sambungan klem selang dan kinerja katup pengaman secara berkala setiap pergantian tabung LPG baru.', '• Inspect hose clamp fittings and safety valve operation during each LPG replacement.')),
                     ],
                   ),
                   actions: [

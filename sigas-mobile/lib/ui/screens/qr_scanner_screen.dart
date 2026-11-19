@@ -82,17 +82,18 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _controller = MobileScannerController(
-      autoStart: false,
+      autoStart: true,
       detectionSpeed: DetectionSpeed.normal,
       detectionTimeoutMs: 1200,
       facing: CameraFacing.back,
       torchEnabled: false,
       formats: const [BarcodeFormat.qrCode],
     );
-    unawaited(_startCameraSafely());
   }
 
   Future<void> _startCameraSafely() async {
+    if (!mounted) return;
+    if (_controller.value.isRunning || _controller.value.isStarting) return;
     try {
       await _controller.start();
     } catch (e) {
@@ -112,24 +113,28 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!_controller.value.hasCameraPermission) return;
     switch (state) {
       case AppLifecycleState.detached:
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
         return;
       case AppLifecycleState.resumed:
-        if (!_controller.value.isRunning) {
+        // Juga memulihkan kamera jika user baru memberi izin di Pengaturan HP
+        if (!_controller.value.isRunning && !_controller.value.isStarting) {
           unawaited(_startCameraSafely());
         }
         break;
       case AppLifecycleState.inactive:
-        unawaited(_stopCameraSafely());
+        // Jangan menghentikan start() yang sedang menunggu dialog izin sistem
+        if (_controller.value.isRunning && !_controller.value.isStarting) {
+          unawaited(_stopCameraSafely());
+        }
         break;
     }
   }
 
   Future<void> _restartCamera() async {
+    if (_controller.value.isStarting) return;
     await _stopCameraSafely();
     await Future.delayed(const Duration(milliseconds: 250));
     if (mounted) {
@@ -626,7 +631,15 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
           IconButton(
             tooltip: lang.t('Putar Kamera', 'Switch Camera'),
             icon: const Icon(Icons.flip_camera_ios_rounded),
-            onPressed: () => _controller.switchCamera(),
+            onPressed: () async {
+              try {
+                if (_controller.value.isRunning) {
+                  await _controller.switchCamera();
+                }
+              } catch (e) {
+                debugPrint('Switch camera error: $e');
+              }
+            },
           ),
         ],
       ),
@@ -637,7 +650,57 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
             child: MobileScanner(
               controller: _controller,
               onDetect: _handleBarcode,
-              errorBuilder: (context, error, child) {
+              placeholderBuilder: (context) {
+                return Container(
+                  color: Colors.black,
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(
+                          width: 34,
+                          height: 34,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 3,
+                            color: AppColors.primaryAccent,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          lang.t('Menghubungkan Kamera...', 'Connecting Camera...'),
+                          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          lang.t(
+                            'Pastikan izin kamera sudah diaktifkan. Jika kamera tidak muncul, ketuk tombol di bawah.',
+                            'Make sure camera permission is enabled. If preview does not appear, tap below.',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                        ),
+                        const SizedBox(height: 16),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: Colors.white38),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          onPressed: _restartCamera,
+                          icon: const Icon(Icons.refresh_rounded, size: 16),
+                          label: Text(
+                            lang.t('Muat Ulang Kamera', 'Reload Camera'),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+              errorBuilder: (context, error) {
                 final isPermissionDenied = error.errorCode == MobileScannerErrorCode.permissionDenied;
                 return Container(
                   color: Colors.black,
@@ -702,191 +765,202 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
             ),
           ),
 
-          // Overlay Bingkai Pemindai (Tepat di Tengah Layar)
+          // Overlay Bingkai Pemindai (Hanya tampil saat kamera aktif berjalan)
           SafeArea(
-            child: Column(
-              children: [
-                const SizedBox(height: 18),
+            child: ValueListenableBuilder<MobileScannerState>(
+              valueListenable: _controller,
+              builder: (context, scannerState, _) {
+                final showScanFrame = scannerState.isInitialized && scannerState.error == null;
+                return Column(
+                  children: [
+                    const SizedBox(height: 18),
 
-                // Chip Petunjuk Atas
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 24),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.65),
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(color: Colors.white24),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.qr_code_scanner_rounded, color: AppColors.primaryAccent, size: 18),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          lang.t('Arahkan kamera ke QR Code unit fisik SIGAS', 'Point camera at physical SIGAS QR code'),
-                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                    // Chip Petunjuk Atas
+                    if (showScanFrame)
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 24),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.65),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(color: Colors.white24),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Kotak Reticle Target di Tengah Area Pandang
-                Expanded(
-                  child: Center(
-                    child: Container(
-                      width: 250,
-                      height: 250,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: AppColors.primaryAccent, width: 2.5),
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primaryAccent.withValues(alpha: 0.25),
-                            blurRadius: 24,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                      child: Stack(
-                        children: [
-                          Positioned(
-                            top: 0,
-                            left: 0,
-                            child: Container(
-                              width: 28,
-                              height: 28,
-                              decoration: const BoxDecoration(
-                                border: Border(
-                                  top: BorderSide(color: Colors.white, width: 4),
-                                  left: BorderSide(color: Colors.white, width: 4),
-                                ),
-                                borderRadius: BorderRadius.only(topLeft: Radius.circular(22)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.qr_code_scanner_rounded, color: AppColors.primaryAccent, size: 18),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                lang.t('Arahkan kamera ke QR Code unit fisik SIGAS', 'Point camera at physical SIGAS QR code'),
+                                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
                               ),
                             ),
-                          ),
-                          Positioned(
-                            top: 0,
-                            right: 0,
-                            child: Container(
-                              width: 28,
-                              height: 28,
-                              decoration: const BoxDecoration(
-                                border: Border(
-                                  top: BorderSide(color: Colors.white, width: 4),
-                                  right: BorderSide(color: Colors.white, width: 4),
+                          ],
+                        ),
+                      ),
+
+                    // Kotak Reticle Target di Tengah Area Pandang
+                    Expanded(
+                      child: showScanFrame
+                          ? IgnorePointer(
+                              child: Center(
+                                child: Container(
+                                  width: 250,
+                                  height: 250,
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: AppColors.primaryAccent, width: 2.5),
+                                    borderRadius: BorderRadius.circular(24),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColors.primaryAccent.withValues(alpha: 0.25),
+                                        blurRadius: 24,
+                                        spreadRadius: 2,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Stack(
+                                    children: [
+                                      Positioned(
+                                        top: 0,
+                                        left: 0,
+                                        child: Container(
+                                          width: 28,
+                                          height: 28,
+                                          decoration: const BoxDecoration(
+                                            border: Border(
+                                              top: BorderSide(color: Colors.white, width: 4),
+                                              left: BorderSide(color: Colors.white, width: 4),
+                                            ),
+                                            borderRadius: BorderRadius.only(topLeft: Radius.circular(22)),
+                                          ),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        top: 0,
+                                        right: 0,
+                                        child: Container(
+                                          width: 28,
+                                          height: 28,
+                                          decoration: const BoxDecoration(
+                                            border: Border(
+                                              top: BorderSide(color: Colors.white, width: 4),
+                                              right: BorderSide(color: Colors.white, width: 4),
+                                            ),
+                                            borderRadius: BorderRadius.only(topRight: Radius.circular(22)),
+                                          ),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        bottom: 0,
+                                        left: 0,
+                                        child: Container(
+                                          width: 28,
+                                          height: 28,
+                                          decoration: const BoxDecoration(
+                                            border: Border(
+                                              bottom: BorderSide(color: Colors.white, width: 4),
+                                              left: BorderSide(color: Colors.white, width: 4),
+                                            ),
+                                            borderRadius: BorderRadius.only(bottomLeft: Radius.circular(22)),
+                                          ),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        bottom: 0,
+                                        right: 0,
+                                        child: Container(
+                                          width: 28,
+                                          height: 28,
+                                          decoration: const BoxDecoration(
+                                            border: Border(
+                                              bottom: BorderSide(color: Colors.white, width: 4),
+                                              right: BorderSide(color: Colors.white, width: 4),
+                                            ),
+                                            borderRadius: BorderRadius.only(bottomRight: Radius.circular(22)),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                borderRadius: BorderRadius.only(topRight: Radius.circular(22)),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+
+                    // Banner status pemrosesan / error inline di atas tombol manual
+                    if (_isProcessing && _inlineScanError == null)
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.78),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.primaryAccent.withValues(alpha: 0.7)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryAccent),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              lang.t('Memverifikasi perangkat QR...', 'Verifying QR device...'),
+                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (_inlineScanError != null)
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF991B1B).withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.redAccent.shade100),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.error_outline_rounded, color: Colors.white, size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _inlineScanError!,
+                                style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
                               ),
                             ),
+                          ],
+                        ),
+                      ),
+
+                    // Tombol Input Manual di Bagian Bawah
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 24, left: 24, right: 24),
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          backgroundColor: Colors.black.withValues(alpha: 0.65),
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: const BorderSide(color: Colors.white24),
                           ),
-                          Positioned(
-                            bottom: 0,
-                            left: 0,
-                            child: Container(
-                              width: 28,
-                              height: 28,
-                              decoration: const BoxDecoration(
-                                border: Border(
-                                  bottom: BorderSide(color: Colors.white, width: 4),
-                                  left: BorderSide(color: Colors.white, width: 4),
-                                ),
-                                borderRadius: BorderRadius.only(bottomLeft: Radius.circular(22)),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            child: Container(
-                              width: 28,
-                              height: 28,
-                              decoration: const BoxDecoration(
-                                border: Border(
-                                  bottom: BorderSide(color: Colors.white, width: 4),
-                                  right: BorderSide(color: Colors.white, width: 4),
-                                ),
-                                borderRadius: BorderRadius.only(bottomRight: Radius.circular(22)),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
+                        onPressed: _showManualInputDialog,
+                        icon: const Icon(Icons.pin_rounded, size: 18, color: Colors.white),
+                        label: Text(
+                          lang.t('Input ID & PIN Keamanan Manual', 'Manual Device ID & PIN Entry'),
+                          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-
-                // Banner status pemrosesan / error inline di atas tombol manual
-                if (_isProcessing && _inlineScanError == null)
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.78),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.primaryAccent.withValues(alpha: 0.7)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryAccent),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          lang.t('Memverifikasi perangkat QR...', 'Verifying QR device...'),
-                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                  )
-                else if (_inlineScanError != null)
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF991B1B).withValues(alpha: 0.92),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.redAccent.shade100),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.error_outline_rounded, color: Colors.white, size: 18),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _inlineScanError!,
-                            style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                // Tombol Input Manual di Bagian Bawah
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 24, left: 24, right: 24),
-                  child: TextButton.icon(
-                    style: TextButton.styleFrom(
-                      backgroundColor: Colors.black.withValues(alpha: 0.65),
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: const BorderSide(color: Colors.white24),
-                      ),
-                    ),
-                    onPressed: _showManualInputDialog,
-                    icon: const Icon(Icons.pin_rounded, size: 18, color: Colors.white),
-                    label: Text(
-                      lang.t('Input ID & PIN Keamanan Manual', 'Manual Device ID & PIN Entry'),
-                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ),
-              ],
+                  ],
+                );
+              },
             ),
           ),
         ],

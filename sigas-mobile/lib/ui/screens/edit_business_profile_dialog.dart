@@ -29,6 +29,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
   late TextEditingController _locationController;
   late TextEditingController _phoneController;
   late TextEditingController _emergencyPhoneController;
+  late TextEditingController _customCategoryController;
 
   late String _selectedCategory;
   late String _selectedLpgType;
@@ -84,9 +85,17 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
     _phoneController = TextEditingController(text: profile?.phoneNumber ?? '');
     _emergencyPhoneController = TextEditingController(text: profile?.emergencyPhone ?? '');
 
-    _selectedCategory = profile?.businessCategory ?? _categories.first;
-    if (!_categories.contains(_selectedCategory)) {
+    final rawCategory = profile?.businessCategory.trim() ?? '';
+    if (rawCategory.isEmpty) {
       _selectedCategory = _categories.first;
+      _customCategoryController = TextEditingController();
+    } else if (_categories.contains(rawCategory)) {
+      _selectedCategory = rawCategory;
+      _customCategoryController = TextEditingController();
+    } else {
+      // Nilai kategori kustom sebelumnya dibuka kembali sebagai 'Lainnya' + isian teksnya
+      _selectedCategory = 'Lainnya';
+      _customCategoryController = TextEditingController(text: rawCategory);
     }
 
     _selectedLpgType = profile?.lpgType ?? _lpgTypes.first;
@@ -103,12 +112,17 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
     _locationController.dispose();
     _phoneController.dispose();
     _emergencyPhoneController.dispose();
+    _customCategoryController.dispose();
     super.dispose();
   }
 
   void _saveProfile() {
     final lang = LanguageService.instance;
     if (!_formKey.currentState!.validate()) return;
+
+    final resolvedCategory = _selectedCategory == 'Lainnya'
+        ? _customCategoryController.text.trim()
+        : _selectedCategory;
 
     final current = widget.authService.userProfile;
     final updated = (current ??
@@ -122,7 +136,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
         .copyWith(
       phoneNumber: _phoneController.text.trim(),
       businessName: _businessNameController.text.trim(),
-      businessCategory: _selectedCategory,
+      businessCategory: resolvedCategory,
       locationAddress: _locationController.text.trim(),
       lpgType: _selectedLpgType,
       lpgCount: _lpgCount,
@@ -268,6 +282,47 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                             if (v != null) setState(() => _selectedCategory = v);
                           },
                         ),
+                        if (_selectedCategory == 'Lainnya') ...[
+                          const SizedBox(height: 10),
+                          TextFormField(
+                            controller: _customCategoryController,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: InputDecoration(
+                              hintText: lang.t(
+                                'Ketik jenis usaha (mis. Toko Kue / Katering Harian)',
+                                'Enter business type (e.g. Bakery / Custom Kitchen)',
+                              ),
+                              hintStyle: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+                              prefixIcon: const Icon(Icons.edit_note_rounded, size: 20),
+                              filled: true,
+                              fillColor: AppColors.surfaceSubtle,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide.none,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: AppColors.primaryLight),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+                              ),
+                              contentPadding:
+                                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                            ),
+                            validator: (v) {
+                              if (_selectedCategory == 'Lainnya' &&
+                                  (v == null || v.trim().isEmpty)) {
+                                return lang.t(
+                                  'Jenis usaha harus diisi jika memilih Lainnya',
+                                  'Please specify business type when Other is selected',
+                                );
+                              }
+                              return null;
+                            },
+                          ),
+                        ],
                         const SizedBox(height: 14),
 
                         // Lokasi / Alamat Kios

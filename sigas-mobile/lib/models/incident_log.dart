@@ -18,6 +18,8 @@ class IncidentLog {
   final String timeStr;
   final DateTime timestamp;
   final String valveStatus; // "TERKUNCI TUTUP", "TERBUKA", "TUTUP"
+  final String? scheduleRole; // 'setting' | 'action_open' | 'action_close'
+  final String? parentLogId;
 
   const IncidentLog({
     required this.id,
@@ -29,7 +31,31 @@ class IncidentLog {
     required this.timeStr,
     required this.timestamp,
     required this.valveStatus,
+    this.scheduleRole,
+    this.parentLogId,
   });
+
+  bool get isScheduleSetting {
+    if (type != IncidentType.schedule) return false;
+    if (scheduleRole == 'setting') return true;
+    return title.contains('Pengaturan Jadwal') || title.contains('Jadwal Operasional Dihapus');
+  }
+
+  bool get isScheduleOpenAction {
+    if (type != IncidentType.schedule) return false;
+    if (scheduleRole == 'action_open') return true;
+    return title.contains('Toko Buka') || title.contains('Katup Dibuka');
+  }
+
+  bool get isScheduleCloseAction {
+    if (type != IncidentType.schedule) return false;
+    if (scheduleRole == 'action_close') return true;
+    return title.contains('Toko Tutup') ||
+        title.contains('Auto-Lock') ||
+        title.contains('Katup Terkunci Malam');
+  }
+
+  bool get isScheduleAction => isScheduleOpenAction || isScheduleCloseAction;
 
   String get categoryLabel {
     switch (type) {
@@ -81,6 +107,8 @@ class IncidentLog {
           ? DateTime.tryParse(json['timestamp'] as String) ?? DateTime.now()
           : DateTime.now(),
       valveStatus: json['valve_status'] as String? ?? 'TERBUKA',
+      scheduleRole: json['schedule_role'] as String?,
+      parentLogId: json['parent_log_id'] as String?,
     );
   }
 
@@ -95,6 +123,8 @@ class IncidentLog {
       'time_str': timeStr,
       'timestamp': timestamp.toIso8601String(),
       'valve_status': valveStatus,
+      if (scheduleRole != null) 'schedule_role': scheduleRole,
+      if (parentLogId != null) 'parent_log_id': parentLogId,
     };
   }
 }

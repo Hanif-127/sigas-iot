@@ -14,7 +14,11 @@ val localProps = Properties().apply {
 }
 val sdkDirPath: String? = localProps.getProperty("sdk.dir") ?: System.getenv("ANDROID_HOME")
 val installedNdks: List<String> = sdkDirPath
-    ?.let { File(it, "ndk").listFiles()?.filter { d -> d.isDirectory }?.map { d -> d.name }?.sortedDescending() }
+    ?.let {
+        File(it, "ndk").listFiles()?.filter { d ->
+            d.isDirectory && File(d, "meta").isDirectory && File(d, "toolchains").isDirectory
+        }?.map { d -> d.name }?.sortedDescending()
+    }
     ?: emptyList()
 val resolvedNdkVersion: String = installedNdks.firstOrNull { it == "28.2.13676358" }
     ?: installedNdks.firstOrNull()

@@ -113,8 +113,8 @@ class HierarchyCard extends StatelessWidget {
             badgeText: 'AUTO-LOCK $closeTime & TIMER',
             title: lang.t('Penguncian Jadwal & Timer Masak', 'Schedule Lock & Cooking Timer'),
             subtitle: lang.t(
-              'Katup terkunci otomatis via RTC DS3231 & Rotary KY-040.',
-              'Auto lock via hardware RTC DS3231 & Rotary knob.',
+              'Aliran gas terkunci otomatis sesuai jadwal tutup & timer masak.',
+              'Gas locks automatically by schedule & cooking timer.',
             ),
             icon: Icons.lock_clock_rounded,
             iconColor: AppColors.primaryAccent,

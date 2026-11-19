@@ -36,6 +36,7 @@ class SigasApp extends StatefulWidget {
 class _SigasAppState extends State<SigasApp> {
   late final SigasService _sigasService;
   late final AuthService _authService;
+  bool _isAuthReady = false;
   bool _isAuthenticated = false;
   bool _isEmailVerified = false;
 
@@ -45,9 +46,11 @@ class _SigasAppState extends State<SigasApp> {
     _sigasService = SigasService();
     _authService = AuthService();
     _authService.addListener(_onAuthChanged);
+    _isAuthReady = _authService.isAuthReady;
     _isAuthenticated = _authService.isAuthenticated;
     _isEmailVerified = _authService.isEmailVerified;
     _syncAuthToService();
+    _authService.initialize();
   }
 
   void _syncAuthToService() {
@@ -62,11 +65,15 @@ class _SigasAppState extends State<SigasApp> {
   }
 
   void _onAuthChanged() {
+    final newReady = _authService.isAuthReady;
     final newAuth = _authService.isAuthenticated;
     final newVerified = _authService.isEmailVerified;
     _syncAuthToService();
-    if (newAuth != _isAuthenticated || newVerified != _isEmailVerified) {
+    if (newReady != _isAuthReady ||
+        newAuth != _isAuthenticated ||
+        newVerified != _isEmailVerified) {
       setState(() {
+        _isAuthReady = newReady;
         _isAuthenticated = newAuth;
         _isEmailVerified = newVerified;
       });
@@ -123,17 +130,62 @@ class _SigasAppState extends State<SigasApp> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         ),
       ),
-      home: !_isAuthenticated
-          ? LoginScreen(
-              authService: _authService,
-              onLoginSuccess: _onAuthChanged,
+      home: !_isAuthReady
+          ? Scaffold(
+              backgroundColor: AppColors.background,
+              body: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: AppColors.border),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Image.asset(
+                        'assets/images/logo.png',
+                        width: 64,
+                        height: 64,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.shield_rounded,
+                          size: 56,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             )
-          : (!_isEmailVerified
-              ? VerifyEmailScreen(
+          : (!_isAuthenticated
+              ? LoginScreen(
                   authService: _authService,
-                  onVerified: _onAuthChanged,
+                  onLoginSuccess: _onAuthChanged,
                 )
-              : MainNavigationScreen(service: _sigasService, authService: _authService)),
+              : (!_isEmailVerified
+                  ? VerifyEmailScreen(
+                      authService: _authService,
+                      onVerified: _onAuthChanged,
+                    )
+                  : MainNavigationScreen(service: _sigasService, authService: _authService))),
     );
   }
 }

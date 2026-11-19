@@ -135,9 +135,9 @@ class HomeTab extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   isExpired
-                      ? lang.t('Katup solenoid ditutup otomatis. Buka katup untuk memasak kembali.', 'Solenoid valve closed automatically. Reopen valve to resume cooking.')
+                      ? lang.t('Aliran gas ditutup otomatis. Buka kembali aliran bila ingin memasak kembali.', 'Gas flow closed automatically. Reopen valve to resume cooking.')
                       : (unit.timerPaused
-                          ? lang.t('Hitung mundur dijeda sementara (Sinkron KY-040)', 'Countdown paused (Rotary Sync)')
+                          ? lang.t('Hitung mundur dijeda sementara', 'Countdown paused')
                           : lang.t('Katup akan ditutup otomatis saat mencapai 00:00', 'Valve will close automatically at 00:00')),
                   style: const TextStyle(
                     fontSize: 11,
@@ -553,7 +553,7 @@ class HomeTab extends StatelessWidget {
       );
     }
 
-    // 5. Katup Terkunci Otomatis Sesuai Jadwal Toko (RTC DS3231)
+    // 5. Katup Terkunci Otomatis Sesuai Jadwal Toko
     if (unit.safetyState == SystemSafetyState.scheduled && !unit.isValveOpen) {
       return _buildInfoStatusBanner(
         icon: Icons.lock_clock_rounded,
@@ -562,8 +562,8 @@ class HomeTab extends StatelessWidget {
         borderColor: AppColors.border,
         title: '${lang.t("Terkunci Jadwal", "Schedule Locked")} (${unit.openTime}–${unit.closeTime})',
         subtitle: lang.t(
-          'RTC DS3231 mengunci gas di luar jam buka toko. Bisa di-override manual dari switch.',
-          'Hardware RTC locked gas outside operating hours. Can be overridden manually.',
+          'Sistem mengunci gas otomatis di luar jam buka toko. Bisa dibuka manual dari tombol di bawah.',
+          'System locked gas outside operating hours. Can be reopened manually using the switch below.',
         ),
       );
     }

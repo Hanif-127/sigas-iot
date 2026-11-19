@@ -334,8 +334,8 @@ class _ScheduleTabState extends State<ScheduleTab> {
               const SizedBox(height: 8),
               Text(
                 LanguageService.instance.t(
-                  'Hubungkan unit pengaman gas di tab Beranda untuk mulai mengaktifkan fitur Timer Masak KY-040 dan jadwal auto-lock regulator otomatis.',
-                  'Connect a gas safety unit in the Home tab to enable the KY-040 cooking timer and automatic regulator scheduling.',
+                  'Hubungkan unit pengaman gas di tab Beranda untuk mulai mengaktifkan fitur Timer Masak dan jadwal penguncian otomatis.',
+                  'Connect a gas safety unit in the Home tab to enable the cooking timer and automatic gas locking schedule.',
                 ),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
@@ -367,10 +367,10 @@ class _ScheduleTabState extends State<ScheduleTab> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // =================================================================
-          // BAGIAN 1: SMART COOKING TIMER (SINKRON ROTARY ENCODER KY-040)
+          // BAGIAN 1: SMART COOKING TIMER (SINKRON APLIKASI & UNIT SIGAS)
           // =================================================================
           Text(
-            lang.t('SMART TIMER MASAK (ROTARY KY-040 & APP)', 'SMART COOKING TIMER (ROTARY KY-040 & APP)'),
+            lang.t('TIMER MASAK OTOMATIS', 'AUTOMATIC COOKING TIMER'),
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
@@ -434,10 +434,10 @@ class _ScheduleTabState extends State<ScheduleTab> {
                           ),
                           Text(
                             unit.timerExpired
-                                ? lang.t('Selesai Masak (00:00) • Katup Solenoid Ditutup', 'Cooking Done (00:00) • Valve Cut Off')
+                                ? lang.t('Selesai Masak (00:00) • Aliran Gas Ditutup', 'Cooking Done (00:00) • Gas Shut Off')
                                 : (unit.timerActive
                                     ? (unit.timerPaused ? lang.t('Dijeda Sementara', 'Temporarily Paused') : lang.t('Sedang Menghitung Mundur...', 'Counting Down...'))
-                                    : lang.t('Sinkron 2 Arah dengan Knop Fisik KY-040', '2-Way Sync with KY-040 Physical Knob')),
+                                    : lang.t('Tersinkronisasi dengan kontrol pada unit SIGAS', 'Synced with controls on your SIGAS unit')),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -535,7 +535,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                                   Text(
                                     unit.timerActive
                                         ? LanguageService.instance.t('Otomatis Tutup Katup saat 00:00', 'Auto Cut-Off at 00:00')
-                                        : LanguageService.instance.t('Ketuk untuk ubah / Putar Knop', 'Tap to edit / Turn Rotary Knob'),
+                                        : LanguageService.instance.t('Ketuk untuk ubah / Atur dari unit SIGAS', 'Tap to edit / Adjust on SIGAS unit'),
                                     style: const TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w600,
@@ -706,13 +706,13 @@ class _ScheduleTabState extends State<ScheduleTab> {
           const SizedBox(height: 20),
 
           // =================================================================
-          // BAGIAN 2: JADWAL OPERASIONAL BUKA & TUTUP DAPUR (RTC DS3231)
+          // BAGIAN 2: JADWAL OPERASIONAL BUKA & TUTUP DAPUR
           // =================================================================
           Row(
             children: [
               Expanded(
                 child: Text(
-                  LanguageService.instance.t('JADWAL BUKA & TUTUP DAPUR (RTC)', 'KITCHEN SCHEDULE (RTC)'),
+                  LanguageService.instance.t('JADWAL BUKA & TUTUP DAPUR', 'KITCHEN OPERATING SCHEDULE'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -922,7 +922,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                     onPressed: _saveSchedule,
                     icon: const Icon(Icons.save_rounded, size: 18),
                     label: Text(
-                      lang.t('Simpan & Sinkronkan ke RTC', 'Save & Sync to RTC'),
+                      lang.t('Simpan & Aktifkan Jadwal', 'Save & Activate Schedule'),
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -949,8 +949,8 @@ class _ScheduleTabState extends State<ScheduleTab> {
                 Expanded(
                   child: Text(
                     lang.t(
-                      'Timer Masak tersinkronisasi penuh dengan knop fisik Rotary Encoder KY-040 di kotak alat. Saat hitung mundur mencapai 00:00 atau melewati jam tutup toko RTC DS3231, katup solenoid otomatis memutus aliran gas.',
-                      'Cooking Timer is fully synchronized with the physical KY-040 Rotary Knob on the device box. When countdown reaches 00:00 or passes the RTC closing time, the solenoid valve automatically cuts off gas flow.',
+                      'Timer Masak tersinkronisasi penuh antara aplikasi ini dan kontrol pada unit alat SIGAS di dapur. Saat hitung mundur mencapai 00:00 atau melewati jam tutup toko yang dijadwalkan, aliran gas akan diputus otomatis.',
+                      'The Cooking Timer stays synced between this app and the controls on your SIGAS kitchen unit. When the countdown reaches 00:00 or passes your scheduled closing time, gas flow shuts off automatically.',
                     ),
                     style: const TextStyle(
                       fontSize: 12,

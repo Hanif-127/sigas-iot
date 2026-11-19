@@ -299,8 +299,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       case 'Sistem Direset Normal': return 'System Reset to Normal';
       case 'Timer Dibatalkan': return 'Timer Cancelled';
       case 'Timer Masak Aktif': return 'Cooking Timer Active';
-      case 'Timer Masak Selesai': return 'Cooking Timer Expired';
+      case 'Timer Masak Selesai':
+      case 'Timer Masak Selesai (00:00)':
+      case 'Timer Masak Selesai (00:00)!':
+        return 'Cooking Timer Finished (00:00)';
       case 'Jadwal Operasional Aktif': return 'Operational Schedule Active';
+      case 'Jadwal Dinonaktifkan': return 'Schedule Disabled';
       case 'Jadwal Dihapus': return 'Schedule Deleted';
       case 'Gagal Pairing': return 'Pairing Failed';
       case 'Belum Ada Perangkat': return 'No Device Connected';
@@ -329,13 +333,30 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     if (message.contains('Timer masak telah direset kembali ke 00:00.')) {
       return 'Cooking timer has been reset to 00:00.';
     }
+    if (message.contains('Jadwal jam operasional') && message.contains('berhasil disimpan')) {
+      return message
+          .replaceAll('Jadwal jam operasional', 'Operating hours schedule')
+          .replaceAll('berhasil disimpan & diaktifkan.', 'saved & activated.');
+    }
     if (message.contains('berhasil disimpan ke RTC')) {
       return message
           .replaceAll('Sinkronisasi jam operasional', 'Operating hours sync')
-          .replaceAll('berhasil disimpan ke RTC.', 'successfully saved to RTC.');
+          .replaceAll('berhasil disimpan ke RTC.', 'saved & synced.');
+    }
+    if (message.contains('Penguncian otomatis jam operasional telah dinonaktifkan.')) {
+      return 'Automatic operating hours locking has been disabled.';
     }
     if (message.contains('Jadwal berhasil dihapus dan disinkronkan.')) {
       return 'Schedule deleted and synchronized.';
+    }
+    if (message.contains('Aliran gas dibuka. Kompor akan dimatikan otomatis saat waktu mencapai 00:00.')) {
+      return 'Gas flow opened. Stove will shut off automatically when timer reaches 00:00.';
+    }
+    if (message.contains('Aliran gas kompor otomatis ditutup')) {
+      return 'Stove gas flow closed automatically for kitchen safety.';
+    }
+    if (message.contains('Waktu masak habis!')) {
+      return 'Cooking time ended! Stove gas flow has been shut off automatically.';
     }
     if (message.contains('Silakan hubungkan unit alat SIGAS terlebih dahulu.')) {
       return 'Please connect a SIGAS hardware unit first.';

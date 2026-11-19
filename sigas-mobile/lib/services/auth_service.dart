@@ -1,27 +1,35 @@
+import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/app_config.dart';
 import '../models/user_profile.dart';
 
 /// Service Autentikasi Pengguna & Profil Usaha SIGAS
 class AuthService extends ChangeNotifier {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final GoogleSignIn _googleSignIn = GoogleSignIn(
-    serverClientId: '658686453379-o9b05jok7pp355nf08obln57qmdv3h2l.apps.googleusercontent.com',
-  );
+  static const String _prefExplicitSignedOut = 'sigas_explicit_signed_out';
+  static const String _prefGuestSession = 'sigas_guest_session';
+
+  final bool enableFirebase;
+  late final FirebaseAuth? _auth;
+  late final GoogleSignIn? _googleSignIn;
   FirebaseDatabase? _db;
+  StreamSubscription<User?>? _authSub;
 
   User? _currentUser;
   UserProfile? _userProfile;
   bool _isGuest = false;
   bool _isLoading = false;
+  bool _isAuthReady = false;
+  Future<void>? _initFuture;
 
   User? get currentUser => _currentUser;
   UserProfile? get userProfile => _userProfile;
   bool get isGuest => _isGuest;
   bool get isLoading => _isLoading;
+  bool get isAuthReady => _isAuthReady;
   bool get isAuthenticated => _currentUser != null || _isGuest;
 
   bool get isEmailVerified {
@@ -48,18 +56,143 @@ class AuthService extends ChangeNotifier {
 
   String? get photoUrl => _currentUser?.photoURL;
 
-  AuthService() {
-    _initDatabase();
-    _auth.authStateChanges().listen((user) {
-      _currentUser = user;
-      if (user != null) {
-        _isGuest = false;
-        _loadUserProfile(user.uid);
-      } else if (!_isGuest) {
-        _userProfile = null;
+  AuthService({this.enableFirebase = true}) {
+    if (enableFirebase) {
+      final auth = FirebaseAuth.instance;
+      _auth = auth;
+      _googleSignIn = GoogleSignIn(
+        serverClientId: '658686453379-o9b05jok7pp355nf08obln57qmdv3h2l.apps.googleusercontent.com',
+      );
+      _initDatabase();
+      _currentUser = auth.currentUser;
+      _authSub = auth.authStateChanges().listen((user) {
+        _currentUser = user;
+        if (user != null) {
+          _isGuest = false;
+          _loadUserProfile(user.uid);
+        } else if (!_isGuest) {
+          _userProfile = null;
+        }
+        notifyListeners();
+      });
+    } else {
+      _auth = null;
+      _googleSignIn = null;
+    }
+  }
+
+  /// Pulihkan sesi login tersimpan (Firebase Email / Google / Mode Tamu) saat app dibuka ulang
+  Future<void> initialize() {
+    if (_isAuthReady) return Future.value();
+    return _initFuture ??= _performInitialize();
+  }
+
+  Future<void> _performInitialize() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final explicitSignedOut = prefs.getBool(_prefExplicitSignedOut) ?? false;
+      final wasGuest = prefs.getBool(_prefGuestSession) ?? false;
+
+      if (!enableFirebase) {
+        if (!explicitSignedOut && wasGuest) {
+          _applyGuestSession();
+        }
+        return;
       }
+
+      if (!explicitSignedOut) {
+        // Pastikan persistensi FirebaseAuth sudah termuat penuh saat cold-start
+        if (_currentUser == null) {
+          try {
+            final restoredUser = await _auth!.authStateChanges().first.timeout(
+              const Duration(seconds: 3),
+              onTimeout: () => _auth.currentUser,
+            );
+            _currentUser = restoredUser ?? _auth.currentUser;
+          } catch (_) {
+            _currentUser = _auth?.currentUser;
+          }
+        }
+
+        if (_currentUser != null) {
+          _isGuest = false;
+          try {
+            await _loadUserProfile(_currentUser!.uid).timeout(
+              const Duration(seconds: 2),
+              onTimeout: () {},
+            );
+          } catch (_) {}
+        } else if (wasGuest) {
+          _applyGuestSession();
+        } else {
+          // Fallback diam-diam untuk akun Google jika token Firebase perlu penyegaran lokal
+          try {
+            final googleUser = await _googleSignIn!.signInSilently().timeout(
+              const Duration(seconds: 3),
+              onTimeout: () => null,
+            );
+            if (googleUser != null) {
+              final googleAuth = await googleUser.authentication;
+              final credential = GoogleAuthProvider.credential(
+                accessToken: googleAuth.accessToken,
+                idToken: googleAuth.idToken,
+              );
+              final userCred = await _auth!.signInWithCredential(credential);
+              _currentUser = userCred.user;
+              if (_currentUser != null) {
+                _isGuest = false;
+                await _markSignedIn(isGuest: false);
+                await _loadUserProfile(_currentUser!.uid).timeout(
+                  const Duration(seconds: 2),
+                  onTimeout: () {},
+                );
+              }
+            }
+          } catch (e) {
+            debugPrint('Silent Google restore skipped: $e');
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Auth initialize error: $e');
+    } finally {
+      _isAuthReady = true;
       notifyListeners();
-    });
+    }
+  }
+
+  void _applyGuestSession() {
+    _isGuest = true;
+    _currentUser = null;
+    _userProfile = UserProfile(
+      uid: 'guest_demo',
+      fullName: 'Budi Santoso',
+      phoneNumber: '0812-3456-7890',
+      email: 'budi.santoso@gmail.com',
+      businessName: 'Warung Rames Barokah',
+      businessCategory: 'Warung Nasi / Warteg',
+      locationAddress: 'Sentra Kuliner Purwokerto Selatan, Kios No. 03',
+      lpgType: 'LPG 3 kg (Melon)',
+      lpgCount: 2,
+      emergencyPhone: '0811-9876-5432',
+      updatedAt: DateTime.now(),
+    );
+  }
+
+  Future<void> _markSignedIn({required bool isGuest}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefExplicitSignedOut, false);
+      await prefs.setBool(_prefGuestSession, isGuest);
+    } catch (e) {
+      debugPrint('Persist auth state error: $e');
+    }
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 
   void _initDatabase() {
@@ -77,6 +210,7 @@ class AuthService extends ChangeNotifier {
 
   /// Masuk dengan Email & Password
   Future<String?> signInWithEmail(String email, String password) async {
+    if (_auth == null) return 'Autentikasi Firebase nonaktif.';
     try {
       _setLoading(true);
       final cred = await _auth.signInWithEmailAndPassword(
@@ -84,6 +218,8 @@ class AuthService extends ChangeNotifier {
         password: password,
       );
       _isGuest = false;
+      _currentUser = cred.user;
+      await _markSignedIn(isGuest: false);
       if (cred.user != null) {
         await _loadUserProfile(cred.user!.uid);
       }
@@ -104,6 +240,7 @@ class AuthService extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
+    if (_auth == null) return 'Autentikasi Firebase nonaktif.';
     try {
       _setLoading(true);
       final cred = await _auth.createUserWithEmailAndPassword(
@@ -142,6 +279,8 @@ class AuthService extends ChangeNotifier {
       }
 
       _isGuest = false;
+      _currentUser = user;
+      await _markSignedIn(isGuest: false);
       return null;
     } on FirebaseAuthException catch (e) {
       return _mapAuthError(e.code);
@@ -173,7 +312,7 @@ class AuthService extends ChangeNotifier {
   /// Cek Apakah Pengguna Sudah Memverifikasi Link di Email
   Future<bool> checkEmailVerified() async {
     try {
-      if (_currentUser != null) {
+      if (_currentUser != null && _auth != null) {
         await _currentUser!.reload();
         _currentUser = _auth.currentUser;
         notifyListeners();
@@ -187,6 +326,7 @@ class AuthService extends ChangeNotifier {
 
   /// Masuk dengan Akun Google
   Future<String?> signInWithGoogle() async {
+    if (_auth == null || _googleSignIn == null) return 'Autentikasi Google nonaktif.';
     try {
       _setLoading(true);
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
@@ -224,6 +364,8 @@ class AuthService extends ChangeNotifier {
       }
 
       _isGuest = false;
+      _currentUser = user;
+      await _markSignedIn(isGuest: false);
       return null;
     } on FirebaseAuthException catch (e) {
       return _mapAuthError(e.code);
@@ -240,21 +382,9 @@ class AuthService extends ChangeNotifier {
 
   /// Mode Tamu / Pratinjau Cepat
   void signInAsGuest() {
-    _isGuest = true;
-    _currentUser = null;
-    _userProfile = UserProfile(
-      uid: 'guest_demo',
-      fullName: 'Budi Santoso',
-      phoneNumber: '0812-3456-7890',
-      email: 'budi.santoso@gmail.com',
-      businessName: 'Warung Rames Barokah',
-      businessCategory: 'Warung Nasi / Warteg',
-      locationAddress: 'Sentra Kuliner Purwokerto Selatan, Kios No. 03',
-      lpgType: 'LPG 3 kg (Melon)',
-      lpgCount: 2,
-      emergencyPhone: '0811-9876-5432',
-      updatedAt: DateTime.now(),
-    );
+    _applyGuestSession();
+    _isAuthReady = true;
+    unawaited(_markSignedIn(isGuest: true));
     notifyListeners();
   }
 
@@ -265,6 +395,7 @@ class AuthService extends ChangeNotifier {
       final snap = await _db!.ref('users/$uid/profile').get();
       if (snap.exists && snap.value != null && snap.value is Map) {
         _userProfile = UserProfile.fromMap(uid, snap.value as Map);
+        notifyListeners();
       }
     } catch (e) {
       debugPrint('Error loading user profile: $e');
@@ -290,8 +421,13 @@ class AuthService extends ChangeNotifier {
   /// Keluar / Logout
   Future<void> signOut() async {
     try {
-      await _googleSignIn.signOut();
-      await _auth.signOut();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefExplicitSignedOut, true);
+      await prefs.setBool(_prefGuestSession, false);
+    } catch (_) {}
+    try {
+      await _googleSignIn?.signOut();
+      await _auth?.signOut();
     } catch (_) {}
     _isGuest = false;
     _currentUser = null;

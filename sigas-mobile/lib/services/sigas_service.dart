@@ -73,6 +73,7 @@ class SigasService extends ChangeNotifier {
     _unitGasHistories.clear();
     _unitLastHeartbeatAt.clear();
     _unitLastPacketSignature.clear();
+    _activeScheduleLogId.clear();
 
     if (_isGuestMode) {
       // Mode Tamu: Siapkan 3 unit, jadwal, & riwayat awal
@@ -592,7 +593,7 @@ class SigasService extends ChangeNotifier {
         unitName: 'Warung Rames',
         type: IncidentType.danger,
         title: 'DARURAT — Kebocoran Gas',
-        description: 'U-01 Terdeteksi 1.479 PPM di atas ambang batas. Solenoid valve otomatis diputus (<0.2s) & sirine aktif.',
+        description: 'U-01 Terdeteksi 1.479 PPM di atas ambang batas. Aliran gas otomatis diputus (<0.2s) & sirine aktif.',
         timeStr: '13:00 - Hari ini',
         timestamp: DateTime.now().subtract(const Duration(hours: 3)),
         valveStatus: 'TERKUNCI TUTUP',
@@ -609,15 +610,42 @@ class SigasService extends ChangeNotifier {
         valveStatus: 'TERBUKA',
       ),
       IncidentLog(
-        id: 'log-4',
-        unitId: 'U-02',
-        unitName: 'Warung Ayam Goreng',
+        id: 'log-sched-open-1',
+        unitId: 'U-01',
+        unitName: 'Warung Rames',
         type: IncidentType.schedule,
-        title: 'Auto-Lock Terjadwal (Malam)',
-        description: 'U-02 Katup diputus otomatis sesuai jadwal tutup kios (22:00). Dapur aman saat ditinggal.',
-        timeStr: '22:00 - Kemarin',
+        title: 'Jadwal Bertindak — Toko Buka (Katup Dibuka)',
+        description: 'Memasuki jam operasional (06:00–21:00). Sistem berhasil membuka kembali aliran gas secara otomatis.',
+        timeStr: '06:00 - Hari ini',
+        timestamp: DateTime.now().subtract(const Duration(hours: 5)),
+        valveStatus: 'TERBUKA',
+        scheduleRole: 'action_open',
+        parentLogId: 'log-sched-setting-1',
+      ),
+      IncidentLog(
+        id: 'log-sched-close-1',
+        unitId: 'U-01',
+        unitName: 'Warung Rames',
+        type: IncidentType.schedule,
+        title: 'Jadwal Bertindak — Toko Tutup (Katup Ditutup)',
+        description: 'Di luar jam operasional (06:00–21:00). Sistem berhasil mengunci aliran gas secara otomatis.',
+        timeStr: '21:00 - Kemarin',
         timestamp: DateTime.now().subtract(const Duration(hours: 16)),
         valveStatus: 'TERKUNCI TUTUP',
+        scheduleRole: 'action_close',
+        parentLogId: 'log-sched-setting-1',
+      ),
+      IncidentLog(
+        id: 'log-sched-setting-1',
+        unitId: 'U-01',
+        unitName: 'Warung Rames',
+        type: IncidentType.schedule,
+        title: 'Pengaturan Jadwal Operasional',
+        description: 'Jadwal dapur diatur: Buka 06:00 • Tutup 21:00 (Sen, Sel, Rab, Kam, Jum).',
+        timeStr: '20:45 - Kemarin',
+        timestamp: DateTime.now().subtract(const Duration(hours: 17)),
+        valveStatus: 'TERBUKA',
+        scheduleRole: 'setting',
       ),
       IncidentLog(
         id: 'log-5',
@@ -648,6 +676,8 @@ class SigasService extends ChangeNotifier {
   final Map<String, String> _unitLastPacketSignature = {};
   final Set<String> _unitHasLiveTelemetry = {};
   final Map<String, DateTime> _lastAppValveActionAt = {};
+  final Map<String, String> _activeScheduleLogId = {};
+  int _logSeq = 0;
   bool _isFirebaseLive = false;
   bool get isFirebaseLive => _isFirebaseLive;
 
@@ -868,21 +898,41 @@ class SigasService extends ChangeNotifier {
               prevUnit.safetyState != SystemSafetyState.scheduled) {
             _addLog(
               IncidentType.schedule,
-              'Auto-Lock Jadwal Toko',
-              'RTC DS3231 mengunci katup di luar jam operasional (${prevUnit.openTime}–${prevUnit.closeTime}).',
-              'TERKUNCI TUTUP',
+              'Jadwal Bertindak — Toko Tutup (Katup Ditutup)',
+              'Di luar jam operasional (${prevUnit.openTime}–${prevUnit.closeTime}). Sistem berhasil mengunci aliran gas secara otomatis.',
+              vStatus == ValveStatus.closed ? 'TERKUNCI TUTUP' : 'TUTUP',
+              scheduleRole: 'action_close',
+              parentLogId: _resolveScheduleParentLogId(unitId),
             );
+          } else if (wasInitialized &&
+              prevUnit.safetyState == SystemSafetyState.scheduled &&
+              sState == SystemSafetyState.normal &&
+              vStatus == ValveStatus.open &&
+              !tActive) {
+            final lastAppCmd = _lastAppValveActionAt[unitId];
+            final fromAppRecently =
+                lastAppCmd != null && DateTime.now().difference(lastAppCmd) < const Duration(seconds: 4);
+            if (!fromAppRecently) {
+              _addLog(
+                IncidentType.schedule,
+                'Jadwal Bertindak — Toko Buka (Katup Dibuka)',
+                'Memasuki jam operasional (${prevUnit.openTime}–${prevUnit.closeTime}). Sistem berhasil membuka kembali aliran gas secara otomatis.',
+                'TERBUKA',
+                scheduleRole: 'action_open',
+                parentLogId: _resolveScheduleParentLogId(unitId),
+              );
+            }
           } else if (wasInitialized && tExpired && !prevUnit.timerExpired) {
             HapticFeedback.mediumImpact();
             showToast(
               'Timer Masak Selesai (00:00)',
-              'Waktu masak habis! Solenoid valve telah menutup aliran gas kompor secara otomatis.',
+              'Waktu masak habis! Aliran gas kompor telah ditutup secara otomatis.',
               type: 'warning',
             );
             _addLog(
               IncidentType.schedule,
               'Timer Masak Selesai — Auto Cut-Off',
-              'Hitung mundur timer masak mencapai 00:00. Katup solenoid otomatis diputus & alarm penanda berbunyi.',
+              'Hitung mundur timer masak mencapai 00:00. Aliran gas otomatis ditutup & alarm penanda berbunyi.',
               'TERKUNCI TUTUP',
             );
           } else if (wasInitialized && prevUnit.valveStatus != vStatus && sState == prevUnit.safetyState) {
@@ -1024,13 +1074,13 @@ class SigasService extends ChangeNotifier {
         );
         showToast(
           'Timer Masak Selesai (00:00)!',
-          'Katup solenoid otomatis ditutup untuk mematikan kompor dengan aman.',
+          'Aliran gas kompor otomatis ditutup untuk keamanan.',
           type: 'warning',
         );
         _addLog(
           IncidentType.schedule,
           'Timer Masak Selesai — Auto Cut-Off',
-          'Waktu masak telah habis (00:00). Katup gas regulator otomatis ditutup oleh sistem.',
+          'Waktu masak telah habis (00:00). Aliran gas otomatis ditutup oleh sistem.',
           'TERKUNCI TUTUP',
         );
         notifyListeners();
@@ -1317,13 +1367,13 @@ class SigasService extends ChangeNotifier {
         );
         showToast(
           'Darurat Kebocoran Gas',
-          'Gas pekat 680 PPM! Solenoid valve otomatis diputus (<0.2s) & alarm sirine aktif.',
+          'Gas pekat 680 PPM! Aliran gas otomatis diputus (<0.2s) & alarm sirine aktif.',
           type: 'danger',
         );
         _addLog(
           IncidentType.danger,
           'DARURAT — Kebocoran Gas Kritis',
-          'Gas pekat 680 PPM terdeteksi! Solenoid valve otomatis menutup aliran gas & buzzer aktif.',
+          'Gas pekat 680 PPM terdeteksi! Aliran gas otomatis ditutup & buzzer aktif.',
           'TERKUNCI TUTUP',
         );
         break;
@@ -1361,24 +1411,47 @@ class SigasService extends ChangeNotifier {
           isBuzzerActive: false,
           lastLatency: '0.34s (Scheduled)',
         );
-        showToast('Mode Toko Tutup', 'Katup gas otomatis dikunci di luar jam operasional dapur UMKM.', type: 'warning');
+        showToast('Mode Toko Tutup', 'Aliran gas otomatis dikunci di luar jam operasional dapur UMKM.', type: 'warning');
         _addLog(
           IncidentType.schedule,
-          'Jadwal — Katup Terkunci Malam',
-          'Waktu melewati jam tutup toko (21:00). Aliran gas dikunci otomatis agar aman ditinggal.',
+          'Jadwal Bertindak — Toko Tutup (Katup Ditutup)',
+          'Di luar jam operasional (${unit.openTime}–${unit.closeTime}). Sistem berhasil mengunci aliran gas secara otomatis.',
           'TERKUNCI TUTUP',
+          scheduleRole: 'action_close',
+          parentLogId: _resolveScheduleParentLogId(unit.id),
         );
         break;
     }
     notifyListeners();
   }
 
+  String? _resolveScheduleParentLogId(String unitId) {
+    final cached = _activeScheduleLogId[unitId];
+    if (cached != null) return cached;
+    for (final log in _incidentLogs) {
+      if (log.unitId == unitId && log.isScheduleSetting) {
+        _activeScheduleLogId[unitId] = log.id;
+        return log.id;
+      }
+    }
+    return null;
+  }
+
   /// Tambah Log Baru (dan simpan ke Firebase untuk perangkat fisik nyata)
-  void _addLog(IncidentType type, String title, String desc, String valve) {
+  String _addLog(
+    IncidentType type,
+    String title,
+    String desc,
+    String valve, {
+    String? scheduleRole,
+    String? parentLogId,
+  }) {
     final now = DateTime.now();
+    _logSeq++;
     final timeStr = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} - Hari ini';
+    final logId = 'log-${now.millisecondsSinceEpoch}-$_logSeq';
     final log = IncidentLog(
-      id: 'log-${now.millisecondsSinceEpoch}',
+      id: logId,
       unitId: currentUnit.id,
       unitName: currentUnit.name,
       type: type,
@@ -1387,6 +1460,8 @@ class SigasService extends ChangeNotifier {
       timeStr: timeStr,
       timestamp: now,
       valveStatus: valve,
+      scheduleRole: scheduleRole,
+      parentLogId: parentLogId,
     );
     _incidentLogs.insert(0, log);
     if (_incidentLogs.length > 50) {
@@ -1398,13 +1473,14 @@ class SigasService extends ChangeNotifier {
         debugPrint('Firebase save incident log error: $e');
       });
     }
+    return logId;
   }
 
   /// ------------------------------------------------------------------------
-  /// SMART TIMER MASAK (SINKRON DUA ARAH DENGAN ROTARY ENCODER KY-040 ESP32)
+  /// SMART TIMER MASAK (SINKRON DUA ARAH APLIKASI & PERANGKAT SIGAS)
   /// ------------------------------------------------------------------------
 
-  /// Mulai Timer Masak Hitung Mundur (detik) & Buka Katup Solenoid
+  /// Mulai Timer Masak Hitung Mundur (detik) & Buka Katup Gas
   void startCookingTimer(int durationSeconds) {
     final unit = currentUnit;
     if (unit.isGasEmergency || unit.isTempEmergency) {
@@ -1447,13 +1523,13 @@ class SigasService extends ChangeNotifier {
     final label = m > 0 ? (s > 0 ? '$m mnt $s dtk' : '$m menit') : '$s detik';
     showToast(
       'Timer Masak Dimulai ($label)',
-      'Katup solenoid dibuka. Kompor akan dimatikan otomatis saat waktu mencapai 00:00.',
+      'Aliran gas dibuka. Kompor akan dimatikan otomatis saat waktu mencapai 00:00.',
       type: 'success',
     );
     _addLog(
       IncidentType.schedule,
       'Timer Masak Dimulai ($label)',
-      'Hitung mundur aktif selama $label (sinkron layar OLED & knop Rotary KY-040).',
+      'Hitung mundur aktif selama $label (tersinkron dengan panel & pengatur waktu di unit SIGAS).',
       'TERBUKA',
     );
     notifyListeners();
@@ -1680,14 +1756,15 @@ class SigasService extends ChangeNotifier {
     }
   }
 
-  /// Simpan Pengaturan Jam Operasional Baru
+  /// Simpan Pengaturan Jam Operasional Baru & Catat Sub-Histori Aksi Jadwal
   void saveOperatingHours(String openTime, String closeTime, List<String> activeDays, {bool enabled = true}) {
     final unit = currentUnit;
+    final bool liveHardware = canSyncUnitToCloud(unit) && unit.isConnected;
     final isOpenNow = !enabled || _isCurrentTimeWithinSchedule(openTime, closeTime);
 
     SystemSafetyState nextSafety = unit.safetyState;
     ValveStatus nextValve = unit.valveStatus;
-    if (!unit.isGasEmergency && !unit.isTempEmergency && !unit.timerActive) {
+    if (!liveHardware && !unit.isGasEmergency && !unit.isTempEmergency && !unit.timerActive) {
       if (enabled && !isOpenNow) {
         nextSafety = SystemSafetyState.scheduled;
         nextValve = ValveStatus.closed;
@@ -1723,7 +1800,56 @@ class SigasService extends ChangeNotifier {
       _schedules.insert(0, updatedSchedule);
     }
 
-    // Kirim sinkronisasi jadwal & jam HP ke Firebase Realtime Database (disimpan ke Flash NVS & RTC ESP32)
+    // Catat histori pengaturan jadwal, lalu sub-histori aksi buka/tutup jika langsung dieksekusi (offline/demo)
+    final daysSummary = activeDays.length == 7
+        ? 'Setiap Hari'
+        : (activeDays.isEmpty ? 'Tanpa hari dipilih' : activeDays.join(', '));
+    final String settingLogId;
+    if (enabled) {
+      settingLogId = _addLog(
+        IncidentType.schedule,
+        'Pengaturan Jadwal Operasional',
+        'Jadwal dapur diatur: Buka $openTime • Tutup $closeTime ($daysSummary).',
+        nextValve == ValveStatus.open ? 'TERBUKA' : 'TERKUNCI TUTUP',
+        scheduleRole: 'setting',
+      );
+      _activeScheduleLogId[unit.id] = settingLogId;
+    } else {
+      settingLogId = _addLog(
+        IncidentType.schedule,
+        'Pengaturan Jadwal Dinonaktifkan',
+        'Penguncian otomatis jam operasional toko dinonaktifkan.',
+        nextValve == ValveStatus.open ? 'TERBUKA' : 'TERKUNCI TUTUP',
+        scheduleRole: 'setting',
+      );
+      _activeScheduleLogId[unit.id] = settingLogId;
+    }
+
+    if (!liveHardware && (nextSafety != unit.safetyState || nextValve != unit.valveStatus)) {
+      if (nextSafety == SystemSafetyState.scheduled && nextValve == ValveStatus.closed) {
+        _addLog(
+          IncidentType.schedule,
+          'Jadwal Bertindak — Toko Tutup (Katup Ditutup)',
+          'Di luar jam operasional ($openTime–$closeTime). Sistem berhasil mengunci aliran gas secara otomatis.',
+          'TERKUNCI TUTUP',
+          scheduleRole: 'action_close',
+          parentLogId: settingLogId,
+        );
+      } else if (unit.safetyState == SystemSafetyState.scheduled &&
+          nextSafety == SystemSafetyState.normal &&
+          nextValve == ValveStatus.open) {
+        _addLog(
+          IncidentType.schedule,
+          'Jadwal Bertindak — Toko Buka (Katup Dibuka)',
+          'Memasuki jam operasional ($openTime–$closeTime). Sistem berhasil membuka kembali aliran gas secara otomatis.',
+          'TERBUKA',
+          scheduleRole: 'action_open',
+          parentLogId: settingLogId,
+        );
+      }
+    }
+
+    // Kirim sinkronisasi jadwal & jam HP ke Firebase Realtime Database (disimpan ke Flash NVS & jadwal perangkat)
     if (canSyncUnitToCloud(unit)) {
       final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       final daysMask = KitchenUnit.bitmaskFromDays(activeDays);
@@ -1743,7 +1869,7 @@ class SigasService extends ChangeNotifier {
     showToast(
       enabled ? 'Jadwal Operasional Aktif' : 'Jadwal Dinonaktifkan',
       enabled
-          ? 'Sinkronisasi jam operasional $openTime - $closeTime berhasil disimpan ke RTC.'
+          ? 'Jadwal jam operasional $openTime - $closeTime berhasil disimpan & diaktifkan.'
           : 'Penguncian otomatis jam operasional telah dinonaktifkan.',
       type: 'success',
     );
@@ -1759,12 +1885,18 @@ class SigasService extends ChangeNotifier {
   void deleteSchedule(String id) {
     _schedules.removeWhere((item) => item.id == id);
     final unit = currentUnit;
+    final bool liveHardware = canSyncUnitToCloud(unit) && unit.isConnected;
+    final bool wasScheduleLocked = unit.safetyState == SystemSafetyState.scheduled;
+    final ValveStatus nextValve = (!liveHardware && wasScheduleLocked) ? ValveStatus.open : unit.valveStatus;
+    final SystemSafetyState nextSafety = (!liveHardware && wasScheduleLocked)
+        ? SystemSafetyState.normal
+        : unit.safetyState;
+
     if (_schedules.isEmpty) {
       _units[_selectedUnitIndex] = unit.copyWith(
         scheduleEnabled: false,
-        safetyState: unit.safetyState == SystemSafetyState.scheduled
-            ? SystemSafetyState.normal
-            : unit.safetyState,
+        safetyState: nextSafety,
+        valveStatus: nextValve,
       );
       if (canSyncUnitToCloud(unit)) {
         _firebaseDb!.ref('devices/${unit.id}/settings/schedule').update({
@@ -1775,6 +1907,27 @@ class SigasService extends ChangeNotifier {
         });
       }
     }
+
+    final settingLogId = _addLog(
+      IncidentType.schedule,
+      'Jadwal Operasional Dihapus',
+      'Pengaturan jadwal buka & tutup dapur dihapus dari sistem.',
+      nextValve == ValveStatus.open ? 'TERBUKA' : 'TERKUNCI TUTUP',
+      scheduleRole: 'setting',
+    );
+    _activeScheduleLogId[unit.id] = settingLogId;
+
+    if (!liveHardware && wasScheduleLocked && nextValve == ValveStatus.open) {
+      _addLog(
+        IncidentType.schedule,
+        'Jadwal Bertindak — Toko Buka (Katup Dibuka)',
+        'Jadwal penguncian dihapus. Sistem berhasil membuka kembali aliran gas secara otomatis.',
+        'TERBUKA',
+        scheduleRole: 'action_open',
+        parentLogId: settingLogId,
+      );
+    }
+
     showToast('Jadwal Dihapus', 'Jadwal berhasil dihapus dan disinkronkan.', type: 'info');
     notifyListeners();
   }
