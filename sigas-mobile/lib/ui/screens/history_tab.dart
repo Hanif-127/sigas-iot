@@ -1,23 +1,32 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../constants/app_colors.dart';
 import '../../models/incident_log.dart';
 import '../../services/sigas_service.dart';
 import '../../services/language_service.dart';
+import '../../utils/csv_exporter.dart';
 import '../widgets/telemetry_chart_widget.dart';
 
 /// Tab 3: Riwayat Kejadian & Grafik Telemetri Real-time (Proposal Hal 6 & 7)
 class HistoryTab extends StatefulWidget {
   final SigasService service;
+  final Future<File> Function(String csvData, bool isEnglish)? onExportCsvFile;
+  final Future<void> Function(File file, bool isEnglish)? onShareCsvFile;
 
-  const HistoryTab({super.key, required this.service});
+  const HistoryTab({
+    super.key,
+    required this.service,
+    this.onExportCsvFile,
+    this.onShareCsvFile,
+  });
 
   @override
   State<HistoryTab> createState() => _HistoryTabState();
 }
 
 class _HistoryTabState extends State<HistoryTab> {
-  String _selectedFilterKey = 'all'; // 'all', 'danger', 'schedule', 'manual'
+  String _selectedFilterKey = 'all'; // 'all', 'danger', 'timer', 'schedule', 'manual'
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
@@ -93,10 +102,7 @@ class _HistoryTabState extends State<HistoryTab> {
   }
 
   String _formatLogTime(String timeStr, LanguageService lang) {
-    if (!lang.isEnglish) return timeStr;
-    return timeStr
-        .replaceAll('Hari ini', 'Today')
-        .replaceAll('Kemarin', 'Yesterday');
+    return lang.formatLogTimestamp(timeStr);
   }
 
   String _formatLogDesc(String desc, LanguageService lang) {
@@ -144,8 +150,8 @@ class _HistoryTabState extends State<HistoryTab> {
       res = res
           .replaceAll('Jadwal dapur diatur:', 'Kitchen schedule set:')
           .replaceAll('Buka', 'Open')
-          .replaceAll('Tutup', 'Close')
-          .replaceAll('Setiap Hari', 'Every Day');
+          .replaceAll('Tutup', 'Close');
+      res = lang.formatScheduleClocksInText(res);
     }
     if (res.contains('Penguncian otomatis jam operasional toko dinonaktifkan.')) {
       res = res.replaceAll(
@@ -162,22 +168,28 @@ class _HistoryTabState extends State<HistoryTab> {
     if (res.contains('Di luar jam operasional') && res.contains('mengunci aliran gas')) {
       res = res
           .replaceAll('Di luar jam operasional', 'Outside operating hours')
-          .replaceAll('Sistem berhasil mengunci aliran gas secara otomatis.', 'System automatically closed the gas valve (Store Closed).');
+          .replaceAll('Sistem berhasil mengunci aliran gas secara otomatis.', 'System automatically closed the gas valve (Store Closed).')
+          .replaceAll('Sistem mengunci aliran gas otomatis.', 'System automatically closed the gas valve.');
+      res = lang.formatScheduleClocksInText(res);
     }
     if (res.contains('Melewati jam tutup dapur') && res.contains('menutup aliran gas')) {
       res = res
           .replaceAll('Melewati jam tutup dapur', 'Passed store closing hours')
           .replaceAll('Sistem berhasil menutup aliran gas secara otomatis.', 'System automatically closed the gas valve (Store Closed).');
+      res = lang.formatScheduleClocksInText(res);
     }
     if (res.contains('Memasuki jam operasional') && res.contains('membuka kembali aliran gas')) {
       res = res
           .replaceAll('Memasuki jam operasional', 'Entered operating hours')
           .replaceAll('Sistem berhasil membuka kembali aliran gas secara otomatis.', 'System automatically reopened the gas valve (Store Open).');
+      res = lang.formatScheduleClocksInText(res);
     }
     if (res.contains('Memasuki jam operasional') && res.contains('membuka aliran gas')) {
       res = res
           .replaceAll('Memasuki jam operasional', 'Entered operating hours')
-          .replaceAll('Sistem berhasil membuka aliran gas secara otomatis.', 'System automatically opened the gas valve (Store Open).');
+          .replaceAll('Sistem berhasil membuka aliran gas secara otomatis.', 'System automatically opened the gas valve (Store Open).')
+          .replaceAll('Sistem membuka kembali aliran gas otomatis.', 'System automatically reopened the gas valve.');
+      res = lang.formatScheduleClocksInText(res);
     }
 
     // 2. Normalisasi & Insiden Kebocoran / Suhu
@@ -206,12 +218,14 @@ class _HistoryTabState extends State<HistoryTab> {
       res = res
           .replaceAll('Katup diputus otomatis sesuai jadwal tutup kios', 'Valve auto-locked per kitchen closing schedule')
           .replaceAll('Dapur aman saat ditinggal.', 'Kitchen secured.');
+      res = lang.formatScheduleClocksInText(res);
     }
     if (res.contains('Waktu melewati jam tutup toko')) {
       res = res.replaceAll(
         'Waktu melewati jam tutup toko (21:00). Aliran gas dikunci otomatis agar aman ditinggal.',
-        'Time passed store closing hours (21:00). Gas line auto-locked for overnight safety.',
+        'Time passed store closing hours (9:00 PM). Gas line auto-locked for overnight safety.',
       );
+      res = lang.formatScheduleClocksInText(res);
     }
     if (res.contains('Sensor unit') && res.contains('Katup ditutup & sirine aktif.')) {
       res = res
@@ -229,10 +243,13 @@ class _HistoryTabState extends State<HistoryTab> {
       );
     }
     if (res.contains('Hitung mundur timer masak mencapai 00:00')) {
-      res = res.replaceAll(
-        'Hitung mundur timer masak mencapai 00:00. Aliran gas otomatis ditutup & alarm penanda berbunyi.',
-        'Cooking timer countdown reached 00:00. Gas flow automatically shut off & buzzer sounded.',
-      );
+      res = res
+          .replaceAll(
+            'Hitung mundur timer masak mencapai 00:00. Aliran gas otomatis ditutup & alarm penanda berbunyi.',
+            'Cooking timer countdown reached 00:00. Gas flow automatically shut off & buzzer sounded.',
+          )
+          .replaceAll('Hitung mundur timer masak mencapai 00:00 pada unit ', 'Cooking timer reached 00:00 on unit ')
+          .replaceAll('. Aliran gas ditutup otomatis.', '. Gas flow automatically shut off.');
     }
     if (res.contains('Waktu masak telah habis (00:00)')) {
       res = res.replaceAll(
@@ -293,13 +310,27 @@ class _HistoryTabState extends State<HistoryTab> {
       );
     }
 
-    return res;
+    return lang.translateDaysInText(res);
   }
 
-  void _exportCsv() {
+  Future<void> _exportCsv() async {
     final lang = LanguageService.instance;
     final csvData = widget.service.generateCsvReport(isEnglish: lang.isEnglish);
-    Clipboard.setData(ClipboardData(text: csvData));
+
+    File? savedFile;
+    String? saveError;
+    try {
+      savedFile = widget.onExportCsvFile != null
+          ? await widget.onExportCsvFile!(csvData, lang.isEnglish)
+          : await CsvExporter.saveCsvFile(csvData, isEnglish: lang.isEnglish);
+    } catch (e) {
+      saveError = e.toString();
+    }
+
+    if (!mounted) return;
+    final fileName = savedFile != null && savedFile.uri.pathSegments.isNotEmpty
+        ? savedFile.uri.pathSegments.last
+        : CsvExporter.buildFileName(isEnglish: lang.isEnglish);
 
     showDialog(
       context: context,
@@ -322,16 +353,50 @@ class _HistoryTabState extends State<HistoryTab> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              lang.t(
-                'Laporan riwayat insiden dan telemetri berhasil digenerate dan disalin ke clipboard.',
-                'Incident history and telemetry report copied to clipboard.',
-              ),
+              savedFile != null
+                  ? lang.t(
+                      'File laporan asli "$fileName" berhasil dibuat dan siap dibagikan ke WhatsApp, Google Drive, atau Email.',
+                      'CSV report file "$fileName" has been saved and is ready to share to WhatsApp, Google Drive, or Email.',
+                    )
+                  : lang.t(
+                      'Gagal menyimpan file (.csv) ke perangkat ($saveError). Anda masih dapat menyalin teks CSV di bawah.',
+                      'Failed to save .csv file ($saveError). You can still copy the raw CSV text below.',
+                    ),
               style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
+            if (savedFile != null) ...[
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySubtle,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.insert_drive_file_outlined, size: 16, color: AppColors.primary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        savedFile.path,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primaryDark,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(10),
-              constraints: const BoxConstraints(maxHeight: 140),
+              constraints: const BoxConstraints(maxHeight: 130),
               decoration: BoxDecoration(
                 color: AppColors.surfaceSubtle,
                 borderRadius: BorderRadius.circular(10),
@@ -347,11 +412,47 @@ class _HistoryTabState extends State<HistoryTab> {
           ],
         ),
         actions: [
+          if (savedFile != null)
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              icon: const Icon(Icons.share_rounded, size: 17),
+              label: Text(
+                lang.t('Bagikan (.csv)', 'Share (.csv)'),
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              onPressed: () async {
+                final fileToShare = savedFile!;
+                if (widget.onShareCsvFile != null) {
+                  await widget.onShareCsvFile!(fileToShare, lang.isEnglish);
+                } else {
+                  await CsvExporter.shareCsvFile(fileToShare, isEnglish: lang.isEnglish);
+                }
+              },
+            ),
+          TextButton.icon(
+            icon: const Icon(Icons.copy_rounded, size: 16),
+            label: Text(lang.t('Salin Teks', 'Copy Text')),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: csvData));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    lang.t('Teks CSV disalin ke papan klip', 'CSV text copied to clipboard'),
+                  ),
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+            },
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               lang.t('Tutup', 'Close'),
-              style: const TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.bold),
+              style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -368,6 +469,9 @@ class _HistoryTabState extends State<HistoryTab> {
     // Filter logs (cocokkan teks asli ID maupun terjemahan EN/ramah pengguna)
     final filteredLogs = allLogs.where((log) {
       if (_selectedFilterKey == 'danger' && log.type != IncidentType.danger && log.type != IncidentType.warning) {
+        return false;
+      }
+      if (_selectedFilterKey == 'timer' && log.type != IncidentType.timer) {
         return false;
       }
       if (_selectedFilterKey == 'schedule' && log.type != IncidentType.schedule) {
@@ -394,6 +498,7 @@ class _HistoryTabState extends State<HistoryTab> {
     final filterOptions = [
       {'key': 'all', 'label': lang.t('Semua', 'All')},
       {'key': 'danger', 'label': lang.t('Darurat', 'Emergency')},
+      {'key': 'timer', 'label': lang.t('Timer', 'Timer')},
       {'key': 'schedule', 'label': lang.t('Jadwal', 'Schedule')},
       {'key': 'manual', 'label': lang.t('Manual', 'Manual')},
     ];
@@ -408,15 +513,20 @@ class _HistoryTabState extends State<HistoryTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                lang.t('RIWAYAT KEJADIAN', 'INCIDENT HISTORY'),
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.6,
-                  color: AppColors.textPrimary,
+              Expanded(
+                child: Text(
+                  lang.t('RIWAYAT KEJADIAN', 'INCIDENT HISTORY'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.6,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryLight,
@@ -437,11 +547,12 @@ class _HistoryTabState extends State<HistoryTab> {
 
           const SizedBox(height: 12),
 
-          // 1. Grafik Telemetri Real-time 60 Detik
+          // 1. Grafik Tren Telemetri Gas Tersimpan (Lokal + Cloud)
           TelemetryChartWidget(
             history: widget.service.gasHistory,
             currentPpm: unit.gasPpm,
             unitName: '${unit.id} • ${unit.name}',
+            historyStartTime: widget.service.gasHistoryStartTime,
           ),
 
           const SizedBox(height: 16),
@@ -823,14 +934,18 @@ class _HistoryTabState extends State<HistoryTab> {
                         color: isOpenAction ? AppColors.accentDark : const Color(0xFF6D28D9),
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        isOpenAction
-                            ? lang.t('Toko Buka • Katup TERBUKA', 'Store Open • Valve OPEN')
-                            : lang.t('Toko Tutup • Katup TERTUTUP', 'Store Closed • Valve CLOSED'),
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                          color: isOpenAction ? AppColors.accentDark : const Color(0xFF6D28D9),
+                      Flexible(
+                        child: Text(
+                          isOpenAction
+                              ? lang.t('Toko Buka • Katup TERBUKA', 'Store Open • Valve OPEN')
+                              : lang.t('Toko Tutup • Katup TERTUTUP', 'Store Closed • Valve CLOSED'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            color: isOpenAction ? AppColors.accentDark : const Color(0xFF6D28D9),
+                          ),
                         ),
                       ),
                     ],
@@ -868,6 +983,11 @@ class _HistoryTabState extends State<HistoryTab> {
         icon = Icons.calendar_today_rounded;
         iconColor = const Color(0xFF7C3AED);
         iconBg = const Color(0xFFEDE9FE);
+        break;
+      case IncidentType.timer:
+        icon = Icons.timer_outlined;
+        iconColor = const Color(0xFF0284C7);
+        iconBg = const Color(0xFFE0F2FE);
         break;
       case IncidentType.manual:
         if (isValveOpen) {
@@ -972,20 +1092,24 @@ class _HistoryTabState extends State<HistoryTab> {
                                 : AppColors.primaryDark,
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        log.isScheduleOpenAction
-                            ? lang.t('Toko Buka • Katup TERBUKA', 'Store Open • Valve OPEN')
-                            : log.isScheduleCloseAction
-                                ? lang.t('Toko Tutup • Katup TERTUTUP', 'Store Closed • Valve CLOSED')
-                                : '${lang.t("Katup", "Valve")}: ${isValveOpen ? lang.t("TERBUKA", "OPEN") : lang.t("TERTUTUP", "CLOSED")}',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                          color: isDanger
-                              ? AppColors.dangerDark
-                              : isValveOpen
-                                  ? AppColors.accentDark
-                                  : AppColors.primaryDark,
+                      Flexible(
+                        child: Text(
+                          log.isScheduleOpenAction
+                              ? lang.t('Toko Buka • Katup TERBUKA', 'Store Open • Valve OPEN')
+                              : log.isScheduleCloseAction
+                                  ? lang.t('Toko Tutup • Katup TERTUTUP', 'Store Closed • Valve CLOSED')
+                                  : '${lang.t("Katup", "Valve")}: ${isValveOpen ? lang.t("TERBUKA", "OPEN") : lang.t("TERTUTUP", "CLOSED")}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            color: isDanger
+                                ? AppColors.dangerDark
+                                : isValveOpen
+                                    ? AppColors.accentDark
+                                    : AppColors.primaryDark,
+                          ),
                         ),
                       ),
                     ],

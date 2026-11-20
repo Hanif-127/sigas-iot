@@ -80,6 +80,135 @@ class _LoginScreenState extends State<LoginScreen> {
     widget.onLoginSuccess();
   }
 
+  Future<void> _showForgotPasswordDialog() async {
+    final lang = LanguageService.instance;
+    final resetEmailController = TextEditingController(text: _emailController.text.trim());
+    String? localError;
+    bool isSubmitting = false;
+
+    final sentToEmail = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: Row(
+            children: [
+              const Icon(Icons.lock_reset_rounded, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  lang.t('Reset Kata Sandi', 'Reset Password'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                lang.t(
+                  'Masukkan alamat email akun Anda. Kami akan mengirimkan tautan untuk membuat kata sandi baru.',
+                  'Enter your account email address. We will send a link to create a new password.',
+                ),
+                style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: resetEmailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: lang.t('Alamat Email', 'Email Address'),
+                  hintText: 'nama@umkm.id',
+                  prefixIcon: const Icon(Icons.email_outlined, size: 18),
+                  filled: true,
+                  fillColor: AppColors.surfaceSubtle,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              if (localError != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  localError!,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.dangerDark,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+              child: Text(lang.t('Batal', 'Cancel'), style: const TextStyle(color: AppColors.textMuted)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      final targetEmail = resetEmailController.text.trim();
+                      if (targetEmail.isEmpty || !targetEmail.contains('@')) {
+                        setDialogState(() {
+                          localError = lang.t('Masukkan alamat email yang valid.', 'Enter a valid email address.');
+                        });
+                        return;
+                      }
+                      setDialogState(() {
+                        isSubmitting = true;
+                        localError = null;
+                      });
+                      final err = await widget.authService.sendPasswordResetEmail(targetEmail);
+                      if (!ctx.mounted) return;
+                      if (err == null) {
+                        Navigator.pop(ctx, targetEmail);
+                      } else {
+                        setDialogState(() {
+                          isSubmitting = false;
+                          localError = err;
+                        });
+                      }
+                    },
+              child: isSubmitting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : Text(lang.t('Kirim Tautan', 'Send Link'), style: const TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    resetEmailController.dispose();
+
+    if (sentToEmail != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.accentDark,
+          content: Text(
+            lang.t(
+              'Tautan reset kata sandi telah dikirim ke $sentToEmail. Periksa kotak masuk atau folder spam.',
+              'Password reset link sent to $sentToEmail. Please check your inbox or spam folder.',
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final lang = LanguageService.instance;
@@ -418,7 +547,27 @@ class _LoginScreenState extends State<LoginScreen> {
                               return null;
                             },
                           ),
-                          const SizedBox(height: 18),
+                          if (!_isRegisterMode)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: widget.authService.isLoading ? null : _showForgotPasswordDialog,
+                                child: Text(
+                                  lang.t('Lupa Kata Sandi?', 'Forgot Password?'),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.primaryAccent,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: 16),
 
                           // Tombol Aksi Masuk / Daftar
                           SizedBox(
@@ -512,12 +661,16 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 10),
-                                  Text(
-                                    LanguageService.instance.t('Lanjutkan dengan Akun Google', 'Continue with Google Account'),
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textPrimary,
+                                  Flexible(
+                                    child: Text(
+                                      LanguageService.instance.t('Lanjutkan dengan Akun Google', 'Continue with Google Account'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textPrimary,
+                                      ),
                                     ),
                                   ),
                                 ],

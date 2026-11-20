@@ -110,7 +110,7 @@ class HierarchyCard extends StatelessWidget {
           const SizedBox(height: 8),
           _HierarchyLevelCard(
             levelNumber: '2',
-            badgeText: 'AUTO-LOCK $closeTime & TIMER',
+            badgeText: 'AUTO-LOCK ${lang.formatClock(closeTime)} & TIMER',
             title: lang.t('Penguncian Jadwal & Timer Masak', 'Schedule Lock & Cooking Timer'),
             subtitle: lang.t(
               'Aliran gas terkunci otomatis sesuai jadwal tutup & timer masak.',

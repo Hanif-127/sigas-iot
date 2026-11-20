@@ -241,9 +241,13 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
               children: [
                 Icon(statusIcon, size: 14, color: arcColor),
                 const SizedBox(width: 6),
-                Text(
-                  statusText,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: arcColor),
+                Flexible(
+                  child: Text(
+                    statusText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: arcColor),
+                  ),
                 ),
               ],
             ),

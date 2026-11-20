@@ -4,17 +4,19 @@ import '../../constants/app_colors.dart';
 import '../../constants/app_config.dart';
 import '../../services/language_service.dart';
 
-/// Widget Grafik Rekaman Konsentrasi Gas Real-time 60 Detik (Proposal Hal 7)
+/// Widget Grafik Tren Konsentrasi Gas Tersimpan (Lokal + Cloud)
 class TelemetryChartWidget extends StatelessWidget {
   final List<double> history;
   final double currentPpm;
   final String unitName;
+  final DateTime? historyStartTime;
 
   const TelemetryChartWidget({
     super.key,
     required this.history,
     required this.currentPpm,
     this.unitName = 'U-01 Warung Rames',
+    this.historyStartTime,
   });
 
   @override
@@ -67,7 +69,7 @@ class TelemetryChartWidget extends StatelessWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        lang.t('Rekaman gas 60 detik', '60-Sec Gas Telemetry'),
+                        lang.t('Tren Konsentrasi Gas', 'Gas Concentration Trend'),
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 13,
@@ -118,7 +120,10 @@ class TelemetryChartWidget extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  lang.t('• Rata-rata bergerak tersaring', '• Filtered moving average'),
+                  lang.t(
+                    '• ${history.length} sampel tersimpan',
+                    '• ${history.length} persisted samples',
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -181,7 +186,9 @@ class TelemetryChartWidget extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                lang.t('sekarang', 'now'),
+                historyStartTime != null
+                    ? '${_formatStartClock(historyStartTime!, lang)} → ${lang.t('sekarang', 'now')}'
+                    : lang.t('sekarang', 'now'),
                 style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
               ),
             ],
@@ -189,6 +196,12 @@ class TelemetryChartWidget extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String _formatStartClock(DateTime dt, LanguageService lang) {
+    final hhmm =
+        '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+    return lang.formatClock(hhmm);
   }
 }
 

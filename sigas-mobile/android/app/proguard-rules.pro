@@ -25,6 +25,8 @@
 # Keep Google Play Services / Auth & Firebase reflection classes
 -keep class com.google.android.gms.auth.** { *; }
 -keep class com.google.firebase.** { *; }
+-keep class com.dexterous.flutterlocalnotifications.** { *; }
+-keep class dev.fluttercommunity.plus.share.** { *; }
 
 -keepclassmembers class * extends java.lang.Enum {
     <fields>;

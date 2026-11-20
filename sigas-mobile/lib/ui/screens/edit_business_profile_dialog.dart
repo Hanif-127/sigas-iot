@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
+import '../../constants/business_profile_options.dart';
 import '../../models/user_profile.dart';
 import '../../services/auth_service.dart';
 import '../../services/language_service.dart';
@@ -25,6 +26,7 @@ class EditBusinessProfileDialog extends StatefulWidget {
 class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
   final _formKey = GlobalKey<FormState>();
 
+  late TextEditingController _ownerNameController;
   late TextEditingController _businessNameController;
   late TextEditingController _locationController;
   late TextEditingController _phoneController;
@@ -35,49 +37,16 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
   late String _selectedLpgType;
   late int _lpgCount;
 
-  final List<String> _categories = [
-    'Warung Nasi / Warteg',
-    'Kios Bakso / Mie Ayam',
-    'Fast Food / Ayam Goreng',
-    'Street Food / Kios Gerobak',
-    'Katering / Dapur Sentral',
-    'Kafe / Kedai Kopi',
-    'Lainnya',
-  ];
-
-  final List<String> _lpgTypes = [
-    'LPG 3 kg (Melon)',
-    'Bright Gas 5.5 kg',
-    'Bright Gas 12 kg',
-    'LPG Komersial 50 kg',
-  ];
-
-  String _categoryLabel(String cat, LanguageService lang) {
-    switch (cat) {
-      case 'Warung Nasi / Warteg':
-        return lang.t('Warung Nasi / Warteg', 'Food Stall / Eatery');
-      case 'Kios Bakso / Mie Ayam':
-        return lang.t('Kios Bakso / Mie Ayam', 'Noodle / Meatball Stall');
-      case 'Fast Food / Ayam Goreng':
-        return lang.t('Fast Food / Ayam Goreng', 'Fast Food / Fried Chicken');
-      case 'Street Food / Kios Gerobak':
-        return lang.t('Street Food / Kios Gerobak', 'Street Food / Cart');
-      case 'Katering / Dapur Sentral':
-        return lang.t('Katering / Dapur Sentral', 'Catering / Central Kitchen');
-      case 'Kafe / Kedai Kopi':
-        return lang.t('Kafe / Kedai Kopi', 'Cafe / Coffee Shop');
-      case 'Lainnya':
-        return lang.t('Lainnya', 'Other');
-      default:
-        return cat;
-    }
-  }
-
   @override
   void initState() {
     super.initState();
     final profile = widget.authService.userProfile;
 
+    _ownerNameController = TextEditingController(
+      text: (profile?.fullName.trim().isNotEmpty ?? false)
+          ? profile!.fullName
+          : widget.authService.displayName,
+    );
     _businessNameController =
         TextEditingController(text: profile?.businessName ?? 'Warung Makan Kuliner');
     _locationController =
@@ -85,11 +54,13 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
     _phoneController = TextEditingController(text: profile?.phoneNumber ?? '');
     _emergencyPhoneController = TextEditingController(text: profile?.emergencyPhone ?? '');
 
-    final rawCategory = profile?.businessCategory.trim() ?? '';
+    final rawCategory = BusinessProfileOptions.normalizeCategoryKey(
+      profile?.businessCategory ?? '',
+    );
     if (rawCategory.isEmpty) {
-      _selectedCategory = _categories.first;
+      _selectedCategory = BusinessProfileOptions.categories.first;
       _customCategoryController = TextEditingController();
-    } else if (_categories.contains(rawCategory)) {
+    } else if (BusinessProfileOptions.categories.contains(rawCategory)) {
       _selectedCategory = rawCategory;
       _customCategoryController = TextEditingController();
     } else {
@@ -98,9 +69,11 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
       _customCategoryController = TextEditingController(text: rawCategory);
     }
 
-    _selectedLpgType = profile?.lpgType ?? _lpgTypes.first;
-    if (!_lpgTypes.contains(_selectedLpgType)) {
-      _selectedLpgType = _lpgTypes.first;
+    _selectedLpgType = BusinessProfileOptions.normalizeLpgTypeKey(
+      profile?.lpgType ?? BusinessProfileOptions.lpgTypes.first,
+    );
+    if (!BusinessProfileOptions.lpgTypes.contains(_selectedLpgType)) {
+      _selectedLpgType = BusinessProfileOptions.lpgTypes.first;
     }
 
     _lpgCount = profile?.lpgCount ?? 2;
@@ -108,6 +81,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
 
   @override
   void dispose() {
+    _ownerNameController.dispose();
     _businessNameController.dispose();
     _locationController.dispose();
     _phoneController.dispose();
@@ -125,15 +99,19 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
         : _selectedCategory;
 
     final current = widget.authService.userProfile;
+    final resolvedOwnerName = _ownerNameController.text.trim().isNotEmpty
+        ? _ownerNameController.text.trim()
+        : widget.authService.displayName;
     final updated = (current ??
             UserProfile(
               uid: widget.authService.currentUser?.uid ?? 'user',
-              fullName: widget.authService.displayName,
+              fullName: resolvedOwnerName,
               phoneNumber: _phoneController.text.trim(),
               email: widget.authService.email,
               updatedAt: DateTime.now(),
             ))
         .copyWith(
+      fullName: resolvedOwnerName,
       phoneNumber: _phoneController.text.trim(),
       businessName: _businessNameController.text.trim(),
       businessCategory: resolvedCategory,
@@ -141,6 +119,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
       lpgType: _selectedLpgType,
       lpgCount: _lpgCount,
       emergencyPhone: _emergencyPhoneController.text.trim(),
+      isProfileComplete: true,
       updatedAt: DateTime.now(),
     );
 
@@ -227,6 +206,34 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // Nama Pemilik / Pengelola
+                        Text(lang.t('Nama Pemilik / Pengelola', 'Owner / Manager Name'),
+                            style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary)),
+                        const SizedBox(height: 6),
+                        TextFormField(
+                          controller: _ownerNameController,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: InputDecoration(
+                            hintText: lang.t('Contoh: Budi Santoso', 'e.g. Budi Santoso'),
+                            prefixIcon: const Icon(Icons.person_outline_rounded, size: 18),
+                            filled: true,
+                            fillColor: AppColors.surfaceSubtle,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide.none,
+                            ),
+                            contentPadding:
+                                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                          ),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? lang.t('Nama pemilik wajib diisi', 'Owner name is required')
+                              : null,
+                        ),
+                        const SizedBox(height: 14),
+
                         // Nama Usaha
                         Text(lang.t('Nama Usaha / Kios', 'Business / Stall Name'),
                             style: const TextStyle(
@@ -274,9 +281,14 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                             contentPadding:
                                 const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                           ),
-                          items: _categories
-                              .map((c) =>
-                                  DropdownMenuItem(value: c, child: Text(_categoryLabel(c, lang), style: const TextStyle(fontSize: 13))))
+                          items: BusinessProfileOptions.categories
+                              .map((c) => DropdownMenuItem(
+                                    value: c,
+                                    child: Text(
+                                      BusinessProfileOptions.categoryLabel(c, lang),
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ))
                               .toList(),
                           onChanged: (v) {
                             if (v != null) setState(() => _selectedCategory = v);
@@ -397,12 +409,12 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                             ),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                           ),
-                          items: _lpgTypes
+                          items: BusinessProfileOptions.lpgTypes
                               .map(
                                 (t) => DropdownMenuItem(
                                   value: t,
                                   child: Text(
-                                    t,
+                                    BusinessProfileOptions.lpgTypeLabel(t, lang),
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontSize: 13),
                                   ),

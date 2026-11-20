@@ -49,6 +49,7 @@
 #include <Firebase_ESP_Client.h>
 #include <addons/TokenHelper.h>
 #include <addons/RTDBHelper.h>
+#include "mbedtls/sha256.h"
 
 #include "config.h"
 #include "safety_constants.h"
@@ -106,6 +107,7 @@ bool oledFound = false;
 bool rtcFound = false;
 bool dhtValid = false;
 bool firebaseReady = false;
+bool cloudSessionRegistered = false;
 bool r0WasCalibrated = false;
 
 // Nilai Tersimpan di Memori Flash NVS (Preferences)
@@ -113,6 +115,8 @@ String storedSsid = "";
 String storedPassword = "";
 String storedDeviceId = DEFAULT_DEVICE_ID;
 String storedPairingPin = DEFAULT_PAIRING_PIN;
+String storedFbRefreshToken = "";
+String storedFbUid = "";
 float sensorR0 = MQ6_R0_DEFAULT_KOHM;          // Baseline hambatan udara bersih MQ-6 (kOhm)
 float calibratedBaselineR0 = MQ6_R0_DEFAULT_KOHM; // Jangkar R0 tersimpan agar drift tidak kabur
 bool mq6SignalValid = false;
@@ -157,12 +161,34 @@ float temperatureC = 0.0f;
 float humidityPercent = 0.0f;
 uint8_t dhtFailStreak = 0;
 
-// Fallback Soft Clock & Sinkronisasi Waktu NTP
+// Fallback Soft Clock & Sinkronisasi Waktu NTP / Zona Waktu Dinamis
+int32_t timezoneOffsetSec = DEFAULT_TIMEZONE_OFFSET_SEC;
 uint32_t softClockBaseEpoch = 0;
 unsigned long softClockSyncMillis = 0;
 bool softClockSynced = false;
 bool ntpSyncTriggered = false;
 bool ntpTimeApplied = false;
+
+// Pencatatan Log Kejadian Otonom Langsung ke Cloud (saat HP tertutup)
+String activeScheduleSettingLogId = "";
+bool warningLogSentThisEpisode = false;
+unsigned long lastWarningLogMillis = 0;
+
+struct PendingHardwareLog {
+  String id;
+  String type;
+  String title;
+  String description;
+  String timeStr;
+  String timestampIso;
+  String valveStatus;
+  String scheduleRole;
+  String parentLogId;
+};
+#define MAX_PENDING_HW_LOGS 8
+PendingHardwareLog pendingHwLogs[MAX_PENDING_HW_LOGS];
+int pendingHwLogCount = 0;
+uint32_t hwLogSeq = 0;
 
 // Waktu & Persistensi
 unsigned long persistenceStartTime = 0;
@@ -184,6 +210,7 @@ unsigned long lastCommandCheckMillis = 0;
 unsigned long lastSettingsCheckMillis = 0;
 unsigned long lastWiFiRetryMillis = 0;
 unsigned long lastDriftAdaptMillis = 0;
+unsigned long lastFbAuthRetryMillis = 0;
 
 // ============================================================================
 // PROTOTIPE FUNGSI
@@ -191,6 +218,16 @@ unsigned long lastDriftAdaptMillis = 0;
 void loadPreferences();
 void saveWiFiPreferences(const String& ssid, const String& pass, const String& devId);
 void saveSchedulePreferences(int openH, int openM, int closeH, int closeM, bool enabled);
+void saveTimezoneOffsetPreference(int32_t newOffsetSec);
+void savePairingPinPreference(const String& newPin);
+void saveScheduleLogIdPreference(const String& logId);
+String formatTimezoneLabel(int32_t offsetSec);
+String computePinHash(const String& deviceId, const String& pin);
+String buildUtcIsoString(const DateTime& localNow);
+void enqueueHardwareLog(const String& type, const String& title, const String& desc,
+                        const String& valveStatus, const String& scheduleRole = "",
+                        const String& parentLogId = "");
+void flushPendingHardwareLogs();
 void saveR0Preference(float r0);
 void resetGasFilterBuffer(float initialPpm);
 
@@ -234,6 +271,9 @@ void handleWebExit();
 
 void initWiFiAndFirebase();
 void retryWiFiNonBlocking();
+void clearStoredFirebaseAuth();
+void persistFirebaseAuthIfChanged();
+void configureAndStartFirebase();
 void sendTelemetryToFirebase();
 void pollFirebaseCommands();
 void pollFirebaseSettings();
@@ -440,13 +480,16 @@ void loop() {
                      timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
       setSystemDateTime(ntpDt, true);
       ntpTimeApplied = true;
-      Serial.printf("⏰ [NTP] Jam WIB disinkronkan otomatis via internet: %04d-%02d-%02d %02d:%02d:%02d\n",
+      Serial.printf("⏰ [NTP] Jam (%s) disinkronkan via internet: %04d-%02d-%02d %02d:%02d:%02d\n",
+                    formatTimezoneLabel(timezoneOffsetSec).c_str(),
                     ntpDt.year(), ntpDt.month(), ntpDt.day(), ntpDt.hour(), ntpDt.minute(), ntpDt.second());
     }
   }
   DateTime now = getCurrentDateTime();
-  char tBuf[20];
-  snprintf(tBuf, sizeof(tBuf), "%02d:%02d:%02d WIB", now.hour(), now.minute(), now.second());
+  char tBuf[24];
+  snprintf(tBuf, sizeof(tBuf), "%02d:%02d:%02d %s",
+           now.hour(), now.minute(), now.second(),
+           formatTimezoneLabel(timezoneOffsetSec).c_str());
   String timeStr = String(tBuf);
 
   // 7. Evaluasi Logika Keselamatan State Machine
@@ -510,7 +553,20 @@ void loop() {
       int y, m, d, hh, mm, ss;
       if (sscanf(cmd.c_str() + 9, "%d,%d,%d,%d,%d,%d", &y, &m, &d, &hh, &mm, &ss) == 6) {
         setSystemDateTime(DateTime(y, m, d, hh, mm, ss), true);
-        Serial.printf("[RTC] Waktu berhasil disetel manual: %04d-%02d-%02d %02d:%02d:%02d WIB\n", y, m, d, hh, mm, ss);
+        Serial.printf("[RTC] Waktu berhasil disetel manual: %04d-%02d-%02d %02d:%02d:%02d %s\n",
+                      y, m, d, hh, mm, ss, formatTimezoneLabel(timezoneOffsetSec).c_str());
+      }
+    } else if (cmd.startsWith("TZ:")) {
+      float tzHours = cmd.substring(3).toFloat();
+      int32_t newOff = (int32_t)lroundf(tzHours * 3600.0f);
+      saveTimezoneOffsetPreference(newOff);
+    } else if (cmd.startsWith("PIN:")) {
+      String newPin = cmd.substring(4);
+      newPin.trim();
+      if (newPin.length() == 6) {
+        savePairingPinPreference(newPin);
+      } else {
+        Serial.println("[PIN] Gagal: Format PIN wajib tepat 6 digit angka.");
       }
     } else if (cmd == "CAL_MQ6") {
       calibrateMQ6(true);
@@ -539,6 +595,12 @@ void loop() {
           lastWiFiRetryMillis = millis();
         }
       }
+    } else if (cmd == "RESET_FB_AUTH") {
+      clearStoredFirebaseAuth();
+      firebaseReady = false;
+      cloudSessionRegistered = false;
+      lastFbAuthRetryMillis = 0;
+      Serial.println("[NVS] Token Firebase Auth dihapus -> akan mendaftarkan UID baru saat sinkronisasi.");
     } else if (cmd == "DIAG") {
       printHardwareDiagnostics();
     }
@@ -562,6 +624,10 @@ void loadPreferences() {
   scheduleCloseMinute = prefs.getInt("sch_close_m", 0);
   scheduleEnabled = prefs.getBool("sch_enabled", true);
   scheduleActiveDaysMask = prefs.getUChar("sch_days_mask", 0x7F);
+  timezoneOffsetSec = prefs.getInt("tz_off_sec", DEFAULT_TIMEZONE_OFFSET_SEC);
+  activeScheduleSettingLogId = prefs.isKey("sch_log_id") ? prefs.getString("sch_log_id", "") : String("");
+  storedFbRefreshToken = prefs.isKey("fb_rtok") ? prefs.getString("fb_rtok", "") : String("");
+  storedFbUid = prefs.isKey("fb_uid") ? prefs.getString("fb_uid", "") : String("");
   prefs.end();
 
   // Migrasi otomatis SSID default lama ('sigas-iot') ke hotspot default aktif ('sigasiot')
@@ -587,6 +653,7 @@ void loadPreferences() {
   Serial.printf("  Jadwal Toko  : %02d:%02d - %02d:%02d (Aktif: %s)\n",
                 scheduleOpenHour, scheduleOpenMinute, scheduleCloseHour, scheduleCloseMinute,
                 scheduleEnabled ? "YA" : "TIDAK");
+  Serial.printf("  FB Auth UID  : %s\n", storedFbUid.length() > 0 ? storedFbUid.c_str() : "(BELUM TERSIMPAN)");
 }
 
 void saveWiFiPreferences(const String& ssid, const String& pass, const String& devId) {
@@ -619,6 +686,199 @@ void saveSchedulePreferences(int openH, int openM, int closeH, int closeM, bool 
   scheduleEnabled = enabled;
   Serial.printf("[NVS] Jadwal Toko disimpan: %02d:%02d - %02d:%02d (Aktif: %s)\n",
                 openH, openM, closeH, closeM, enabled ? "YA" : "TIDAK");
+}
+
+String formatTimezoneLabel(int32_t offsetSec) {
+  if (offsetSec == 25200) return "WIB";
+  if (offsetSec == 28800) return "WITA";
+  if (offsetSec == 32400) return "WIT";
+  int hours = offsetSec / 3600;
+  int remMin = abs((offsetSec % 3600) / 60);
+  char buf[16];
+  if (remMin == 0) {
+    snprintf(buf, sizeof(buf), "UTC%+d", hours);
+  } else {
+    snprintf(buf, sizeof(buf), "UTC%+d:%02d", hours, remMin);
+  }
+  return String(buf);
+}
+
+void saveTimezoneOffsetPreference(int32_t newOffsetSec) {
+  newOffsetSec = constrain(newOffsetSec, -43200, 50400);
+  int32_t prevOffset = timezoneOffsetSec;
+  if (newOffsetSec == prevOffset) return;
+
+  if (rtcFound || softClockSynced) {
+    DateTime cur = getCurrentDateTime();
+    int64_t shifted = (int64_t)cur.unixtime() + (int64_t)(newOffsetSec - prevOffset);
+    if (shifted > 1700000000LL) {
+      setSystemDateTime(DateTime((uint32_t)shifted), true);
+    }
+  }
+
+  timezoneOffsetSec = newOffsetSec;
+  prefs.begin("sigas", false);
+  prefs.putInt("tz_off_sec", timezoneOffsetSec);
+  prefs.end();
+
+  if (WiFi.status() == WL_CONNECTED) {
+    configTime(timezoneOffsetSec, 0, "pool.ntp.org", "time.google.com");
+    ntpSyncTriggered = true;
+    ntpTimeApplied = false;
+  }
+  Serial.printf("[TZ] Zona waktu diperbarui ke %s (%ld detik)\n",
+                formatTimezoneLabel(timezoneOffsetSec).c_str(), (long)timezoneOffsetSec);
+}
+
+void savePairingPinPreference(const String& newPin) {
+  String cleaned = newPin;
+  cleaned.trim();
+  if (cleaned.length() != 6) return;
+  for (size_t i = 0; i < cleaned.length(); i++) {
+    if (!isDigit(cleaned[i])) return;
+  }
+
+  prefs.begin("sigas", false);
+  prefs.putString("dev_pin", cleaned);
+  prefs.end();
+  storedPairingPin = cleaned;
+  Serial.println("[NVS] PIN keamanan 6 digit berhasil diperbarui di Flash NVS.");
+
+  if (WiFi.status() == WL_CONNECTED && Firebase.ready()) {
+    String hashPath = "/devices/" + storedDeviceId + "/auth/pin_hash";
+    String plainPath = "/devices/" + storedDeviceId + "/auth/pin";
+    String pinHash = computePinHash(storedDeviceId, storedPairingPin);
+    Firebase.RTDB.setString(&fbdoTelemetry, hashPath.c_str(), pinHash.c_str());
+    Firebase.RTDB.deleteNode(&fbdoTelemetry, plainPath.c_str());
+  }
+}
+
+void saveScheduleLogIdPreference(const String& logId) {
+  if (activeScheduleSettingLogId == logId) return;
+  activeScheduleSettingLogId = logId;
+  prefs.begin("sigas", false);
+  prefs.putString("sch_log_id", activeScheduleSettingLogId);
+  prefs.end();
+}
+
+String computePinHash(const String& deviceId, const String& pin) {
+  String normId = deviceId;
+  normId.trim();
+  normId.toUpperCase();
+  String normPin = pin;
+  normPin.trim();
+  String payload = normId + ":" + normPin;
+
+  unsigned char digest[32];
+  mbedtls_sha256_context ctx;
+  mbedtls_sha256_init(&ctx);
+  mbedtls_sha256_starts(&ctx, 0);
+  mbedtls_sha256_update(&ctx, (const unsigned char*)payload.c_str(), payload.length());
+  mbedtls_sha256_finish(&ctx, digest);
+  mbedtls_sha256_free(&ctx);
+
+  char hex[65];
+  for (int i = 0; i < 32; i++) {
+    snprintf(hex + (i * 2), 3, "%02x", digest[i]);
+  }
+  hex[64] = '\0';
+  return String(hex);
+}
+
+String buildUtcIsoString(const DateTime& localNow) {
+  if (localNow.year() >= 2024 && localNow.year() <= 2099) {
+    int64_t utcEpoch = (int64_t)localNow.unixtime() - (int64_t)timezoneOffsetSec;
+    if (utcEpoch > 1700000000LL) {
+      DateTime utc((uint32_t)utcEpoch);
+      char buf[28];
+      snprintf(buf, sizeof(buf), "%04d-%02d-%02dT%02d:%02d:%02dZ",
+               utc.year(), utc.month(), utc.day(), utc.hour(), utc.minute(), utc.second());
+      return String(buf);
+    }
+  }
+  return String("");
+}
+
+void enqueueHardwareLog(const String& type, const String& title, const String& desc,
+                        const String& valveStatus, const String& scheduleRole,
+                        const String& parentLogId) {
+  hwLogSeq++;
+  DateTime now = getCurrentDateTime();
+  char idBuf[40];
+  snprintf(idBuf, sizeof(idBuf), "hw-%lu-%lu", (unsigned long)now.unixtime(), (unsigned long)hwLogSeq);
+
+  char timeBuf[24];
+  snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d - Perangkat", now.hour(), now.minute());
+
+  PendingHardwareLog entry;
+  entry.id = String(idBuf);
+  entry.type = type;
+  entry.title = title;
+  entry.description = desc;
+  entry.timeStr = String(timeBuf);
+  entry.timestampIso = buildUtcIsoString(now);
+  entry.valveStatus = valveStatus;
+  entry.scheduleRole = scheduleRole;
+  entry.parentLogId = parentLogId;
+
+  if (pendingHwLogCount >= MAX_PENDING_HW_LOGS) {
+    for (int i = 1; i < MAX_PENDING_HW_LOGS; i++) {
+      pendingHwLogs[i - 1] = pendingHwLogs[i];
+    }
+    pendingHwLogCount = MAX_PENDING_HW_LOGS - 1;
+  }
+  pendingHwLogs[pendingHwLogCount++] = entry;
+}
+
+void flushPendingHardwareLogs() {
+  if (pendingHwLogCount <= 0 || WiFi.status() != WL_CONNECTED || !Firebase.ready() || !cloudSessionRegistered) {
+    return;
+  }
+
+  // Kirim maksimal 2 log per siklus agar safety loop tetap responsif
+  int sentThisCycle = 0;
+  while (pendingHwLogCount > 0 && sentThisCycle < 2) {
+    const PendingHardwareLog& item = pendingHwLogs[0];
+    String logPath = "/devices/" + storedDeviceId + "/logs/" + item.id;
+
+    FirebaseJson json;
+    json.set("id", item.id);
+    json.set("unit_id", storedDeviceId);
+    json.set("unit_name", "SIGAS Unit " + storedDeviceId);
+    json.set("type", item.type);
+    json.set("title", item.title);
+    json.set("description", item.description);
+    json.set("time_str", item.timeStr);
+    if (item.timestampIso.length() > 0) {
+      json.set("timestamp", item.timestampIso);
+    }
+    json.set("server_ts/.sv", "timestamp");
+    json.set("valve_status", item.valveStatus);
+    json.set("source", "esp32_hardware");
+    if (item.scheduleRole.length() > 0) {
+      json.set("schedule_role", item.scheduleRole);
+    }
+    if (item.parentLogId.length() > 0) {
+      json.set("parent_log_id", item.parentLogId);
+    }
+
+    if (Firebase.RTDB.setJSON(&fbdoTelemetry, logPath.c_str(), &json)) {
+      Serial.printf("[FIREBASE] Log hardware terkirim ke RTDB: %s (%s)\n", item.id.c_str(), item.title.c_str());
+      for (int i = 1; i < pendingHwLogCount; i++) {
+        pendingHwLogs[i - 1] = pendingHwLogs[i];
+      }
+      pendingHwLogCount--;
+      sentThisCycle++;
+    } else {
+      static unsigned long lastLogErrMillis = 0;
+      if (millis() - lastLogErrMillis >= 10000) {
+        lastLogErrMillis = millis();
+        Serial.printf("[FIREBASE ERROR] Gagal kirim log %s: %s\n",
+                      item.id.c_str(), fbdoTelemetry.errorReason().c_str());
+      }
+      break;
+    }
+  }
 }
 
 void saveR0Preference(float r0) {
@@ -961,9 +1221,10 @@ void printHardwareDiagnostics() {
   Serial.println("\n================ DIAGNOSTIK SENSOR & HARDWARE SIGAS ================");
   scanI2CBus();
   Serial.printf("  OLED (0x%02X) : %s (Rotasi=%d)\n", OLED_ADDRESS, oledFound ? "TERDETEKSI" : "TIDAK ADA", OLED_ROTATION);
-  Serial.printf("  RTC DS3231  : %s | Waktu=%04d-%02d-%02d %02d:%02d:%02d WIB (%s)\n",
+  Serial.printf("  RTC DS3231  : %s | Waktu=%04d-%02d-%02d %02d:%02d:%02d %s (%s)\n",
                 rtcFound ? "TERDETEKSI" : "FALLBACK SOFT-CLOCK",
                 dt.year(), dt.month(), dt.day(), dt.hour(), dt.minute(), dt.second(),
+                formatTimezoneLabel(timezoneOffsetSec).c_str(),
                 softClockSynced ? "TERSINKRON" : "BELUM SINKRON");
   Serial.printf("  MQ-6 (GPIO%d): ADC=%d | mV=%.0f | Rs=%.2f kOhm | R0=%.2f kOhm | PPM=%.1f | Sinyal=%s\n",
                 PIN_MQ6_ANALOG, latestRawAdc, mv, rs, sensorR0, ppm,
@@ -1233,6 +1494,13 @@ void updateCookingTimer() {
       currentState = STATE_TIMER_LOCK;
       setSolenoid(false); // Putus aliran gas kompor otomatis!
 
+      enqueueHardwareLog(
+        "timer",
+        "Timer Masak Selesai — Auto Cut-Off",
+        "Hitung mundur timer masak mencapai 00:00 pada unit " + storedDeviceId + ". Aliran gas ditutup otomatis.",
+        "TERKUNCI TUTUP"
+      );
+
       Serial.println("\n⏲️ [TIMER MASAK SELESAI] Waktu 00:00 Tercapai! Katup Solenoid Ditutup Otomatis!\n");
       sendTelemetryToFirebase();
     }
@@ -1262,6 +1530,13 @@ void evaluateSafetyLogic(const DateTime& now) {
           timerPaused = false;
           setSolenoid(false); // PUTUS KATUP INSTAN < 0.2 DETIK!
           setBuzzer(true);    // BUNYIKAN SIRINE ALARM 12V
+          enqueueHardwareLog(
+            "danger",
+            "DARURAT — Pemutusan Otomatis",
+            "Sensor unit " + storedDeviceId + " membaca " + String((int)round(filteredGasPpm)) +
+              " PPM, suhu " + String(temperatureC, 1) + "°C. Katup ditutup & sirine aktif.",
+            "TERKUNCI TUTUP"
+          );
           if (extremeTempDanger) {
             Serial.printf("\n🔥 [DARURAT SUHU PANAS EKSTREM] %.1f C (>= %.1f C)! Katup Diputus Instan!\n\n",
                           temperatureC, TEMP_EMERGENCY_THRESHOLD);
@@ -1280,7 +1555,14 @@ void evaluateSafetyLogic(const DateTime& now) {
       // Udara & suhu dapur kembali bersih/aman, pulihkan status darurat
       currentState = STATE_NORMAL;
       isBuzzerMuted = false;
+      warningLogSentThisEpisode = false;
       setBuzzer(false);
+      enqueueHardwareLog(
+        "normal",
+        "Kondisi Membaik",
+        "Kadar gas & suhu unit " + storedDeviceId + " kembali normal. Sistem pengaman siap.",
+        valveIsOpen ? "TERBUKA" : "TUTUP"
+      );
       Serial.println("[INFO] Kadar gas & suhu dapur telah normal kembali. Sistem dipulihkan.");
     }
   }
@@ -1310,6 +1592,17 @@ void evaluateSafetyLogic(const DateTime& now) {
 
   // 4. Prioritas Keempat: REMBESAN GAS HALUS (200-399 PPM) ATAU SUHU WASPADA (45-54.9 C)
   if (filteredGasPpm >= GAS_WARNING_THRESHOLD || highTempWarning) {
+    if (currentState != STATE_WARNING && (!warningLogSentThisEpisode || currentMillis - lastWarningLogMillis >= 30000UL)) {
+      warningLogSentThisEpisode = true;
+      lastWarningLogMillis = currentMillis;
+      enqueueHardwareLog(
+        "warning",
+        "Waspada — Indikasi Rembesan",
+        "Unit " + storedDeviceId + " melewati ambang waspada (" + String((int)round(filteredGasPpm)) +
+          " PPM / " + String(temperatureC, 1) + "°C).",
+        valveIsOpen ? "TERBUKA" : "TUTUP"
+      );
+    }
     currentState = STATE_WARNING;
     if (currentMillis - warningChirpMillis >= 2500) {
       warningChirpMillis = currentMillis;
@@ -1317,6 +1610,7 @@ void evaluateSafetyLogic(const DateTime& now) {
     }
     return;
   }
+  warningLogSentThisEpisode = false;
 
   // 5. Prioritas Kelima: CEK JADWAL OPERASIONAL TOKO (RTC DS3231 / Waktu Tersinkron)
   // Jika timer masak sedang aktif atau operator baru membuka manual di luar jam jadwal, izinkan tetap menyala
@@ -1346,6 +1640,17 @@ void evaluateSafetyLogic(const DateTime& now) {
         currentState = STATE_SCHEDULED_LOCK;
         setSolenoid(false); // Kunci katup saat kios tutup
         setBuzzer(false);
+        char schedSpan[20];
+        snprintf(schedSpan, sizeof(schedSpan), "%02d:%02d-%02d:%02d",
+                 scheduleOpenHour, scheduleOpenMinute, scheduleCloseHour, scheduleCloseMinute);
+        enqueueHardwareLog(
+          "schedule",
+          "Jadwal Bertindak — Toko Tutup (Katup Ditutup)",
+          "Di luar jam operasional (" + String(schedSpan) + "). Sistem mengunci aliran gas otomatis.",
+          "TERKUNCI TUTUP",
+          "action_close",
+          activeScheduleSettingLogId
+        );
         Serial.printf("[JADWAL] Kios tutup (Pukul %02d:%02d). Katup dikunci otomatis oleh RTC.\n",
                       now.hour(), now.minute());
       }
@@ -1354,9 +1659,23 @@ void evaluateSafetyLogic(const DateTime& now) {
   }
 
   // 6. Kondisi Normal: Dapur Aman & Jam Operasional -> Katup Terbuka
+  bool wasScheduledLocked = (currentState == STATE_SCHEDULED_LOCK);
   currentState = STATE_NORMAL;
   setSolenoid(true);
   setBuzzer(false);
+  if (wasScheduledLocked && !scheduleManualOverrideOpen) {
+    char schedSpan[20];
+    snprintf(schedSpan, sizeof(schedSpan), "%02d:%02d-%02d:%02d",
+             scheduleOpenHour, scheduleOpenMinute, scheduleCloseHour, scheduleCloseMinute);
+    enqueueHardwareLog(
+      "schedule",
+      "Jadwal Bertindak — Toko Buka (Katup Dibuka)",
+      "Memasuki jam operasional (" + String(schedSpan) + "). Sistem membuka kembali aliran gas otomatis.",
+      "TERBUKA",
+      "action_open",
+      activeScheduleSettingLogId
+    );
+  }
 }
 
 // ============================================================================
@@ -1403,12 +1722,24 @@ void handleButton() {
           timerExpiredLock = false;
           manualOverrideActive = false;
           scheduleManualOverrideOpen = true;
+          enqueueHardwareLog(
+            "manual",
+            "Katup Dibuka dari Perangkat",
+            "Katup gas dibuka melalui tombol fisik pada unit SIGAS (" + storedDeviceId + ").",
+            "TERBUKA"
+          );
           Serial.println(">>> [TOMBOL] Katup Dibuka Kembali (Override Kunci Timer/Jadwal) <<<");
         } else {
           manualOverrideActive = !manualOverrideActive;
           if (!manualOverrideActive) {
             scheduleManualOverrideOpen = true;
           }
+          enqueueHardwareLog(
+            "manual",
+            manualOverrideActive ? "Katup Ditutup dari Perangkat" : "Katup Dibuka dari Perangkat",
+            "Perubahan status katup dilakukan lewat tombol fisik ESP32 (" + storedDeviceId + ").",
+            manualOverrideActive ? "TERKUNCI TUTUP" : "TERBUKA"
+          );
           Serial.printf(">>> [TOMBOL] Manual Override: %s <<<\n",
                         manualOverrideActive ? "AKTIF (KATUP DITUTUP)" : "NON-AKTIF (KATUP DIBUKA)");
         }
@@ -1690,6 +2021,14 @@ void handleWebRoot() {
     "<input type='password' name='pass' value='" + storedPassword + "' placeholder='Kosongkan jika tanpa sandi'>"
     "<label>ID UNIT PERANGKAT</label>"
     "<input type='text' name='dev_id' value='" + storedDeviceId + "' required placeholder='Contoh: U-01'>"
+    "<label>ZONA WAKTU LOKAL (JADWAL BUKA/TUTUP)</label>"
+    "<select name='tz_off_sec' style='width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;margin-top:4px;font-size:14px;background:#fff;'>"
+    "<option value='25200'" + String(timezoneOffsetSec == 25200 ? " selected" : "") + ">WIB (UTC+7)</option>"
+    "<option value='28800'" + String(timezoneOffsetSec == 28800 ? " selected" : "") + ">WITA / MYT / SGT (UTC+8)</option>"
+    "<option value='32400'" + String(timezoneOffsetSec == 32400 ? " selected" : "") + ">WIT (UTC+9)</option>"
+    "</select>"
+    "<label>PIN KEAMANAN PAIRING (TETAP BAWAAN UNIT)</label>"
+    "<div class='info-box' style='margin-top:4px;font-weight:700;'>PIN Tetap: " + storedPairingPin + " (1 Perangkat = 1 QR &amp; PIN Permanen)</div>"
     "<button type='submit' class='btn'>Simpan & Mulai Ulang Alat</button>"
     "</form>"
     "<hr style='border:none;border-top:1px solid #e2e8f0;margin:18px 0;'>"
@@ -1713,10 +2052,14 @@ void handleWebSave() {
   String newSsid = server.arg("ssid");
   String newPass = server.arg("pass");
   String newDevId = server.arg("dev_id");
+  String newTzStr = server.arg("tz_off_sec");
   newDevId.trim();
   if (newDevId.length() == 0) newDevId = DEFAULT_DEVICE_ID;
 
   saveWiFiPreferences(newSsid, newPass, newDevId);
+  if (newTzStr.length() > 0) {
+    saveTimezoneOffsetPreference(newTzStr.toInt());
+  }
 
   String resp = "<!DOCTYPE html><html><body style='font-family:sans-serif;text-align:center;padding:40px;background:#f8fafc;'>"
     "<div style='max-width:380px;margin:auto;background:#fff;padding:24px;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,0.06);'>"
@@ -1759,6 +2102,105 @@ void handleWebExit() {
 // ============================================================================
 // KONEKSI WI-FI & FIREBASE REALTIME DATABASE (NON-BLOCKING)
 // ============================================================================
+void clearStoredFirebaseAuth() {
+  storedFbRefreshToken = "";
+  storedFbUid = "";
+  prefs.begin("sigas", false);
+  prefs.remove("fb_rtok");
+  prefs.remove("fb_uid");
+  prefs.end();
+}
+
+void persistFirebaseAuthIfChanged() {
+#if ENABLE_FIREBASE_ANON_AUTH
+  if (fbConfig.signer.test_mode || fbAuth.token.uid.length() == 0) return;
+  const char* rtokPtr = Firebase.getRefreshToken();
+  if (!rtokPtr || rtokPtr[0] == '\0') return;
+  String latestRtok = String(rtokPtr);
+  String latestUid = String(fbAuth.token.uid.c_str());
+  if (latestRtok == storedFbRefreshToken && latestUid == storedFbUid) return;
+
+  prefs.begin("sigas", false);
+  size_t wTok = prefs.putString("fb_rtok", latestRtok);
+  size_t wUid = prefs.putString("fb_uid", latestUid);
+  prefs.end();
+  if (wTok > 0 && wUid > 0) {
+    storedFbRefreshToken = latestRtok;
+    storedFbUid = latestUid;
+    Serial.printf("[NVS] Refresh token & UID Firebase tersimpan permanen (UID: %s).\n",
+                  storedFbUid.c_str());
+  }
+#endif
+}
+
+void configureAndStartFirebase() {
+  String dbUrl = FIREBASE_DATABASE_URL;
+  if (dbUrl.startsWith("https://")) dbUrl = dbUrl.substring(8);
+  if (dbUrl.startsWith("http://")) dbUrl = dbUrl.substring(7);
+  while (dbUrl.endsWith("/")) dbUrl = dbUrl.substring(0, dbUrl.length() - 1);
+
+  fbConfig.database_url = dbUrl;
+  fbConfig.api_key = FIREBASE_API_KEY;
+  fbConfig.timeout.serverResponse = 1500; // Timeout respons cepat agar safety loop tidak delay
+  fbConfig.signer.test_mode = false;
+
+#if ENABLE_FIREBASE_ANON_AUTH
+  bool authEstablished = false;
+
+  if (storedFbRefreshToken.length() > 0) {
+    Serial.println("[FIREBASE] Memulihkan sesi Anonymous Auth persisten dari NVS...");
+    Firebase.setIdToken(&fbConfig, "", 0, storedFbRefreshToken.c_str());
+    Firebase.begin(&fbConfig, &fbAuth);
+    if (fbConfig.signer.tokens.status == token_status_ready && fbAuth.token.uid.length() > 0) {
+      authEstablished = true;
+      persistFirebaseAuthIfChanged();
+      Serial.printf("[FIREBASE] Sesi Anonymous Auth dipulihkan (UID tetap: %s).\n", fbAuth.token.uid.c_str());
+    } else {
+      int errCode = fbConfig.signer.tokens.error.code;
+      Serial.printf("[FIREBASE] Pemulihan token NVS gagal (code=%d, msg=%s).\n",
+                    errCode, fbConfig.signer.tokens.error.message.c_str());
+      if (errCode >= 400) {
+        // Refresh token ditolak server -> hapus token lama agar dapat membuat UID baru
+        clearStoredFirebaseAuth();
+      } else {
+        // Error jaringan sementara: pertahankan refresh_token di NVS & coba ulang nanti
+        lastFbAuthRetryMillis = millis();
+        firebaseReady = false;
+        return;
+      }
+    }
+  }
+
+  if (!authEstablished) {
+    if (Firebase.signUp(&fbConfig, &fbAuth, "", "")) {
+      Serial.printf("[FIREBASE] Autentikasi Anonymous Auth baru aktif (UID: %s).\n", fbAuth.token.uid.c_str());
+      persistFirebaseAuthIfChanged();
+      Firebase.begin(&fbConfig, &fbAuth);
+    } else {
+      int errCode = fbConfig.signer.signupError.code;
+      Serial.printf("[FIREBASE] Anonymous Auth gagal (code=%d, %s).\n",
+                    errCode, fbConfig.signer.signupError.message.c_str());
+      if (errCode < 0) {
+        lastFbAuthRetryMillis = millis();
+        firebaseReady = false;
+        return;
+      }
+      fbConfig.signer.test_mode = true;
+      Firebase.begin(&fbConfig, &fbAuth);
+    }
+  }
+#else
+  fbConfig.signer.test_mode = true;
+  Firebase.begin(&fbConfig, &fbAuth);
+#endif
+
+  Firebase.reconnectWiFi(true);
+  firebaseReady = true;
+  Serial.printf("[FIREBASE] Siap terhubung ke %s (mode: %s)\n",
+                dbUrl.c_str(),
+                fbConfig.signer.test_mode ? "TEST_MODE" : "AUTH_UID");
+}
+
 void initWiFiAndFirebase() {
   const char* targetSsid = storedSsid.length() > 0 ? storedSsid.c_str() : DEFAULT_WIFI_SSID;
   const char* targetPass = storedPassword.c_str();
@@ -1776,24 +2218,9 @@ void initWiFiAndFirebase() {
 
   if (WiFi.status() == WL_CONNECTED) {
     Serial.printf("\n[WIFI] Terhubung! IP Lokal: %s\n", WiFi.localIP().toString().c_str());
-
-    configTime(7 * 3600, 0, "pool.ntp.org", "time.google.com");
+    configTime(timezoneOffsetSec, 0, "pool.ntp.org", "time.google.com");
     ntpSyncTriggered = true;
-
-    String dbUrl = FIREBASE_DATABASE_URL;
-    if (dbUrl.startsWith("https://")) dbUrl = dbUrl.substring(8);
-    if (dbUrl.startsWith("http://")) dbUrl = dbUrl.substring(7);
-    while (dbUrl.endsWith("/")) dbUrl = dbUrl.substring(0, dbUrl.length() - 1);
-
-    fbConfig.database_url = dbUrl;
-    fbConfig.signer.test_mode = true;
-    fbConfig.api_key = FIREBASE_API_KEY;
-    fbConfig.timeout.serverResponse = 1500; // Timeout respons cepat agar safety loop tidak delay
-
-    Firebase.begin(&fbConfig, &fbAuth);
-    Firebase.reconnectWiFi(true);
-    firebaseReady = true;
-    Serial.printf("[FIREBASE] Siap terhubung ke %s\n", dbUrl.c_str());
+    configureAndStartFirebase();
   } else {
     Serial.println("\n[WIFI] Belum terhubung. Beroperasi dalam Failsafe Autonomous Mode.");
   }
@@ -1802,24 +2229,15 @@ void initWiFiAndFirebase() {
 void retryWiFiNonBlocking() {
   if (WiFi.status() == WL_CONNECTED) {
     if (!ntpSyncTriggered) {
-      configTime(7 * 3600, 0, "pool.ntp.org", "time.google.com");
+      configTime(timezoneOffsetSec, 0, "pool.ntp.org", "time.google.com");
       ntpSyncTriggered = true;
     }
     if (!firebaseReady) {
-      String dbUrl = FIREBASE_DATABASE_URL;
-      if (dbUrl.startsWith("https://")) dbUrl = dbUrl.substring(8);
-      if (dbUrl.startsWith("http://")) dbUrl = dbUrl.substring(7);
-      while (dbUrl.endsWith("/")) dbUrl = dbUrl.substring(0, dbUrl.length() - 1);
-
-      fbConfig.database_url = dbUrl;
-      fbConfig.signer.test_mode = true;
-      fbConfig.api_key = FIREBASE_API_KEY;
-      fbConfig.timeout.serverResponse = 1500;
-
-      Firebase.begin(&fbConfig, &fbAuth);
-      Firebase.reconnectWiFi(true);
-      firebaseReady = true;
-      Serial.println("[FIREBASE] Terhubung kembali ke cloud!");
+      unsigned long now = millis();
+      if (lastFbAuthRetryMillis == 0 || (now - lastFbAuthRetryMillis >= 10000)) {
+        lastFbAuthRetryMillis = now;
+        configureAndStartFirebase();
+      }
     }
     return;
   }
@@ -1838,16 +2256,31 @@ void retryWiFiNonBlocking() {
 // ============================================================================
 // PUSH TELEMETRI KE FIREBASE REALTIME DATABASE (DIBACA APLIKASI FLUTTER)
 // ============================================================================
-bool cloudSessionRegistered = false;
-
 void sendTelemetryToFirebase() {
   if (WiFi.status() != WL_CONNECTED || !Firebase.ready()) return;
+  persistFirebaseAuthIfChanged();
 
   if (!cloudSessionRegistered) {
-    String authPath = "/devices/" + storedDeviceId + "/auth/pin";
+    String hwUidPath = "/devices/" + storedDeviceId + "/auth/hardware_uid";
+    String authHashPath = "/devices/" + storedDeviceId + "/auth/pin_hash";
+    String authPlainPath = "/devices/" + storedDeviceId + "/auth/pin";
     String infoPath = "/devices/" + storedDeviceId + "/info/device_name";
     String cmdPath = "/devices/" + storedDeviceId + "/commands";
-    Firebase.RTDB.setString(&fbdoTelemetry, authPath.c_str(), storedPairingPin.c_str());
+
+    bool hwRegOk = true;
+    if (!fbConfig.signer.test_mode && fbAuth.token.uid.length() > 0) {
+      hwRegOk = Firebase.RTDB.setString(&fbdoTelemetry, hwUidPath.c_str(), fbAuth.token.uid.c_str());
+    }
+
+    String expectedPinHash = computePinHash(storedDeviceId, storedPairingPin);
+    bool pinOk = Firebase.RTDB.getString(&fbdoTelemetry, authHashPath.c_str()) &&
+                 fbdoTelemetry.stringData() == expectedPinHash;
+    if (!pinOk) {
+      pinOk = Firebase.RTDB.setString(&fbdoTelemetry, authHashPath.c_str(), expectedPinHash.c_str());
+    }
+
+    // Hapus plaintext auth/pin bila masih ada agar PIN tidak terbaca terbuka di RTDB
+    Firebase.RTDB.deleteNode(&fbdoTelemetry, authPlainPath.c_str());
     Firebase.RTDB.setString(&fbdoTelemetry, infoPath.c_str(), ("SIGAS Unit " + storedDeviceId).c_str());
 
     FirebaseJson cleanCmd;
@@ -1858,8 +2291,17 @@ void sendTelemetryToFirebase() {
     cleanCmd.set("system_reset", false);
     Firebase.RTDB.updateNode(&fbdoTelemetry, cmdPath.c_str(), &cleanCmd);
 
-    cloudSessionRegistered = true;
-    Serial.println("[FIREBASE] Identitas unit, PIN & antrean perintah bersih terdaftar di Realtime Database.");
+    if (hwRegOk && pinOk) {
+      cloudSessionRegistered = true;
+      Serial.println("[FIREBASE] Identitas hardware, SHA-256 PIN hash & antrean perintah bersih terdaftar di RTDB.");
+    } else {
+      static unsigned long lastRegErrMillis = 0;
+      if (millis() - lastRegErrMillis >= 10000) {
+        lastRegErrMillis = millis();
+        Serial.printf("[FIREBASE ERROR] Registrasi unit ditolak RTDB: %s\n",
+                      fbdoTelemetry.errorReason().c_str());
+      }
+    }
   }
 
   String path = "/devices/" + storedDeviceId + "/telemetry";
@@ -1890,11 +2332,20 @@ void sendTelemetryToFirebase() {
   json.set("timer_remaining_sec", timerRemainingSec);
   json.set("timer_target_sec", timerTargetSec);
   json.set("timer_expired", timerExpiredLock);
+  json.set("tz_offset_sec", (int)timezoneOffsetSec);
   json.set("is_online", true);
   json.set("last_seen", (int)millis());
   json.set("server_ts/.sv", "timestamp");
 
-  Firebase.RTDB.updateNode(&fbdoTelemetry, path.c_str(), &json);
+  if (!Firebase.RTDB.updateNode(&fbdoTelemetry, path.c_str(), &json)) {
+    static unsigned long lastTelErrMillis = 0;
+    if (millis() - lastTelErrMillis >= 10000) {
+      lastTelErrMillis = millis();
+      Serial.printf("[FIREBASE ERROR] Gagal push telemetri: %s\n",
+                    fbdoTelemetry.errorReason().c_str());
+    }
+  }
+  flushPendingHardwareLogs();
 }
 
 // ============================================================================
@@ -1981,15 +2432,29 @@ void pollFirebaseCommands() {
                         timerRemainingSec / 60, timerRemainingSec % 60, timerRemainingSec);
           stateChanged = true;
         } else if (tAction == "PAUSE") {
+          if (!timerActive && reqDurationSec > 0) {
+            timerRemainingSec = reqDurationSec;
+            if (reqDurationSec > timerTargetSec) timerTargetSec = reqDurationSec;
+            timerActive = true;
+          }
           timerPaused = true;
           rotaryOverlayUntilMillis = millis() + TIMER_OVERLAY_SHOW_MS;
           triggerShortBeep(35);
           Serial.println("\n📲 [REMOTE TIMER] Timer Masak DIJEDA dari Aplikasi.");
           stateChanged = true;
         } else if (tAction == "RESUME") {
+          if (timerRemainingSec <= 0 && reqDurationSec > 0) {
+            timerRemainingSec = reqDurationSec;
+            if (reqDurationSec > timerTargetSec) timerTargetSec = reqDurationSec;
+          }
           if (timerRemainingSec > 0) {
             timerActive = true;
             timerPaused = false;
+            timerExpiredLock = false;
+            manualOverrideActive = false;
+            scheduleManualOverrideOpen = true;
+            currentState = STATE_NORMAL;
+            setSolenoid(true);
             timerLastTickMillis = millis();
             rotaryOverlayUntilMillis = millis() + TIMER_OVERLAY_SHOW_MS;
             triggerShortBeep(35);
@@ -2070,6 +2535,11 @@ void pollFirebaseCommands() {
       }
     }
 
+    // 6. PIN unit bersifat tetap bawaan pabrik; bersihkan antrean set_pin usang bila ada tanpa mengubah PIN
+    if (json.get(data, "set_pin")) {
+      Firebase.RTDB.deleteNode(&fbdoCmd, (path + "/set_pin").c_str());
+    }
+
     if (stateChanged) {
       sendTelemetryToFirebase();
     }
@@ -2087,12 +2557,29 @@ void pollFirebaseSettings() {
     FirebaseJson &json = fbdoCmd.jsonObject();
     FirebaseJsonData data;
 
-    // 1. Sinkronisasi Jam Real-Time ke Modul RTC DS3231 & Fallback Soft Clock (WIB UTC+7)
+    // 0. Sinkronisasi Zona Waktu Dinamis dari Ponsel Pengguna (WIB/WITA/WIT/Internasional)
+    if (json.get(data, "tz_offset_sec")) {
+      int32_t newOff = (int32_t)data.to<long>();
+      saveTimezoneOffsetPreference(newOff);
+    }
+
+    // 0b. Catat Parent Log ID Jadwal untuk keterkaitan Sub-Histori Otonom
+    if (json.get(data, "setting_log_id")) {
+      String logId = data.to<String>();
+      logId.trim();
+      if (logId.length() > 0) {
+        saveScheduleLogIdPreference(logId);
+      }
+    }
+
+    // 1. Sinkronisasi Jam Real-Time ke Modul RTC DS3231 & Fallback Soft Clock Sesuai Zona Waktu
     if (json.get(data, "sync_rtc_epoch")) {
       time_t epoch = (time_t)data.to<long>();
       if (epoch > 1700000000) {
-        setSystemDateTime(DateTime((uint32_t)(epoch + 25200)), true);
-        Serial.printf("⏰ [RTC] Jam sistem disinkronkan ke WIB (UTC+7): %ld\n", (long)(epoch + 25200));
+        int64_t localEpoch = (int64_t)epoch + (int64_t)timezoneOffsetSec;
+        setSystemDateTime(DateTime((uint32_t)localEpoch), true);
+        Serial.printf("⏰ [RTC] Jam sistem disinkronkan ke %s: %ld\n",
+                      formatTimezoneLabel(timezoneOffsetSec).c_str(), (long)localEpoch);
         Firebase.RTDB.deleteNode(&fbdoCmd, (path + "/sync_rtc_epoch").c_str());
       }
     }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../constants/app_colors.dart';
 import '../../services/auth_service.dart';
 import '../../services/language_service.dart';
@@ -7,8 +8,51 @@ import '../../services/language_service.dart';
 /// Dialog Pusat Kontak Darurat & Bantuan Teknis untuk Pemilik Kios
 class EmergencyContactsDialog extends StatelessWidget {
   final AuthService? authService;
+  final Future<bool> Function(Uri uri)? onDialUri;
 
-  const EmergencyContactsDialog({super.key, this.authService});
+  const EmergencyContactsDialog({
+    super.key,
+    this.authService,
+    this.onDialUri,
+  });
+
+  /// Normalisasi nomor telepon menjadi URI skema tel: yang valid untuk dialer ponsel.
+  static Uri buildTelUri(String rawNumber) {
+    final cleaned = rawNumber.replaceAll(RegExp(r'[^0-9+]'), '');
+    return Uri(scheme: 'tel', path: cleaned);
+  }
+
+  Future<void> _dialNumber(BuildContext context, String rawNumber) async {
+    final lang = LanguageService.instance;
+    final uri = buildTelUri(rawNumber);
+    if (uri.path.isEmpty) return;
+
+    bool launched = false;
+    try {
+      if (onDialUri != null) {
+        launched = await onDialUri!(uri);
+      } else {
+        launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    } catch (_) {
+      launched = false;
+    }
+
+    if (!launched && context.mounted) {
+      Clipboard.setData(ClipboardData(text: rawNumber));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            lang.t(
+              'Dialer tidak tersedia. Nomor $rawNumber disalin ke papan klip.',
+              'Phone dialer unavailable. Number $rawNumber copied to clipboard.',
+            ),
+          ),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -200,39 +244,79 @@ class EmergencyContactsDialog extends StatelessWidget {
                   subtitle,
                   style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                 ),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Text(
-                    number,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
-                      color: color,
-                      letterSpacing: 0.5,
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Text(
+                        number,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          color: color,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
                     ),
-                  ),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: color,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      icon: const Icon(Icons.call_rounded, size: 15),
+                      label: Text(
+                        lang.t('Panggil', 'Call'),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                      onPressed: () => _dialNumber(context, number),
+                    ),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.textSecondary,
+                        side: const BorderSide(color: AppColors.border),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      icon: const Icon(Icons.copy_rounded, size: 14),
+                      label: Text(
+                        lang.t('Salin', 'Copy'),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                      ),
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: number));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              lang.t(
+                                'Nomor $number berhasil disalin ke papan klip',
+                                'Number $number copied to clipboard',
+                              ),
+                            ),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),
-          ),
-          IconButton(
-            tooltip: lang.t('Salin Nomor', 'Copy Number'),
-            icon: const Icon(Icons.copy_rounded, size: 18, color: AppColors.textMuted),
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: number));
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(lang.t('Nomor $number berhasil disalin ke papan klip', 'Number $number copied to clipboard')),
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            },
           ),
         ],
       ),

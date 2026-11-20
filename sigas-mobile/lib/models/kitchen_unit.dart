@@ -45,8 +45,12 @@ class KitchenUnit {
   final bool manualOverrideClosed;
   final DateTime lastUpdated;
   final String? lastLatency;
-  final String pairingPin; // PIN Keamanan 6 Digit untuk pairing perangkat
+  final String pairingPin; // PIN / token verifikasi lokal (bukan untuk penyimpanan plaintext cloud)
   final String iconKey;    // 'stove', 'wok', 'grill', 'store', 'bakery', 'cafe', 'tank'
+  final String userRole;   // 'OWNER' (Pemilik Penuh) | 'STAFF' (Karyawan Operasional)
+
+  bool get isOwner => userRole.toUpperCase() != 'STAFF';
+  bool get isStaff => userRole.toUpperCase() == 'STAFF';
 
   const KitchenUnit({
     required this.id,
@@ -79,6 +83,7 @@ class KitchenUnit {
     this.lastLatency = '0.32s',
     this.pairingPin = '123456',
     this.iconKey = 'stove',
+    this.userRole = 'OWNER',
   });
 
   /// Bit 0 = Minggu, Bit 1 = Senin .. Bit 6 = Sabtu (sesuai ESP32 RTClib dayOfTheWeek)
@@ -188,6 +193,7 @@ class KitchenUnit {
     String? lastLatency,
     String? pairingPin,
     String? iconKey,
+    String? userRole,
   }) {
     return KitchenUnit(
       id: id ?? this.id,
@@ -220,6 +226,7 @@ class KitchenUnit {
       lastLatency: lastLatency ?? this.lastLatency,
       pairingPin: pairingPin ?? this.pairingPin,
       iconKey: iconKey ?? this.iconKey,
+      userRole: userRole ?? this.userRole,
     );
   }
 

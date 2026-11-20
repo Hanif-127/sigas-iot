@@ -5,6 +5,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../constants/app_colors.dart';
 import '../../services/sigas_service.dart';
 import '../../services/language_service.dart';
+import '../widgets/wifi_setup_wizard_dialog.dart';
 
 /// Layar Pindai QR & Verifikasi PIN Keamanan Perangkat SIGAS
 class QrScannerScreen extends StatefulWidget {
@@ -538,6 +539,37 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                   ),
                 ),
               ),
+              const SizedBox(height: 8),
+
+              // Pintasan Wizard Setup Wi-Fi Unit Baru (SIGAS-Setup / 192.168.4.1)
+              InkWell(
+                onTap: () => WifiSetupWizardDialog.show(ctx),
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentLight,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.accent.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.wifi_tethering_rounded, size: 15, color: AppColors.accentDark),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          lang.t(
+                            'Panduan Setup Wi-Fi Alat Baru (SIGAS-Setup / 192.168.4.1)',
+                            'New Unit Wi-Fi Setup Guide (SIGAS-Setup / 192.168.4.1)',
+                          ),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.accentDark),
+                        ),
+                      ),
+                      const Icon(Icons.arrow_forward_ios_rounded, size: 11, color: AppColors.accentDark),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
           actions: [
@@ -938,24 +970,46 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                         ),
                       ),
 
-                    // Tombol Input Manual di Bagian Bawah
+                    // Tombol Input Manual & Setup Wi-Fi Unit Baru di Bagian Bawah
                     Padding(
                       padding: const EdgeInsets.only(bottom: 24, left: 24, right: 24),
-                      child: TextButton.icon(
-                        style: TextButton.styleFrom(
-                          backgroundColor: Colors.black.withValues(alpha: 0.65),
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            side: const BorderSide(color: Colors.white24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextButton.icon(
+                            style: TextButton.styleFrom(
+                              backgroundColor: Colors.black.withValues(alpha: 0.65),
+                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                side: const BorderSide(color: Colors.white24),
+                              ),
+                            ),
+                            onPressed: _showManualInputDialog,
+                            icon: const Icon(Icons.pin_rounded, size: 18, color: Colors.white),
+                            label: Text(
+                              lang.t('Input ID & PIN Keamanan Manual', 'Manual Device ID & PIN Entry'),
+                              style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                            ),
                           ),
-                        ),
-                        onPressed: _showManualInputDialog,
-                        icon: const Icon(Icons.pin_rounded, size: 18, color: Colors.white),
-                        label: Text(
-                          lang.t('Input ID & PIN Keamanan Manual', 'Manual Device ID & PIN Entry'),
-                          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
-                        ),
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            style: TextButton.styleFrom(
+                              backgroundColor: AppColors.primaryDark.withValues(alpha: 0.8),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
+                              ),
+                            ),
+                            onPressed: () => WifiSetupWizardDialog.show(context),
+                            icon: const Icon(Icons.wifi_tethering_rounded, size: 16, color: Colors.white),
+                            label: Text(
+                              lang.t('Setup Wi-Fi Unit Baru (192.168.4.1)', 'New Unit Wi-Fi Setup (192.168.4.1)'),
+                              style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

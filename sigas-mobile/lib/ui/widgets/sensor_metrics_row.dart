@@ -151,13 +151,19 @@ class _MetricCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    color: isWarning ? AppColors.warningDark : AppColors.textPrimary,
-                    height: 1,
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value,
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w900,
+                        color: isWarning ? AppColors.warningDark : AppColors.textPrimary,
+                        height: 1,
+                      ),
+                    ),
                   ),
                 ),
                 Padding(

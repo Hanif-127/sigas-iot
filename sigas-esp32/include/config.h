@@ -17,6 +17,10 @@
 #define DEFAULT_DEVICE_ID           "U-01"
 // PIN Keamanan 6 Digit untuk pairing resmi ke aplikasi mobile
 #define DEFAULT_PAIRING_PIN         "123456"
+// Default zona waktu (detik dari UTC; 25200 = UTC+7 WIB, otomatis disinkronkan dari HP)
+#define DEFAULT_TIMEZONE_OFFSET_SEC 25200
+// Set ke 1 jika Anonymous Sign-In sudah diaktifkan di Firebase Authentication Console (otomatis fallback ke test_mode bila belum)
+#define ENABLE_FIREBASE_ANON_AUTH   1
 
 // ============================================================================
 // KONFIGURASI ACCESS POINT (HOTSPOT WEB CONFIG PORTAL)

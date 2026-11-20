@@ -3,6 +3,7 @@ import '../../constants/app_colors.dart';
 import '../../services/sigas_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/language_service.dart';
+import '../../utils/toast_translator.dart';
 import 'home_tab.dart';
 import 'schedule_tab.dart';
 import 'history_tab.dart';
@@ -43,7 +44,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               IndexedStack(
                 index: _activeTabIndex,
                 children: [
-                  HomeTab(service: service),
+                  HomeTab(service: service, authService: widget.authService),
                   ScheduleTab(service: service),
                   HistoryTab(service: service),
                   SettingsTab(service: service, authService: widget.authService),
@@ -243,7 +244,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    _translateToastTitle(toast.title, lang),
+                    ToastTranslator.translateTitle(toast.title, lang),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -255,7 +256,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    _translateToastMessage(toast.message, lang),
+                    ToastTranslator.translateMessage(toast.message, lang),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -288,83 +289,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         ),
       ),
     );
-  }
-
-  String _translateToastTitle(String title, LanguageService lang) {
-    if (!lang.isEnglish) return title;
-    switch (title) {
-      case 'Katup Gas Ditutup': return 'Gas Valve Closed';
-      case 'Katup Gas Dibuka': return 'Gas Valve Opened';
-      case 'Buzzer Dibisukan': return 'Buzzer Muted';
-      case 'Sistem Direset Normal': return 'System Reset to Normal';
-      case 'Timer Dibatalkan': return 'Timer Cancelled';
-      case 'Timer Masak Aktif': return 'Cooking Timer Active';
-      case 'Timer Masak Selesai':
-      case 'Timer Masak Selesai (00:00)':
-      case 'Timer Masak Selesai (00:00)!':
-        return 'Cooking Timer Finished (00:00)';
-      case 'Jadwal Operasional Aktif': return 'Operational Schedule Active';
-      case 'Jadwal Dinonaktifkan': return 'Schedule Disabled';
-      case 'Jadwal Dihapus': return 'Schedule Deleted';
-      case 'Gagal Pairing': return 'Pairing Failed';
-      case 'Belum Ada Perangkat': return 'No Device Connected';
-      case 'Gagal Mengirim Perintah': return 'Command Failed';
-      case 'Mode Toko Tutup': return 'Store Closing Mode';
-      case 'Skenario: Dapur Normal': return 'Scenario: Normal Kitchen';
-      case 'Skenario: Rembesan Gas': return 'Scenario: Gas Seepage';
-      default: return title;
-    }
-  }
-
-  String _translateToastMessage(String message, LanguageService lang) {
-    if (!lang.isEnglish) return message;
-    if (message.contains('Aliran gas regulator berhasil dimatikan secara manual.')) {
-      return 'Regulator gas flow successfully turned off manually.';
-    }
-    if (message.contains('Aliran gas dibuka kembali untuk operasional dapur.')) {
-      return 'Gas flow opened for kitchen operations.';
-    }
-    if (message.contains('Alarm lokal dapur telah dibisukan.')) {
-      return 'Local kitchen alarm muted. Please check gas source promptly.';
-    }
-    if (message.contains('Kondisi dapur telah dinormalkan dan katup dibuka kembali.')) {
-      return 'Kitchen status normalized and valve reopened.';
-    }
-    if (message.contains('Timer masak telah direset kembali ke 00:00.')) {
-      return 'Cooking timer has been reset to 00:00.';
-    }
-    if (message.contains('Jadwal jam operasional') && message.contains('berhasil disimpan')) {
-      return message
-          .replaceAll('Jadwal jam operasional', 'Operating hours schedule')
-          .replaceAll('berhasil disimpan & diaktifkan.', 'saved & activated.');
-    }
-    if (message.contains('berhasil disimpan ke RTC')) {
-      return message
-          .replaceAll('Sinkronisasi jam operasional', 'Operating hours sync')
-          .replaceAll('berhasil disimpan ke RTC.', 'saved & synced.');
-    }
-    if (message.contains('Penguncian otomatis jam operasional telah dinonaktifkan.')) {
-      return 'Automatic operating hours locking has been disabled.';
-    }
-    if (message.contains('Jadwal berhasil dihapus dan disinkronkan.')) {
-      return 'Schedule deleted and synchronized.';
-    }
-    if (message.contains('Aliran gas dibuka. Kompor akan dimatikan otomatis saat waktu mencapai 00:00.')) {
-      return 'Gas flow opened. Stove will shut off automatically when timer reaches 00:00.';
-    }
-    if (message.contains('Aliran gas kompor otomatis ditutup')) {
-      return 'Stove gas flow closed automatically for kitchen safety.';
-    }
-    if (message.contains('Waktu masak habis!')) {
-      return 'Cooking time ended! Stove gas flow has been shut off automatically.';
-    }
-    if (message.contains('Silakan hubungkan unit alat SIGAS terlebih dahulu.')) {
-      return 'Please connect a SIGAS hardware unit first.';
-    }
-    if (message.contains('Gas otomatis diputus')) {
-      return message.replaceAll('Gas otomatis diputus', 'Gas automatically cut off');
-    }
-    return message;
   }
 
   Widget _buildBottomNav() {

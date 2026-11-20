@@ -264,17 +264,22 @@ class _ScheduleTabState extends State<ScheduleTab> {
       context: context,
       initialTime: initialTime,
       builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.primary,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: AppColors.textPrimary,
-              secondary: AppColors.accent,
-            ),
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            alwaysUse24HourFormat: !LanguageService.instance.isEnglish,
           ),
-          child: child!,
+          child: Theme(
+            data: Theme.of(context).copyWith(
+              colorScheme: const ColorScheme.light(
+                primary: AppColors.primary,
+                onPrimary: Colors.white,
+                surface: Colors.white,
+                onSurface: AppColors.textPrimary,
+                secondary: AppColors.accent,
+              ),
+            ),
+            child: child!,
+          ),
         );
       },
     );
@@ -486,7 +491,6 @@ class _ScheduleTabState extends State<ScheduleTab> {
                   child: Column(
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           _buildStepButton(
                             label: '-1m',
@@ -502,50 +506,60 @@ class _ScheduleTabState extends State<ScheduleTab> {
                               }
                             },
                           ),
-                          InkWell(
-                            onTap: () => _showCustomTimerInputDialog(displayedSec),
-                            borderRadius: BorderRadius.circular(12),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              child: Column(
-                                children: [
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        _formatDurationMMSS(displayedSec),
-                                        style: TextStyle(
-                                          fontSize: 34,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 1.5,
-                                          color: unit.timerActive
-                                              ? AppColors.primaryAccent
-                                              : AppColors.textPrimary,
-                                        ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: InkWell(
+                              onTap: () => _showCustomTimerInputDialog(displayedSec),
+                              borderRadius: BorderRadius.circular(12),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                                child: Column(
+                                  children: [
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            _formatDurationMMSS(displayedSec),
+                                            style: TextStyle(
+                                              fontSize: 32,
+                                              fontWeight: FontWeight.w900,
+                                              letterSpacing: 1.2,
+                                              color: unit.timerActive
+                                                  ? AppColors.primaryAccent
+                                                  : AppColors.textPrimary,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          const Icon(
+                                            Icons.edit_outlined,
+                                            size: 15,
+                                            color: AppColors.primary,
+                                          ),
+                                        ],
                                       ),
-                                      const SizedBox(width: 6),
-                                      const Icon(
-                                        Icons.edit_outlined,
-                                        size: 16,
-                                        color: AppColors.primary,
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    unit.timerActive
-                                        ? LanguageService.instance.t('Otomatis Tutup Katup saat 00:00', 'Auto Cut-Off at 00:00')
-                                        : LanguageService.instance.t('Ketuk untuk ubah / Atur dari unit SIGAS', 'Tap to edit / Adjust on SIGAS unit'),
-                                    style: const TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textMuted,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      unit.timerActive
+                                          ? LanguageService.instance.t('Otomatis Tutup Katup saat 00:00', 'Auto Cut-Off at 00:00')
+                                          : LanguageService.instance.t('Ketuk untuk ubah / Atur dari unit SIGAS', 'Tap to edit / Adjust on SIGAS unit'),
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
+                          const SizedBox(width: 6),
                           _buildStepButton(
                             label: '+1m',
                             onTap: () {
@@ -652,9 +666,12 @@ class _ScheduleTabState extends State<ScheduleTab> {
                         widget.service.startCookingTimer(startSec);
                       },
                       icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                      label: Text(
-                        '${lang.t("Mulai Timer", "Start Timer")} (${_formatDurationMMSS(displayedSec)}) & ${lang.t("Buka Katup", "Open Valve")}',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '${lang.t("Mulai Timer", "Start Timer")} (${_formatDurationMMSS(displayedSec)}) & ${lang.t("Buka Katup", "Open Valve")}',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ),
                   )
@@ -753,6 +770,36 @@ class _ScheduleTabState extends State<ScheduleTab> {
 
           const SizedBox(height: 6),
 
+          if (unit.isStaff)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.warningLight,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.warning.withValues(alpha: 0.45)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.lock_person_outlined, size: 18, color: AppColors.warning),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      lang.t(
+                        'Mode Karyawan — Jadwal buka & tutup hanya dapat diubah oleh Pemilik unit.',
+                        'Staff Mode — Opening & closing schedules can only be edited by the unit Owner.',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
           // Daftar Jadwal Aktif
           if (schedules.isEmpty)
             Container(
@@ -817,12 +864,14 @@ class _ScheduleTabState extends State<ScheduleTab> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      lang.t('Atur Jam Operasional Dapur', 'Set Kitchen Operating Hours'),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                    Expanded(
+                      child: Text(
+                        lang.t('Atur Jam Operasional Dapur', 'Set Kitchen Operating Hours'),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ),
                   ],
@@ -864,42 +913,48 @@ class _ScheduleTabState extends State<ScheduleTab> {
                 ),
                 const SizedBox(height: 8),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: List.generate(_dayNames.length, (idx) {
                     final isSelected = _selectedDayIndices.contains(idx);
                     final dayDisplayNames = lang.isEnglish
                         ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
                         : _dayNames;
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: () {
-                        setState(() {
-                          if (isSelected) {
-                            if (_selectedDayIndices.length > 1) {
-                              _selectedDayIndices.remove(idx);
-                            }
-                          } else {
-                            _selectedDayIndices.add(idx);
-                          }
-                        });
-                      },
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: isSelected ? AppColors.primary : AppColors.surfaceSubtle,
+                    return Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(right: idx == _dayNames.length - 1 ? 0 : 4),
+                        child: InkWell(
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isSelected ? AppColors.primary : AppColors.border,
-                          ),
-                        ),
-                        child: Text(
-                          dayDisplayNames[idx],
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: isSelected ? Colors.white : AppColors.textSecondary,
+                          onTap: () {
+                            setState(() {
+                              if (isSelected) {
+                                if (_selectedDayIndices.length > 1) {
+                                  _selectedDayIndices.remove(idx);
+                                }
+                              } else {
+                                _selectedDayIndices.add(idx);
+                              }
+                            });
+                          },
+                          child: Container(
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: isSelected ? AppColors.primary : AppColors.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: isSelected ? AppColors.primary : AppColors.border,
+                              ),
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                dayDisplayNames[idx],
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: isSelected ? Colors.white : AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -921,9 +976,12 @@ class _ScheduleTabState extends State<ScheduleTab> {
                     ),
                     onPressed: _saveSchedule,
                     icon: const Icon(Icons.save_rounded, size: 18),
-                    label: Text(
-                      lang.t('Simpan & Aktifkan Jadwal', 'Save & Activate Schedule'),
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        lang.t('Simpan & Aktifkan Jadwal', 'Save & Activate Schedule'),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
                 ),
@@ -974,7 +1032,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(12),
@@ -1057,7 +1115,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${lang.t("Buka", "Open")} ${item.openTime} • ${lang.t("Kunci Gas", "Lock Gas")} ${item.closeTime}',
+                  '${lang.t("Buka", "Open")} ${lang.formatClock(item.openTime)} • ${lang.t("Kunci Gas", "Lock Gas")} ${lang.formatClock(item.closeTime)}',
                   style: const TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
@@ -1102,14 +1160,21 @@ class _ScheduleTabState extends State<ScheduleTab> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  timeValue,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.textPrimary,
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      LanguageService.instance.formatClock(timeValue),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
                   ),
                 ),
+                const SizedBox(width: 4),
                 const Icon(Icons.schedule, size: 16, color: AppColors.primaryDark),
               ],
             ),

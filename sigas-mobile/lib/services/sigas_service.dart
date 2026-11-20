@@ -1,12 +1,18 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/app_config.dart';
 import '../models/kitchen_unit.dart';
 import '../models/incident_log.dart';
 import '../models/schedule_model.dart';
+import '../utils/pin_security.dart';
+import 'language_service.dart';
+import 'notification_service.dart';
 
 /// Notification Toast Event
 class ToastMessage {
@@ -22,12 +28,72 @@ class ToastMessage {
   }) : timestamp = DateTime.now();
 }
 
+class _PendingValveCommand {
+  final ValveStatus targetStatus;
+  final DateTime sentAt;
+  final int commandSeq;
+
+  const _PendingValveCommand({
+    required this.targetStatus,
+    required this.sentAt,
+    required this.commandSeq,
+  });
+}
+
+class _PendingTimerCommand {
+  final bool targetActive;
+  final bool targetPaused;
+  final int? expectedSeconds;
+  final bool isDurationAdjust;
+  final DateTime sentAt;
+  final int commandSeq;
+
+  const _PendingTimerCommand({
+    required this.targetActive,
+    required this.targetPaused,
+    this.expectedSeconds,
+    this.isDurationAdjust = false,
+    required this.sentAt,
+    required this.commandSeq,
+  });
+}
+
+/// Hasil inspeksi status kepemilikan & akses unit di Firebase RTDB
+class UnitCloudAccessStatus {
+  final String? cloudOwnerUid;
+  final String? cloudOwnerEmail;
+  final String? currentUid;
+  final bool allowStaffPairing;
+  final List<Map<String, dynamic>> members;
+  final bool hasOwnerMismatch;
+  final bool hasNoOwner;
+  final String? errorMessage;
+
+  const UnitCloudAccessStatus({
+    this.cloudOwnerUid,
+    this.cloudOwnerEmail,
+    this.currentUid,
+    this.allowStaffPairing = false,
+    this.members = const [],
+    this.hasOwnerMismatch = false,
+    this.hasNoOwner = false,
+    this.errorMessage,
+  });
+}
+
 /// Service Utama SIGAS: Logika Hirarki 3 Lapis, Sinkronisasi Telemetri, & Multi-Unit
 class SigasService extends ChangeNotifier {
+  static const String _prefCachedDevicesPrefix = 'sigas_cached_devices_';
+  static const String _prefPendingDevicesPrefix = 'sigas_pending_devices_';
+  static const String _prefSelectedUnitPrefix = 'sigas_selected_unit_';
+  static const String _prefGasHistoryPrefix = 'sigas_gas_history_';
+  static const int maxGasHistoryPoints = 120;
+
   // Daftar unit perangkat milik pengguna (Kosong saat akun baru, terisi jika mode tamu atau sudah pairing)
   List<KitchenUnit> _units = [];
   bool _isGuestMode = false;
   String? _activeUserId;
+  String? _userDevicesInitStartedForUid;
   StreamSubscription<DatabaseEvent>? _userDevicesSubscription;
 
   int _selectedUnitIndex = 0;
@@ -60,20 +126,18 @@ class SigasService extends ChangeNotifier {
 
   /// Hubungkan status login akun (Manusia Asli vs Mode Tamu)
   void attachUser(String? uid, {required bool isGuest}) {
-    if (_activeUserId == uid && _isGuestMode == isGuest && (_units.isNotEmpty || (!isGuest && uid != null))) {
+    if (_activeUserId == uid &&
+        _isGuestMode == isGuest &&
+        (_units.isNotEmpty || (!isGuest && uid != null && _userDevicesInitStartedForUid == uid) || (!isGuest && uid == null))) {
       return;
     }
     _activeUserId = uid;
     _isGuestMode = isGuest;
+    _userDevicesInitStartedForUid = (!isGuest && uid != null) ? uid : null;
 
     _userDevicesSubscription?.cancel();
-    _telemetrySubscription?.cancel();
-    _scheduleSubscription?.cancel();
-    _logsSubscription?.cancel();
-    _unitGasHistories.clear();
-    _unitLastHeartbeatAt.clear();
-    _unitLastPacketSignature.clear();
-    _activeScheduleLogId.clear();
+    _userDevicesSubscription = null;
+    _clearActiveDeviceStreams(clearData: true);
 
     if (_isGuestMode) {
       // Mode Tamu: Siapkan 3 unit, jadwal, & riwayat awal
@@ -166,19 +230,193 @@ class SigasService extends ChangeNotifier {
       notifyListeners();
       _listenToCurrentUnitTelemetry();
     } else if (uid != null) {
-      // Akun Manusia Asli: Mulai bersih tanpa data dummy, dengarkan perangkat & log nyata Firebase
+      // Akun Manusia Asli: Muat cache perangkat lokal lebih dulu agar tidak hilang saat offline/cold-start, lalu sinkron Firebase
       _units = [];
       _schedules.clear();
       _incidentLogs.clear();
       _selectedUnitIndex = 0;
       notifyListeners();
-      _listenToUserDevices(uid);
+      unawaited(_initUserDevicesFlow(uid));
     } else {
       _units = [];
       _schedules.clear();
       _incidentLogs.clear();
       _selectedUnitIndex = 0;
+      _syncNotificationSubscriptions();
       notifyListeners();
+    }
+  }
+
+  void _syncNotificationSubscriptions() {
+    if (!_enableNotifications) return;
+    unawaited(
+      NotificationService.instance.syncUserDeviceSubscriptions(
+        uid: _activeUserId,
+        unitIds: _units.map((u) => u.id).toList(),
+        isGuest: _isGuestMode,
+        firebaseDb: _firebaseDb,
+      ),
+    );
+  }
+
+  Future<void> _initUserDevicesFlow(String uid) async {
+    await _restoreCachedUnitsForUser(uid);
+    if (_disposed || _activeUserId != uid || _isGuestMode) return;
+    _listenToUserDevices(uid);
+    unawaited(_syncPendingUnitsToCloud(uid));
+  }
+
+  Future<void> _restoreCachedUnitsForUser(String uid) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (_disposed || _activeUserId != uid || _isGuestMode) return;
+      final raw = prefs.getString('$_prefCachedDevicesPrefix$uid');
+      if (raw == null || raw.isEmpty) return;
+
+      final decoded = jsonDecode(raw);
+      if (decoded is! List || decoded.isEmpty) return;
+
+      final restored = <KitchenUnit>[];
+      for (final item in decoded) {
+        if (item is Map) {
+          final id = item['id']?.toString().trim() ?? '';
+          if (id.isEmpty) continue;
+          final isDemoU07 = (id == 'U-07');
+          final rawDays = (item['active_days'] as List<dynamic>?)
+                  ?.map((e) => e.toString())
+                  .toList() ??
+              const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'];
+          restored.add(KitchenUnit(
+            id: id,
+            name: item['name']?.toString() ?? 'Unit $id',
+            category: item['category']?.toString() ?? 'Tabung LPG • Dapur Kios',
+            gasPpm: isDemoU07 ? 82.0 : 0.0,
+            temperature: isDemoU07 ? 28.5 : 0.0,
+            humidity: isDemoU07 ? 62.0 : 0.0,
+            mq6Valid: isDemoU07,
+            dhtValid: isDemoU07,
+            rtcValid: isDemoU07,
+            valveStatus: ValveStatus.open,
+            safetyState: SystemSafetyState.normal,
+            openTime: item['open_time']?.toString() ?? '06:00',
+            closeTime: item['close_time']?.toString() ?? '21:00',
+            activeDays: rawDays,
+            scheduleEnabled: (item['schedule_enabled'] as bool?) ?? true,
+            isConnected: isDemoU07,
+            lastUpdated: DateTime.now(),
+            pairingPin: item['pin_hash']?.toString() ??
+                (item['pin'] != null
+                    ? PinSecurity.hashPin(id, item['pin'].toString())
+                    : PinSecurity.hashPin(id, '123456')),
+            iconKey: item['icon_key']?.toString() ?? 'stove',
+            userRole: item['user_role']?.toString() ?? 'OWNER',
+          ));
+        }
+      }
+
+      if (restored.isNotEmpty && _units.isEmpty && _activeUserId == uid && !_isGuestMode) {
+        _units = restored;
+        final savedSelectedId = prefs.getString('$_prefSelectedUnitPrefix$uid');
+        if (savedSelectedId != null) {
+          final idx = _units.indexWhere((u) => u.id == savedSelectedId);
+          if (idx >= 0) _selectedUnitIndex = idx;
+        }
+        notifyListeners();
+        _listenToCurrentUnitTelemetry();
+      }
+    } catch (e) {
+      debugPrint('Error restoring cached user devices: $e');
+    }
+  }
+
+  Future<void> _saveCachedUnitsForUser(String uid) async {
+    if (_isGuestMode) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final payload = _units
+          .map((u) => {
+                'id': u.id,
+                'name': u.name,
+                'category': u.category,
+                'pin_hash': u.pairingPin.length == 64
+                    ? u.pairingPin
+                    : PinSecurity.hashPin(u.id, u.pairingPin),
+                'user_role': u.userRole,
+                'icon_key': u.iconKey,
+                'open_time': u.openTime,
+                'close_time': u.closeTime,
+                'active_days': u.activeDays,
+                'schedule_enabled': u.scheduleEnabled,
+              })
+          .toList();
+      await prefs.setString('$_prefCachedDevicesPrefix$uid', jsonEncode(payload));
+      if (_units.isNotEmpty) {
+        await prefs.setString('$_prefSelectedUnitPrefix$uid', currentUnit.id);
+      } else {
+        await prefs.remove('$_prefSelectedUnitPrefix$uid');
+      }
+    } catch (e) {
+      debugPrint('Error saving cached user devices: $e');
+    }
+  }
+
+  Future<Set<String>> _getPendingSyncDeviceIds(String uid) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return (prefs.getStringList('$_prefPendingDevicesPrefix$uid') ?? const <String>[]).toSet();
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
+  Future<void> _markDevicePendingSync(String uid, String unitId, {required bool pending}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = '$_prefPendingDevicesPrefix$uid';
+      final set = (prefs.getStringList(key) ?? const <String>[]).toSet();
+      if (pending) {
+        set.add(unitId);
+      } else {
+        set.remove(unitId);
+      }
+      await prefs.setStringList(key, set.toList());
+    } catch (e) {
+      debugPrint('Error updating pending device sync set: $e');
+    }
+  }
+
+  Future<bool> _pushDeviceRegistrationToCloud(String uid, KitchenUnit unit) async {
+    if (_firebaseDb == null) return false;
+    try {
+      final pinHash = unit.pairingPin.length == 64
+          ? unit.pairingPin
+          : PinSecurity.hashPin(unit.id, unit.pairingPin);
+      await _firebaseDb!.ref('users/$uid/devices/${unit.id}').set({
+        'id': unit.id,
+        'name': unit.name,
+        'category': unit.category,
+        'pin_hash': pinHash,
+        'user_role': unit.userRole,
+        'icon_key': unit.iconKey,
+        'paired_at': ServerValue.timestamp,
+      });
+      await _markDevicePendingSync(uid, unit.id, pending: false);
+      return true;
+    } catch (e) {
+      debugPrint('Cloud device registration sync deferred for ${unit.id}: $e');
+      await _markDevicePendingSync(uid, unit.id, pending: true);
+      return false;
+    }
+  }
+
+  Future<void> _syncPendingUnitsToCloud(String uid) async {
+    if (_firebaseDb == null) return;
+    final pendingIds = await _getPendingSyncDeviceIds(uid);
+    if (pendingIds.isEmpty) return;
+    for (final unit in _units) {
+      if (pendingIds.contains(unit.id)) {
+        await _pushDeviceRegistrationToCloud(uid, unit);
+      }
     }
   }
 
@@ -186,26 +424,44 @@ class SigasService extends ChangeNotifier {
   void _listenToUserDevices(String uid) {
     if (_firebaseDb == null) return;
     _userDevicesSubscription?.cancel();
-    _userDevicesSubscription = _firebaseDb!.ref('users/$uid/devices').onValue.listen((event) {
+    final devicesRef = _firebaseDb!.ref('users/$uid/devices');
+    try {
+      devicesRef.keepSynced(true);
+    } catch (_) {}
+
+    _userDevicesSubscription = devicesRef.onValue.listen((event) async {
+      if (_disposed || _activeUserId != uid || _isGuestMode) return;
       final snap = event.snapshot;
+      final pendingIds = await _getPendingSyncDeviceIds(uid);
+      if (_disposed || _activeUserId != uid || _isGuestMode) return;
+
       if (snap.exists && snap.value != null && snap.value is Map) {
+        final previousSelectedId = _units.isNotEmpty ? currentUnit.id : null;
         final devicesMap = snap.value as Map;
         final List<KitchenUnit> loadedUnits = [];
+        final Set<String> seenIds = {};
+
         devicesMap.forEach((key, val) {
           if (val is Map) {
             final id = val['id']?.toString() ?? key.toString();
             final name = val['name']?.toString() ?? 'Unit $id';
             final cat = val['category']?.toString() ?? 'Tabung LPG • Dapur Kios';
-            final pin = val['pin']?.toString() ?? '123456';
+            final storedHash = val['pin_hash']?.toString() ??
+                (val['pin'] != null
+                    ? PinSecurity.hashPin(id, val['pin'].toString())
+                    : PinSecurity.hashPin(id, '123456'));
+            final userRole = val['user_role']?.toString() ?? 'OWNER';
             final iconKey = val['icon_key']?.toString() ?? 'stove';
+            seenIds.add(id);
 
-            // Pertahankan data telemetri jika unit sudah ada
+            // Pertahankan data telemetri & jadwal lokal jika unit sudah ada di memori
             final existingIndex = _units.indexWhere((u) => u.id == id);
             if (existingIndex >= 0) {
               loadedUnits.add(_units[existingIndex].copyWith(
                 name: name,
                 category: cat,
-                pairingPin: pin,
+                pairingPin: storedHash,
+                userRole: userRole,
                 iconKey: iconKey,
               ));
             } else {
@@ -224,28 +480,134 @@ class SigasService extends ChangeNotifier {
                 safetyState: SystemSafetyState.normal,
                 isConnected: isDemoU07,
                 lastUpdated: DateTime.now(),
-                pairingPin: pin,
+                pairingPin: storedHash,
+                userRole: userRole,
                 iconKey: iconKey,
               ));
             }
           }
         });
 
+        // Pertahankan perangkat lokal yang masih menunggu sinkronisasi ke cloud
+        for (final localUnit in _units) {
+          if (pendingIds.contains(localUnit.id) && !seenIds.contains(localUnit.id)) {
+            loadedUnits.add(localUnit);
+            unawaited(_pushDeviceRegistrationToCloud(uid, localUnit));
+          }
+        }
+
         _units = loadedUnits;
-        if (_selectedUnitIndex >= _units.length) {
-          _selectedUnitIndex = _units.isNotEmpty ? 0 : 0;
+        if (previousSelectedId != null) {
+          final preservedIdx = _units.indexWhere((u) => u.id == previousSelectedId);
+          _selectedUnitIndex = preservedIdx >= 0 ? preservedIdx : 0;
+        } else if (_selectedUnitIndex >= _units.length) {
+          _selectedUnitIndex = 0;
+        }
+        await _saveCachedUnitsForUser(uid);
+        _syncNotificationSubscriptions();
+        for (final unit in _units) {
+          if (canSyncUnitToCloud(unit)) {
+            unawaited(_ensureCloudUnitMembership(uid, unit));
+          }
         }
         notifyListeners();
         if (_units.isNotEmpty) {
           _listenToCurrentUnitTelemetry();
         }
       } else {
-        // Akun belum menghubungkan perangkat apapun
+        // Jangan hapus daftar perangkat lokal jika masih offline atau masih ada pending pair
+        if (pendingIds.isNotEmpty) {
+          unawaited(_syncPendingUnitsToCloud(uid));
+          return;
+        }
+        bool serverConnected = false;
+        try {
+          final connSnap = await _firebaseDb!
+              .ref('.info/connected')
+              .get()
+              .timeout(const Duration(seconds: 2));
+          serverConnected = connSnap.value == true;
+        } catch (_) {}
+
+        if (!serverConnected) {
+          return;
+        }
+
+        // Pastikan ulang ke server sebelum menyimpulkan akun memang kosong
+        try {
+          final verifySnap = await devicesRef.get().timeout(const Duration(seconds: 3));
+          if (verifySnap.exists && verifySnap.value != null) {
+            return;
+          }
+        } catch (_) {
+          return;
+        }
+
+        if (_disposed || _activeUserId != uid || _isGuestMode) return;
         _units = [];
         _selectedUnitIndex = 0;
+        _clearActiveDeviceStreams(clearData: true);
+        await _saveCachedUnitsForUser(uid);
+        _syncNotificationSubscriptions();
+        for (final unit in _units) {
+          if (canSyncUnitToCloud(unit)) {
+            unawaited(_ensureCloudUnitMembership(uid, unit));
+          }
+        }
         notifyListeners();
       }
+    }, onError: (err) {
+      debugPrint('Error listening to user devices: $err');
     });
+  }
+
+  /// Parsing terpusat untuk status keselamatan unit dari payload telemetry Firebase
+  static SystemSafetyState parseSafetyState(String? raw) {
+    final normalized = (raw ?? 'NORMAL').trim().toUpperCase();
+    switch (normalized) {
+      case 'WARNING':
+        return SystemSafetyState.warning;
+      case 'DANGER':
+      case 'EMERGENCY':
+        return SystemSafetyState.emergency;
+      case 'SCHEDULED':
+      case 'SCHEDULE_LOCKED':
+        return SystemSafetyState.scheduled;
+      default:
+        return SystemSafetyState.normal;
+    }
+  }
+
+  void _clearActiveDeviceStreams({bool clearData = false}) {
+    _telemetrySubscription?.cancel();
+    _telemetrySubscription = null;
+    _scheduleSubscription?.cancel();
+    _scheduleSubscription = null;
+    _logsSubscription?.cancel();
+    _logsSubscription = null;
+    _authSubscription?.cancel();
+    _authSubscription = null;
+    _isFirebaseLive = false;
+    if (clearData) {
+      _incidentLogs.clear();
+      _schedules.clear();
+      _unitGasHistories.clear();
+      _unitGasHistoryStartTimes.clear();
+      _loadedGasHistoryUnits.clear();
+      _cloudGasHistoryLoadedUnits.clear();
+      _gasHistoryLastPrefsSaveAt.clear();
+      _gasHistoryLastCloudSaveAt.clear();
+      _gasHistoryLastCloudSavedPpm.clear();
+      _unitLastHeartbeatAt.clear();
+      _unitLastPacketSignature.clear();
+      _unitHasLiveTelemetry.clear();
+      _activeScheduleLogId.clear();
+      _pendingValveCommands.clear();
+      _pendingTimerCommands.clear();
+      _verifiedCloudMemberships.clear();
+      _membershipEnsurers.clear();
+      _unitOwnershipMismatch.clear();
+    }
   }
 
   /// Hubungkan unit baru menggunakan ID dan PIN Keamanan 6 Digit serta Nama & Ikon Kustom
@@ -260,8 +622,8 @@ class SigasService extends ChangeNotifier {
     final chosenIcon = (iconKey != null && iconKey.isNotEmpty) ? iconKey : 'stove';
 
     // Validasi format PIN
-    if (cleanPin.length != 6) {
-      return 'PIN keamanan harus 6 digit angka.';
+    if (!PinSecurity.isValidPinFormat(cleanPin)) {
+      return 'PIN keamanan harus tepat 6 digit angka.';
     }
 
     // 0. KHUSUS UNIT U-07 (PIN: 127127)
@@ -285,13 +647,14 @@ class SigasService extends ChangeNotifier {
         humidity: 62.0,
         valveStatus: ValveStatus.open,
         safetyState: SystemSafetyState.normal,
-        pairingPin: '127127',
+        pairingPin: PinSecurity.hashPin('U-07', '127127'),
         lastUpdated: DateTime.now(),
         isConnected: true,
         openTime: '06:00',
         closeTime: '22:00',
         iconKey: chosenIcon,
         isBuzzerMuted: false,
+        userRole: 'OWNER',
       );
 
       if (existingIndex >= 0) {
@@ -302,18 +665,12 @@ class SigasService extends ChangeNotifier {
         _selectedUnitIndex = _units.length - 1;
       }
 
-      // Simpan ke Firebase Realtime Database jika sedang login akun pengguna
-      if (_firebaseDb != null && _activeUserId != null) {
-        try {
-          await _firebaseDb!.ref('users/$_activeUserId/devices/U-07').set({
-            'id': 'U-07',
-            'name': finalName,
-            'category': 'Tabung LPG • Dapur Utama',
-            'pin': '127127',
-            'icon_key': chosenIcon,
-            'paired_at': DateTime.now().toIso8601String(),
-          });
-        } catch (_) {}
+      // Simpan ke cache lokal HP lebih dulu + sinkronisasi ke Firebase agar tidak hilang saat swipe-away
+      if (!_isGuestMode && _activeUserId != null) {
+        final uid = _activeUserId!;
+        await _markDevicePendingSync(uid, 'U-07', pending: true);
+        await _saveCachedUnitsForUser(uid);
+        await _pushDeviceRegistrationToCloud(uid, demoUnit);
       }
 
       showToast(
@@ -330,7 +687,14 @@ class SigasService extends ChangeNotifier {
       final index = _units.indexWhere((u) => u.id.toUpperCase() == cleanId);
       if (index >= 0) {
         final unit = _units[index];
-        if (unit.pairingPin == cleanPin) {
+        final matches = unit.pairingPin.length == 64
+            ? PinSecurity.verifyPin(
+                unitId: cleanId,
+                inputPin: cleanPin,
+                storedPinHash: unit.pairingPin,
+              )
+            : unit.pairingPin == cleanPin;
+        if (matches) {
           _selectedUnitIndex = index;
           if (customName != null && customName.isNotEmpty) {
             _units[index] = unit.copyWith(name: customName, iconKey: chosenIcon);
@@ -362,14 +726,35 @@ class SigasService extends ChangeNotifier {
         return 'Alat "$cleanId" tidak ditemukan di server. Pastikan alat menyala dan sudah terhubung ke Wi-Fi (bip 3x).';
       }
 
-      // Validasi PIN Keamanan resmi unit dari Cloud (fallback default '123456')
-      String expectedPin = devSnap.child('auth/pin').value?.toString().trim() ?? '';
-      if (expectedPin.isEmpty) {
-        expectedPin = '123456';
+      // Validasi PIN Keamanan resmi unit dari Cloud (prioritaskan auth/pin_hash SHA-256, fallback auth/pin)
+      final storedPinHash = devSnap.child('auth/pin_hash').value?.toString().trim();
+      final legacyPlainPin = devSnap.child('auth/pin').value?.toString().trim();
+      if (!PinSecurity.verifyPin(
+        unitId: cleanId,
+        inputPin: cleanPin,
+        storedPinHash: storedPinHash,
+        legacyPlainPin: legacyPlainPin,
+      )) {
+        return 'PIN Keamanan salah! Periksa stiker di bawah unit fisik.';
       }
 
-      if (cleanPin != expectedPin) {
-        return 'PIN Keamanan salah! Periksa stiker di bawah unit fisik.';
+      // Evaluasi kepemilikan & hak akses (PEMILIK vs KARYAWAN)
+      final uid = _activeUserId;
+      final existingOwnerUid = devSnap.child('auth/owner_uid').value?.toString().trim() ?? '';
+      final allowStaffPairing = (devSnap.child('auth/allow_staff_pairing').value as bool?) ?? false;
+      final existingMemberRole = (uid != null)
+          ? devSnap.child('auth/members/$uid/role').value?.toString().trim().toUpperCase()
+          : null;
+
+      String resolvedRole = 'OWNER';
+      if (uid != null && existingOwnerUid.isNotEmpty && existingOwnerUid != uid) {
+        if (existingMemberRole == 'OWNER') {
+          resolvedRole = 'OWNER';
+        } else if (existingMemberRole == 'STAFF' || allowStaffPairing) {
+          resolvedRole = 'STAFF';
+        } else {
+          return 'Unit "$cleanId" sudah diklaim oleh Pemilik lain. Minta Pemilik mengaktifkan "Izinkan Akses Karyawan" di menu Keamanan Unit.';
+        }
       }
 
       // Validasi status online perangkat fisik (periksa kesegaran server_ts agar tidak tertipu cache lama)
@@ -402,6 +787,10 @@ class SigasService extends ChangeNotifier {
       final bool rtcValid = (telemetrySnap.child('rtc_valid').value as bool?) ?? true;
       final String valveStr = telemetrySnap.child('valve_state').value?.toString() ?? 'OPEN';
       final ValveStatus vStatus = (valveStr.toUpperCase() == 'CLOSED') ? ValveStatus.closed : ValveStatus.open;
+      final String rawSafety = telemetrySnap.child('safety_state').value?.toString() ??
+          telemetrySnap.child('safety_level').value?.toString() ??
+          'NORMAL';
+      final SystemSafetyState initialSafety = parseSafetyState(rawSafety);
 
       final schedSnap = devSnap.child('settings/schedule');
       final String openTime = schedSnap.child('open_time').value?.toString() ?? '06:00';
@@ -412,25 +801,11 @@ class SigasService extends ChangeNotifier {
           ? KitchenUnit.daysFromBitmask(daysMask)
           : const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'];
 
-      // 3. Simpan perangkat yang dipairing ke akun pengguna di Firebase
-      if (_activeUserId != null) {
-        await _firebaseDb!.ref('users/$_activeUserId/devices/$cleanId').set({
-          'id': cleanId,
-          'name': finalName,
-          'category': 'Tabung LPG • Dapur Utama',
-          'pin': cleanPin,
-          'icon_key': chosenIcon,
-          'paired_at': ServerValue.timestamp,
-        });
-
-        // Sinkronisasi jam HP ke modul hardware RTC DS3231 di ESP32
-        final currentEpoch = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-        _firebaseDb!.ref('devices/$cleanId/settings/schedule/sync_rtc_epoch').set(currentEpoch);
-      }
-
       _unitLastHeartbeatAt[cleanId] = DateTime.now();
 
-      // Masukkan unit yang terhubung ke state aplikasi
+      final hashedPin = PinSecurity.hashPin(cleanId, cleanPin);
+
+      // Masukkan unit yang terhubung ke state aplikasi dan simpan ke cache lokal segera
       final newUnit = KitchenUnit(
         id: cleanId,
         name: finalName,
@@ -444,15 +819,16 @@ class SigasService extends ChangeNotifier {
         dhtValid: dhtValid,
         rtcValid: rtcValid,
         valveStatus: vStatus,
-        safetyState: SystemSafetyState.normal,
+        safetyState: initialSafety,
         openTime: openTime,
         closeTime: closeTime,
         activeDays: activeDays,
         scheduleEnabled: schedEnabled,
         isConnected: true,
         lastUpdated: DateTime.now(),
-        pairingPin: cleanPin,
+        pairingPin: hashedPin,
         iconKey: chosenIcon,
+        userRole: resolvedRole,
       );
 
       final existingIndex = _units.indexWhere((u) => u.id == cleanId);
@@ -464,11 +840,72 @@ class SigasService extends ChangeNotifier {
         _selectedUnitIndex = _units.length - 1;
       }
 
+      // 3. Simpan perangkat yang dipairing ke cache lokal HP & akun pengguna di Firebase
+      if (_activeUserId != null && !_isGuestMode) {
+        final activeUid = _activeUserId!;
+        await _markDevicePendingSync(activeUid, cleanId, pending: true);
+        await _saveCachedUnitsForUser(activeUid);
+        await _pushDeviceRegistrationToCloud(activeUid, newUnit);
+
+        // Catat kepemilikan / peran anggota unit secara terpisah dari pin_hash
+        // agar rule pre-write pin_hash (owner_uid == auth.uid) tidak menggagalkan transaksi owner_uid baru.
+        try {
+          final authUpdates = <String, dynamic>{
+            'members/$activeUid': {
+              'role': resolvedRole,
+              'email': _safeCurrentUserEmail(),
+              'name': _safeCurrentUserDisplayName(),
+              'granted_at': ServerValue.timestamp,
+            },
+          };
+          if (resolvedRole == 'OWNER' && existingOwnerUid.isEmpty) {
+            authUpdates['owner_uid'] = activeUid;
+          }
+          await _firebaseDb!.ref('devices/$cleanId/auth').update(authUpdates);
+          if (resolvedRole == 'OWNER' && (storedPinHash == null || storedPinHash.isEmpty)) {
+            await _firebaseDb!.ref('devices/$cleanId/auth/pin_hash').set(hashedPin);
+          }
+          _verifiedCloudMemberships.add(cleanId);
+        } catch (e) {
+          debugPrint('Error updating device ownership/members: $e');
+        }
+
+        // Sinkronisasi jam HP & zona waktu lokal ke ESP32 (WIB/WITA/WIT/Internasional)
+        final now = DateTime.now();
+        final currentEpoch = now.millisecondsSinceEpoch ~/ 1000;
+        final tzOffsetSec = now.timeZoneOffset.inSeconds;
+        unawaited(
+          _firebaseDb!.ref('devices/$cleanId/settings/schedule').update({
+            'tz_offset_sec': tzOffsetSec,
+            'tz_name': now.timeZoneName,
+            'sync_rtc_epoch': currentEpoch,
+          }).catchError((_) {}),
+        );
+      }
+
+      if (schedEnabled) {
+        final schedModel = ScheduleModel(
+          id: 'unit-$cleanId',
+          name: 'Jadwal Operasional $finalName',
+          openTime: openTime,
+          closeTime: closeTime,
+          activeDays: activeDays,
+          isActive: schedEnabled,
+        );
+        final sIdx = _schedules.indexWhere((s) => s.id == 'unit-$cleanId');
+        if (sIdx >= 0) {
+          _schedules[sIdx] = schedModel;
+        } else {
+          _schedules.insert(0, schedModel);
+        }
+      }
+
       showToast(
         'Perangkat Terhubung',
         'Unit $finalName berhasil diverifikasi online dan dipasangkan ke akun Anda.',
         type: 'success',
       );
+      _syncNotificationSubscriptions();
       notifyListeners();
       _listenToCurrentUnitTelemetry();
       return null;
@@ -494,6 +931,10 @@ class SigasService extends ChangeNotifier {
     );
     _units[index] = updatedUnit;
 
+    if (_activeUserId != null && !_isGuestMode) {
+      await _saveCachedUnitsForUser(_activeUserId!);
+    }
+
     if (_firebaseDb != null && _activeUserId != null) {
       try {
         await _firebaseDb!.ref('users/$_activeUserId/devices/${unit.id}').update({
@@ -517,20 +958,74 @@ class SigasService extends ChangeNotifier {
   /// Hapus / Putuskan perangkat dari akun
   Future<void> unpairUnit(int index) async {
     if (index < 0 || index >= _units.length) return;
+    final previousActiveId = currentUnit.id;
     final unit = _units[index];
     final unitName = unit.name;
 
     if (_firebaseDb != null && _activeUserId != null) {
       try {
         await _firebaseDb!.ref('users/$_activeUserId/devices/${unit.id}').remove();
+        await _firebaseDb!.ref('users/$_activeUserId/gas_history/${unit.id}').remove();
+        await _firebaseDb!.ref('devices/${unit.id}/auth/members/$_activeUserId').remove();
+        if (unit.isOwner) {
+          final ownerSnap = await _firebaseDb!.ref('devices/${unit.id}/auth/owner_uid').get();
+          if (ownerSnap.value?.toString().trim() == _activeUserId) {
+            await _firebaseDb!.ref('devices/${unit.id}/auth').update({
+              'owner_uid': null,
+              'allow_staff_pairing': false,
+            });
+          }
+        }
       } catch (e) {
         debugPrint('Error removing device in Firebase: $e');
       }
     }
 
     _units.removeAt(index);
-    if (_selectedUnitIndex >= _units.length) {
-      _selectedUnitIndex = max(0, _units.length - 1);
+    _unitGasHistories.remove(unit.id);
+    _unitGasHistoryStartTimes.remove(unit.id);
+    _loadedGasHistoryUnits.remove(unit.id);
+    _cloudGasHistoryLoadedUnits.remove(unit.id);
+    _gasHistoryLastPrefsSaveAt.remove(unit.id);
+    _gasHistoryLastCloudSaveAt.remove(unit.id);
+    _gasHistoryLastCloudSavedPpm.remove(unit.id);
+    _unitLastHeartbeatAt.remove(unit.id);
+    _unitLastPacketSignature.remove(unit.id);
+    _unitHasLiveTelemetry.remove(unit.id);
+    _activeScheduleLogId.remove(unit.id);
+    _pendingValveCommands.remove(unit.id);
+    _pendingTimerCommands.remove(unit.id);
+    _verifiedCloudMemberships.remove(unit.id);
+    _schedules.removeWhere((s) => s.id == 'unit-${unit.id}');
+
+    if (_units.isEmpty) {
+      _selectedUnitIndex = 0;
+      _clearActiveDeviceStreams(clearData: true);
+    } else {
+      if (_selectedUnitIndex >= _units.length) {
+        _selectedUnitIndex = max(0, _units.length - 1);
+      }
+      if (unit.id == previousActiveId || currentUnit.id != previousActiveId) {
+        _listenToCurrentUnitTelemetry();
+      }
+    }
+
+    if (_activeUserId != null && !_isGuestMode) {
+      await _markDevicePendingSync(_activeUserId!, unit.id, pending: false);
+      await _saveCachedUnitsForUser(_activeUserId!);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('$_prefGasHistoryPrefix${_activeUserId!}_${unit.id}');
+      } catch (_) {}
+      if (_enableNotifications) {
+        unawaited(
+          NotificationService.instance.unregisterDeviceSubscription(
+            uid: _activeUserId,
+            unitId: unit.id,
+            firebaseDb: _firebaseDb,
+          ),
+        );
+      }
     }
 
     showToast(
@@ -538,14 +1033,423 @@ class SigasService extends ChangeNotifier {
       'Unit "$unitName" telah diputuskan dari akun Anda.',
       type: 'info',
     );
+    _syncNotificationSubscriptions();
     notifyListeners();
   }
 
+  /// Bersihkan seluruh tautan perangkat, keanggotaan unit, notifikasi, dan cache lokal
+  /// milik pengguna tepat sebelum akun Firebase Authentication dihapus permanen.
+  Future<void> cleanupUserDataBeforeAccountDelete(String uid) async {
+    if (uid.trim().isEmpty) return;
 
-  // Telemetri Riwayat Gas per Unit (Chart Stream)
+    final unitIds = <String>{
+      for (final u in _units)
+        if (u.id != '-' && u.id != 'U-07') u.id,
+    };
+    final ownerUnitIds = <String>{
+      for (final u in _units)
+        if (u.id != '-' && u.id != 'U-07' && u.isOwner) u.id,
+    };
+
+    if (_firebaseDb != null) {
+      try {
+        final userDevicesSnap = await _firebaseDb!
+            .ref('users/$uid/devices')
+            .get()
+            .timeout(const Duration(seconds: 3));
+        if (userDevicesSnap.exists && userDevicesSnap.value is Map) {
+          final devMap = userDevicesSnap.value as Map;
+          for (final entry in devMap.entries) {
+            final devId = entry.key.toString().trim();
+            if (devId.isEmpty || devId == '-' || devId == 'U-07') continue;
+            unitIds.add(devId);
+            if (entry.value is Map &&
+                (entry.value['user_role']?.toString().toUpperCase() == 'OWNER')) {
+              ownerUnitIds.add(devId);
+            }
+          }
+        }
+      } catch (_) {}
+
+      for (final unitId in unitIds) {
+        if (_enableNotifications) {
+          try {
+            await NotificationService.instance.unregisterDeviceSubscription(
+              uid: uid,
+              unitId: unitId,
+              firebaseDb: _firebaseDb,
+            );
+          } catch (_) {}
+        }
+        try {
+          await _firebaseDb!.ref('devices/$unitId/auth/members/$uid').remove();
+        } catch (_) {}
+        if (ownerUnitIds.contains(unitId)) {
+          try {
+            final ownerSnap = await _firebaseDb!
+                .ref('devices/$unitId/auth/owner_uid')
+                .get()
+                .timeout(const Duration(seconds: 3));
+            if (ownerSnap.value?.toString().trim() == uid) {
+              await _firebaseDb!.ref('devices/$unitId/auth').update({
+                'owner_uid': null,
+                'allow_staff_pairing': false,
+              });
+            }
+          } catch (_) {}
+        }
+      }
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('$_prefCachedDevicesPrefix$uid');
+      await prefs.remove('$_prefPendingDevicesPrefix$uid');
+      await prefs.remove('$_prefSelectedUnitPrefix$uid');
+      final historyPrefix = '$_prefGasHistoryPrefix${uid}_';
+      for (final key in prefs.getKeys().toList()) {
+        if (key.startsWith(historyPrefix)) {
+          await prefs.remove(key);
+        }
+      }
+    } catch (_) {}
+
+    _userDevicesSubscription?.cancel();
+    _userDevicesSubscription = null;
+    _userDevicesInitStartedForUid = null;
+    _activeUserId = null;
+    _units = [];
+    _selectedUnitIndex = 0;
+    _clearActiveDeviceStreams(clearData: true);
+    notifyListeners();
+  }
+
+  String _safeCurrentUserEmail() {
+    try {
+      return FirebaseAuth.instance.currentUser?.email ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  String _safeCurrentUserDisplayName() {
+    try {
+      return FirebaseAuth.instance.currentUser?.displayName ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Evaluasi aturan akses kepemilikan unit secara deterministik (Pemilik vs Karyawan)
+  static ({bool allowed, String role, String? errorMessage}) evaluateUnitAccess({
+    required String? requesterUid,
+    required String? existingOwnerUid,
+    required bool allowStaffPairing,
+    String? existingMemberRole,
+    required String unitId,
+  }) {
+    final owner = existingOwnerUid?.trim() ?? '';
+    final uid = requesterUid?.trim() ?? '';
+    final memberRole = existingMemberRole?.trim().toUpperCase() ?? '';
+    if (owner.isEmpty || owner == uid || memberRole == 'OWNER') {
+      return (allowed: true, role: 'OWNER', errorMessage: null);
+    }
+    if (memberRole == 'STAFF' || allowStaffPairing) {
+      return (allowed: true, role: 'STAFF', errorMessage: null);
+    }
+    return (
+      allowed: false,
+      role: 'STAFF',
+      errorMessage:
+          'Unit "$unitId" sudah diklaim oleh Pemilik lain. Minta Pemilik mengaktifkan "Izinkan Akses Karyawan" di menu Keamanan Unit.',
+    );
+  }
+
+  /// Evaluasi aturan transfer kepemilikan unit secara deterministik
+  static ({bool allowed, String? errorMessage}) evaluateOwnershipTransfer({
+    required String? currentUid,
+    required String? cloudOwnerUid,
+    required String targetUid,
+    required bool targetIsMember,
+  }) {
+    final uid = currentUid?.trim() ?? '';
+    final owner = cloudOwnerUid?.trim() ?? '';
+    final target = targetUid.trim();
+    if (uid.isEmpty || (owner.isNotEmpty && owner != uid)) {
+      return (
+        allowed: false,
+        errorMessage: 'Hanya Pemilik terdaftar di Cloud yang dapat memindahkan kepemilikan unit.',
+      );
+    }
+    if (target.isEmpty || target == uid) {
+      return (
+        allowed: false,
+        errorMessage: 'Pilih akun karyawan lain untuk dijadikan Pemilik baru.',
+      );
+    }
+    if (!targetIsMember) {
+      return (
+        allowed: false,
+        errorMessage: 'Akun tujuan harus sudah terdaftar sebagai anggota unit ini.',
+      );
+    }
+    return (allowed: true, errorMessage: null);
+  }
+
+  String? get activeUserId => _activeUserId;
+
+  bool hasOwnershipMismatch(String unitId) => _unitOwnershipMismatch[unitId] ?? false;
+
+  /// Inspeksi status akses Cloud aktual pada `devices/<unitId>/auth` dan sinkronkan role lokal.
+  Future<UnitCloudAccessStatus> inspectUnitCloudAccess(int unitIndex) async {
+    if (unitIndex < 0 || unitIndex >= _units.length) {
+      return const UnitCloudAccessStatus(errorMessage: 'Unit tidak ditemukan.');
+    }
+    final unit = _units[unitIndex];
+    if (_firebaseDb == null || _isGuestMode || unit.id == 'U-07') {
+      return UnitCloudAccessStatus(
+        cloudOwnerUid: _activeUserId,
+        currentUid: _activeUserId,
+        allowStaffPairing: false,
+        members: const [],
+      );
+    }
+
+    try {
+      final snap = await _firebaseDb!
+          .ref('devices/${unit.id}/auth')
+          .get()
+          .timeout(const Duration(seconds: 4));
+      final ownerUid = snap.child('owner_uid').value?.toString().trim() ?? '';
+      final allowStaff = (snap.child('allow_staff_pairing').value as bool?) ?? false;
+      final members = _parseMembersFromSnapshot(snap.child('members'));
+      String? ownerEmail;
+      for (final m in members) {
+        if (m['uid'] == ownerUid && (m['email'] as String).isNotEmpty) {
+          ownerEmail = m['email'] as String;
+          break;
+        }
+      }
+
+      final uid = _activeUserId ?? '';
+      String? syncedRole;
+      bool mismatch = false;
+      if (ownerUid.isNotEmpty) {
+        if (ownerUid == uid) {
+          syncedRole = 'OWNER';
+        } else {
+          final selfMember = members.where((m) => m['uid'] == uid).toList();
+          if (selfMember.isNotEmpty) {
+            syncedRole = (selfMember.first['role'] as String).toUpperCase();
+          } else if (unit.isOwner) {
+            mismatch = true;
+          }
+        }
+      }
+
+      if (syncedRole != null && syncedRole != unit.userRole) {
+        _units[unitIndex] = unit.copyWith(userRole: syncedRole);
+        if (uid.isNotEmpty) {
+          unawaited(_saveCachedUnitsForUser(uid));
+          unawaited(
+            _firebaseDb!.ref('users/$uid/devices/${unit.id}/user_role').set(syncedRole).catchError((_) {}),
+          );
+        }
+        notifyListeners();
+      }
+      _unitOwnershipMismatch[unit.id] = mismatch;
+      if (mismatch) notifyListeners();
+
+      return UnitCloudAccessStatus(
+        cloudOwnerUid: ownerUid.isEmpty ? null : ownerUid,
+        cloudOwnerEmail: ownerEmail,
+        currentUid: uid.isEmpty ? null : uid,
+        allowStaffPairing: allowStaff,
+        members: members,
+        hasOwnerMismatch: mismatch,
+        hasNoOwner: ownerUid.isEmpty,
+      );
+    } catch (e) {
+      return UnitCloudAccessStatus(
+        currentUid: _activeUserId,
+        errorMessage: 'Gagal memeriksa akses Cloud: $e',
+      );
+    }
+  }
+
+  List<Map<String, dynamic>> _parseMembersFromSnapshot(DataSnapshot membersSnap) {
+    if (!membersSnap.exists || membersSnap.value == null || membersSnap.value is! Map) {
+      return const [];
+    }
+    final rawMap = membersSnap.value as Map;
+    final list = <Map<String, dynamic>>[];
+    rawMap.forEach((uidKey, val) {
+      if (val is Map) {
+        list.add({
+          'uid': uidKey.toString(),
+          'role': val['role']?.toString().toUpperCase() ?? 'STAFF',
+          'email': val['email']?.toString() ?? '',
+          'name': val['name']?.toString() ?? '',
+        });
+      }
+    });
+    list.sort((a, b) => (a['role'] == 'OWNER' ? 0 : 1).compareTo(b['role'] == 'OWNER' ? 0 : 1));
+    return list;
+  }
+
+  /// Pindahkan kepemilikan unit (`OWNER`) kepada anggota Karyawan yang sudah terhubung
+  Future<String?> transferUnitOwnership({
+    required String unitId,
+    required String targetUid,
+  }) async {
+    if (_firebaseDb == null || _isGuestMode || unitId == 'U-07') {
+      return 'Transfer kepemilikan tidak tersedia di mode offline/tamu.';
+    }
+    final unitIdx = _units.indexWhere((u) => u.id == unitId);
+    if (unitIdx < 0) return 'Unit tidak ditemukan.';
+    final unit = _units[unitIdx];
+    final currentUid = _activeUserId;
+    if (currentUid == null || currentUid.isEmpty) {
+      return 'Sesi pengguna tidak aktif.';
+    }
+
+    try {
+      final authRef = _firebaseDb!.ref('devices/$unitId/auth');
+      final authSnap = await authRef.get().timeout(const Duration(seconds: 4));
+      final cloudOwner = authSnap.child('owner_uid').value?.toString().trim();
+      final targetMemberExists = authSnap.child('members/$targetUid').exists;
+      final eval = evaluateOwnershipTransfer(
+        currentUid: currentUid,
+        cloudOwnerUid: cloudOwner,
+        targetUid: targetUid,
+        targetIsMember: targetMemberExists,
+      );
+      if (!eval.allowed) {
+        return eval.errorMessage;
+      }
+
+      // Perbarui role target & pemilik lama SEBELUM memindahkan owner_uid agar Rules mengizinkan ketiga penulisan
+      await authRef.child('members/$targetUid/role').set('OWNER');
+      if (authSnap.child('members/$currentUid').exists) {
+        await authRef.child('members/$currentUid/role').set('STAFF');
+      } else {
+        await authRef.child('members/$currentUid').set({
+          'role': 'STAFF',
+          'email': _safeCurrentUserEmail(),
+          'name': _safeCurrentUserDisplayName(),
+          'granted_at': ServerValue.timestamp,
+        });
+      }
+      await authRef.child('owner_uid').set(targetUid);
+
+      _units[unitIdx] = unit.copyWith(userRole: 'STAFF');
+      await _saveCachedUnitsForUser(currentUid);
+      unawaited(
+        _firebaseDb!.ref('users/$currentUid/devices/$unitId/user_role').set('STAFF').catchError((_) {}),
+      );
+
+      showToast(
+        'Kepemilikan Dipindahkan',
+        'Peran Pemilik unit $unitId telah dialihkan ke anggota terpilih. Anda kini berperan sebagai Karyawan.',
+        type: 'info',
+      );
+      notifyListeners();
+      return null;
+    } catch (e) {
+      final msg = e.toString();
+      if (msg.contains('permission-denied')) {
+        return 'Ditolak Firebase (permission-denied): UID login sekarang ($currentUid) tidak cocok dengan owner_uid pada unit $unitId.';
+      }
+      return 'Gagal memindahkan kepemilikan: $e';
+    }
+  }
+
+  Future<bool> getAllowStaffPairing(String unitId) async {
+    if (_firebaseDb == null || _isGuestMode || unitId == 'U-07') return false;
+    try {
+      final snap = await _firebaseDb!.ref('devices/$unitId/auth/allow_staff_pairing').get();
+      return (snap.value as bool?) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<String?> setAllowStaffPairing(int unitIndex, bool allowed) async {
+    if (unitIndex < 0 || unitIndex >= _units.length) return 'Unit tidak ditemukan.';
+    final unit = _units[unitIndex];
+    if (!_isGuestMode && unit.isStaff) {
+      return 'Hanya Pemilik unit yang dapat mengatur akses karyawan.';
+    }
+    if (_firebaseDb == null || _isGuestMode || unit.id == 'U-07') {
+      return null;
+    }
+    try {
+      await _firebaseDb!.ref('devices/${unit.id}/auth/allow_staff_pairing').set(allowed);
+      showToast(
+        allowed ? 'Akses Karyawan Diaktifkan' : 'Akses Karyawan Ditutup',
+        allowed
+            ? 'Karyawan sekarang dapat memindai/pairing unit ${unit.id} sebagai Staf.'
+            : 'Pairing akun baru untuk unit ${unit.id} kini dikunci khusus Pemilik.',
+        type: 'info',
+      );
+      return null;
+    } catch (e) {
+      final msg = e.toString();
+      if (msg.contains('permission-denied')) {
+        return 'Ditolak Firebase (permission-denied): Akun saat ini bukan owner_uid unit ${unit.id} di server atau Firebase Rules belum di-Publish.';
+      }
+      return 'Gagal mengubah izin staf: $e';
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchUnitMembers(String unitId) async {
+    if (_firebaseDb == null || _isGuestMode || unitId == 'U-07') return const [];
+    try {
+      final snap = await _firebaseDb!.ref('devices/$unitId/auth/members').get();
+      return _parseMembersFromSnapshot(snap);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<String?> revokeUnitMember({
+    required String unitId,
+    required String targetUid,
+  }) async {
+    if (_firebaseDb == null || _isGuestMode) return 'Mode offline/tamu.';
+    final unitIdx = _units.indexWhere((u) => u.id == unitId);
+    if (unitIdx < 0 || _units[unitIdx].isStaff) {
+      return 'Hanya Pemilik yang dapat mencabut akses anggota.';
+    }
+    if (targetUid == _activeUserId) {
+      return 'Tidak dapat mencabut akun Pemilik sendiri.';
+    }
+    try {
+      await _firebaseDb!.ref('devices/$unitId/auth/members/$targetUid').remove();
+      showToast(
+        'Akses Anggota Dicabut',
+        'Akun karyawan berhasil dihapus dari unit $unitId.',
+        type: 'info',
+      );
+      return null;
+    } catch (e) {
+      return 'Gagal mencabut akses: $e';
+    }
+  }
+
+
+  // Telemetri Riwayat Gas Jangka Panjang per Unit (Lokal SharedPreferences + Firebase RTDB)
   final Map<String, List<double>> _unitGasHistories = {};
+  final Map<String, DateTime> _unitGasHistoryStartTimes = {};
+  final Set<String> _loadedGasHistoryUnits = {};
+  final Set<String> _cloudGasHistoryLoadedUnits = {};
+  final Map<String, DateTime> _gasHistoryLastPrefsSaveAt = {};
+  final Map<String, DateTime> _gasHistoryLastCloudSaveAt = {};
+  final Map<String, double> _gasHistoryLastCloudSavedPpm = {};
   static const List<double> _demoSeedHistory = [85, 86, 85, 87, 86, 85, 88, 86, 85, 86];
+
   List<double> get gasHistory {
+    if (!hasDevices) return const [];
     final unit = currentUnit;
     final list = _unitGasHistories[unit.id];
     if (list != null) return List.unmodifiable(list);
@@ -555,14 +1459,217 @@ class SigasService extends ChangeNotifier {
     return const [];
   }
 
+  DateTime? get gasHistoryStartTime {
+    if (!hasDevices) return null;
+    return _unitGasHistoryStartTimes[currentUnit.id];
+  }
+
+  @visibleForTesting
+  Future<void> loadGasHistoryForUnitForTest(String unitId) =>
+      _loadPersistedGasHistoryForUnit(unitId);
+
+  @visibleForTesting
+  Future<void> flushGasHistoryForTest(String unitId) async {
+    final uid = _activeUserId;
+    if (uid == null || uid.isEmpty || _isGuestMode) return;
+    await _persistGasHistoryToPrefs(uid, unitId);
+  }
+
+  Future<void> _loadPersistedGasHistoryForUnit(String unitId) async {
+    final uid = _activeUserId;
+    if (uid == null || uid.isEmpty || _isGuestMode || unitId == '-' || unitId == 'U-07') {
+      return;
+    }
+
+    if (!_loadedGasHistoryUnits.contains(unitId)) {
+      _loadedGasHistoryUnits.add(unitId);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        if (_disposed || _activeUserId != uid || _isGuestMode) return;
+        final raw = prefs.getString('$_prefGasHistoryPrefix${uid}_$unitId');
+        if (raw != null && raw.isNotEmpty) {
+          final parsed = _parseStoredGasHistory(jsonDecode(raw));
+          if (parsed.points.isNotEmpty) {
+            _mergeRestoredGasHistory(unitId, parsed.points, parsed.startedAt);
+            notifyListeners();
+          }
+        }
+      } catch (e) {
+        debugPrint('Error loading cached gas history ($unitId): $e');
+      }
+    }
+
+    if (_firebaseDb != null && !_cloudGasHistoryLoadedUnits.contains(unitId)) {
+      _cloudGasHistoryLoadedUnits.add(unitId);
+      try {
+        final snap = await _firebaseDb!
+            .ref('users/$uid/gas_history/$unitId')
+            .get()
+            .timeout(const Duration(seconds: 4));
+        if (_disposed || _activeUserId != uid || _isGuestMode) return;
+        if (snap.exists && snap.value != null) {
+          final parsed = _parseStoredGasHistory(snap.value);
+          if (parsed.points.isNotEmpty) {
+            final localLen = _unitGasHistories[unitId]?.length ?? 0;
+            if (localLen == 0 || parsed.points.length > localLen) {
+              _mergeRestoredGasHistory(
+                unitId,
+                parsed.points,
+                parsed.startedAt,
+                preferRestoredBaseline: true,
+              );
+              unawaited(_persistGasHistoryToPrefs(uid, unitId));
+              notifyListeners();
+            }
+          }
+        }
+      } catch (e) {
+        debugPrint('Error fetching cloud gas history ($unitId): $e');
+      }
+    }
+  }
+
+  ({List<double> points, DateTime? startedAt}) _parseStoredGasHistory(dynamic raw) {
+    if (raw is List) {
+      final pts = raw
+          .map((e) => (e as num?)?.toDouble())
+          .whereType<double>()
+          .map((v) => double.parse(v.toStringAsFixed(1)))
+          .toList();
+      if (pts.length > maxGasHistoryPoints) {
+        pts.removeRange(0, pts.length - maxGasHistoryPoints);
+      }
+      return (points: pts, startedAt: null);
+    }
+    if (raw is Map) {
+      final rawPts = raw['points'];
+      final pts = rawPts is List
+          ? rawPts
+              .map((e) => (e as num?)?.toDouble())
+              .whereType<double>()
+              .map((v) => double.parse(v.toStringAsFixed(1)))
+              .toList()
+          : <double>[];
+      if (pts.length > maxGasHistoryPoints) {
+        pts.removeRange(0, pts.length - maxGasHistoryPoints);
+      }
+      final startedMs = (raw['started_at'] as num?)?.toInt();
+      final startedAt = startedMs != null && startedMs > 0
+          ? DateTime.fromMillisecondsSinceEpoch(startedMs)
+          : null;
+      return (points: pts, startedAt: startedAt);
+    }
+    return (points: <double>[], startedAt: null);
+  }
+
+  void _mergeRestoredGasHistory(
+    String unitId,
+    List<double> restored,
+    DateTime? startedAt, {
+    bool preferRestoredBaseline = false,
+  }) {
+    if (restored.isEmpty) return;
+    final current = _unitGasHistories[unitId];
+    final combined = <double>[];
+    if (current == null || current.isEmpty) {
+      combined.addAll(restored);
+    } else if (preferRestoredBaseline) {
+      combined.addAll(restored);
+      // Pertahankan sampel terbaru in-memory yang belum masuk baseline jika seri berbeda
+      if (current.length <= 5) {
+        combined.addAll(current);
+      }
+    } else {
+      combined.addAll(restored);
+      combined.addAll(current);
+    }
+    if (combined.length > maxGasHistoryPoints) {
+      combined.removeRange(0, combined.length - maxGasHistoryPoints);
+    }
+    _unitGasHistories[unitId] = combined;
+    if (startedAt != null) {
+      final existingStart = _unitGasHistoryStartTimes[unitId];
+      if (existingStart == null || startedAt.isBefore(existingStart)) {
+        _unitGasHistoryStartTimes[unitId] = startedAt;
+      }
+    } else {
+      _unitGasHistoryStartTimes.putIfAbsent(unitId, () => DateTime.now());
+    }
+  }
+
+  Future<void> _persistGasHistoryToPrefs(String uid, String unitId) async {
+    final list = _unitGasHistories[unitId];
+    if (list == null || list.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        '$_prefGasHistoryPrefix${uid}_$unitId',
+        jsonEncode({
+          'points': list,
+          'started_at': (_unitGasHistoryStartTimes[unitId] ?? DateTime.now()).millisecondsSinceEpoch,
+        }),
+      );
+    } catch (e) {
+      debugPrint('Error persisting gas history ($unitId): $e');
+    }
+  }
+
+  Future<void> _persistGasHistoryToCloud(String uid, String unitId, double latestPpm) async {
+    if (_firebaseDb == null || _isGuestMode || uid.isEmpty || unitId == '-' || unitId == 'U-07') {
+      return;
+    }
+    final list = _unitGasHistories[unitId];
+    if (list == null || list.isEmpty) return;
+    try {
+      await _firebaseDb!.ref('users/$uid/gas_history/$unitId').set({
+        'points': List<double>.from(list),
+        'started_at': (_unitGasHistoryStartTimes[unitId] ?? DateTime.now()).millisecondsSinceEpoch,
+        'updated_at': ServerValue.timestamp,
+      });
+      _gasHistoryLastCloudSaveAt[unitId] = DateTime.now();
+      _gasHistoryLastCloudSavedPpm[unitId] = latestPpm;
+    } catch (e) {
+      debugPrint('Error syncing gas history to cloud ($unitId): $e');
+    }
+  }
+
   void _appendGasHistory(String unitId, double ppm) {
+    final rounded = double.parse(ppm.toStringAsFixed(1));
     final list = _unitGasHistories.putIfAbsent(
       unitId,
       () => (_isGuestMode || unitId == 'U-07') ? List<double>.from(_demoSeedHistory) : <double>[],
     );
-    list.add(ppm);
-    if (list.length > 20) {
+    _unitGasHistoryStartTimes.putIfAbsent(unitId, () => DateTime.now());
+    list.add(rounded);
+    while (list.length > maxGasHistoryPoints) {
       list.removeAt(0);
+    }
+
+    final uid = _activeUserId;
+    if (uid != null && uid.isNotEmpty && !_isGuestMode && unitId != '-' && unitId != 'U-07') {
+      final now = DateTime.now();
+      final lastPrefsAt = _gasHistoryLastPrefsSaveAt[unitId];
+      if (lastPrefsAt == null ||
+          now.difference(lastPrefsAt) >= const Duration(seconds: 4) ||
+          list.length <= 3 ||
+          list.length % 10 == 0) {
+        _gasHistoryLastPrefsSaveAt[unitId] = now;
+        unawaited(_persistGasHistoryToPrefs(uid, unitId));
+      }
+
+      if (_firebaseDb != null) {
+        final lastCloudAt = _gasHistoryLastCloudSaveAt[unitId];
+        final lastCloudPpm = _gasHistoryLastCloudSavedPpm[unitId];
+        final significantChange =
+            lastCloudPpm == null || (rounded - lastCloudPpm).abs() >= 15.0;
+        if (lastCloudAt == null ||
+            significantChange ||
+            now.difference(lastCloudAt) >= const Duration(seconds: 30)) {
+          _gasHistoryLastCloudSaveAt[unitId] = now;
+          _gasHistoryLastCloudSavedPpm[unitId] = rounded;
+          unawaited(_persistGasHistoryToCloud(uid, unitId, rounded));
+        }
+      }
     }
   }
 
@@ -672,11 +1779,19 @@ class SigasService extends ChangeNotifier {
   StreamSubscription<DatabaseEvent>? _telemetrySubscription;
   StreamSubscription<DatabaseEvent>? _scheduleSubscription;
   StreamSubscription<DatabaseEvent>? _logsSubscription;
+  StreamSubscription<DatabaseEvent>? _authSubscription;
   final Map<String, DateTime> _unitLastHeartbeatAt = {};
   final Map<String, String> _unitLastPacketSignature = {};
   final Set<String> _unitHasLiveTelemetry = {};
   final Map<String, DateTime> _lastAppValveActionAt = {};
   final Map<String, String> _activeScheduleLogId = {};
+  final Map<String, _PendingValveCommand> _pendingValveCommands = {};
+  final Map<String, _PendingTimerCommand> _pendingTimerCommands = {};
+  final Set<String> _verifiedCloudMemberships = {};
+  final Map<String, Future<bool>> _membershipEnsurers = {};
+  final Map<String, bool> _unitOwnershipMismatch = {};
+  static const Duration _pendingCommandHoldWindow = Duration(seconds: 6);
+  int _commandSeq = 0;
   int _logSeq = 0;
   bool _isFirebaseLive = false;
   bool get isFirebaseLive => _isFirebaseLive;
@@ -691,10 +1806,12 @@ class SigasService extends ChangeNotifier {
   bool _isDiagnosticSuccess = false;
   Timer? _diagnosticResetTimer;
   bool _disposed = false;
+  late final bool _enableNotifications;
   bool get isDiagnosticRunning => _isDiagnosticRunning;
   bool get isDiagnosticSuccess => _isDiagnosticSuccess;
 
-  SigasService({bool enableFirebase = true}) {
+  SigasService({bool enableFirebase = true, bool? enableNotifications}) {
+    _enableNotifications = enableNotifications ?? enableFirebase;
     if (enableFirebase) {
       _initFirebase();
     }
@@ -717,6 +1834,7 @@ class SigasService extends ChangeNotifier {
     _telemetrySubscription?.cancel();
     _scheduleSubscription?.cancel();
     _logsSubscription?.cancel();
+    _authSubscription?.cancel();
     _tickerTimer?.cancel();
     _cookingTimerTicker?.cancel();
     _toastTimer?.cancel();
@@ -731,6 +1849,12 @@ class SigasService extends ChangeNotifier {
           app: FirebaseDatabase.instance.app,
           databaseURL: AppConfig.firebaseRtdbBaseUrl,
         );
+        try {
+          _firebaseDb!.setPersistenceEnabled(true);
+          _firebaseDb!.setPersistenceCacheSizeBytes(10 * 1024 * 1024);
+        } catch (e) {
+          debugPrint('Firebase RTDB persistence note: $e');
+        }
         _listenToCurrentUnitTelemetry();
       }
     } catch (e) {
@@ -738,11 +1862,160 @@ class SigasService extends ChangeNotifier {
     }
   }
 
+  bool _hasRecentHardwareCloudLog(IncidentType type, {Duration window = const Duration(seconds: 8)}) {
+    final now = DateTime.now();
+    for (final log in _incidentLogs.take(5)) {
+      if (log.id.startsWith('hw-') &&
+          log.type == type &&
+          now.difference(log.timestamp).abs() <= window) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Pastikan kepemilikan / keanggotaan akun pada node `devices/<id>/auth` sudah terdaftar
+  /// sehingga penulisan perintah kendali ke `devices/<id>/commands` diizinkan Firebase Rules.
+  Future<bool> _ensureCloudUnitMembership(String uid, KitchenUnit unit) async {
+    if (_firebaseDb == null || _isGuestMode || uid.isEmpty || unit.id == 'U-07' || unit.id == '-') {
+      return false;
+    }
+    if (_verifiedCloudMemberships.contains(unit.id)) return true;
+
+    final existing = _membershipEnsurers[unit.id];
+    if (existing != null) return existing;
+
+    final future = () async {
+      try {
+        final authRef = _firebaseDb!.ref('devices/${unit.id}/auth');
+        final authSnap = await authRef.get().timeout(const Duration(seconds: 4));
+        final ownerUid = authSnap.child('owner_uid').value?.toString().trim() ?? '';
+        final memberSnap = authSnap.child('members/$uid');
+        final allowStaff = (authSnap.child('allow_staff_pairing').value as bool?) ?? false;
+
+        if (ownerUid.isEmpty) {
+          if (unit.userRole.toUpperCase() == 'STAFF') return false;
+          await authRef.update({
+            'owner_uid': uid,
+            'members/$uid': {
+              'role': 'OWNER',
+              'email': _safeCurrentUserEmail(),
+              'name': _safeCurrentUserDisplayName(),
+              'granted_at': ServerValue.timestamp,
+            },
+          });
+          if (!authSnap.child('pin_hash').exists) {
+            final hash = unit.pairingPin.length == 64
+                ? unit.pairingPin
+                : PinSecurity.hashPin(unit.id, unit.pairingPin);
+            await authRef.child('pin_hash').set(hash);
+          }
+          _verifiedCloudMemberships.add(unit.id);
+          return true;
+        }
+
+        if (ownerUid == uid) {
+          if (!memberSnap.exists || memberSnap.child('role').value?.toString() != 'OWNER') {
+            await authRef.child('members/$uid').set({
+              'role': 'OWNER',
+              'email': _safeCurrentUserEmail(),
+              'name': _safeCurrentUserDisplayName(),
+              'granted_at': ServerValue.timestamp,
+            });
+          }
+          _unitOwnershipMismatch[unit.id] = false;
+          _verifiedCloudMemberships.add(unit.id);
+          return true;
+        }
+
+        if (memberSnap.exists) {
+          _unitOwnershipMismatch[unit.id] = false;
+          _verifiedCloudMemberships.add(unit.id);
+          return true;
+        }
+
+        if (allowStaff) {
+          await authRef.child('members/$uid').set({
+            'role': 'STAFF',
+            'email': _safeCurrentUserEmail(),
+            'name': _safeCurrentUserDisplayName(),
+            'granted_at': ServerValue.timestamp,
+          });
+          _unitOwnershipMismatch[unit.id] = false;
+          _verifiedCloudMemberships.add(unit.id);
+          return true;
+        }
+
+        _unitOwnershipMismatch[unit.id] = true;
+        return false;
+      } catch (e) {
+        debugPrint('Error ensuring membership for ${unit.id}: $e');
+        return false;
+      } finally {
+        _membershipEnsurers.remove(unit.id);
+      }
+    }();
+
+    _membershipEnsurers[unit.id] = future;
+    return future;
+  }
+
+  /// Kirim perintah ke `devices/<id>/commands` dengan pemulihan otomatis hak akses & rollback aman jika gagal.
+  Future<void> _sendUnitCommand(
+    KitchenUnit unit,
+    Map<String, dynamic> payload, {
+    required int commandSeq,
+    VoidCallback? onFailureRevert,
+  }) async {
+    if (!canSyncUnitToCloud(unit)) return;
+    final uid = _activeUserId;
+    final cmdRef = _firebaseDb!.ref('devices/${unit.id}/commands');
+
+    Future<void> attemptWrite() async {
+      if (uid != null && !_verifiedCloudMemberships.contains(unit.id)) {
+        await _ensureCloudUnitMembership(uid, unit);
+      }
+      await cmdRef.update(payload).timeout(const Duration(seconds: 6));
+    }
+
+    try {
+      await attemptWrite();
+      return;
+    } catch (e) {
+      Object lastErr = e;
+      debugPrint('Firebase command dispatch attempt 1 failed (${unit.id}): $e');
+      if (uid != null) {
+        _verifiedCloudMemberships.remove(unit.id);
+        final healed = await _ensureCloudUnitMembership(uid, unit);
+        if (healed) {
+          try {
+            await cmdRef.update(payload).timeout(const Duration(seconds: 6));
+            return;
+          } catch (retryErr) {
+            lastErr = retryErr;
+            debugPrint('Firebase command retry failed (${unit.id}): $retryErr');
+          }
+        }
+      }
+      if (!_disposed) {
+        onFailureRevert?.call();
+        final isPermission = lastErr.toString().contains('permission-denied') ||
+            (_unitOwnershipMismatch[unit.id] ?? false);
+        showToast(
+          'Gagal Mengirim Perintah',
+          isPermission
+              ? 'Akses kendali unit ${unit.id} ditolak Firebase (permission-denied). Cek Pemilik/UID di Kelola Perangkat -> Perisai atau pastikan Firebase Rules terbaru sudah di-Publish.'
+              : 'Perintah ke unit ${unit.id} gagal terkirim. Pastikan alat menyala & koneksi internet stabil.',
+          type: 'danger',
+        );
+        notifyListeners();
+      }
+    }
+  }
+
   void _listenToCurrentUnitTelemetry() {
-    _telemetrySubscription?.cancel();
-    _scheduleSubscription?.cancel();
-    _logsSubscription?.cancel();
-    if (_firebaseDb == null || _units.isEmpty) return;
+    _clearActiveDeviceStreams();
+    if (_units.isEmpty) return;
 
     final unitId = currentUnit.id;
     if (unitId == '-' || unitId == 'U-07' || _isGuestMode) {
@@ -751,6 +2024,17 @@ class SigasService extends ChangeNotifier {
       return;
     }
 
+    if (_activeUserId != null && !_isGuestMode) {
+      unawaited(_loadPersistedGasHistoryForUnit(unitId));
+    }
+
+    if (_firebaseDb == null) return;
+
+    if (_activeUserId != null && !_verifiedCloudMemberships.contains(unitId)) {
+      unawaited(_ensureCloudUnitMembership(_activeUserId!, currentUnit));
+    }
+
+    _listenToCurrentUnitAuth(unitId);
     _listenToCurrentUnitSchedule(unitId);
     _listenToCurrentUnitLogs(unitId);
 
@@ -762,195 +2046,8 @@ class SigasService extends ChangeNotifier {
       try {
         final rawMap = event.snapshot.value;
         if (rawMap is! Map) return;
-
         final data = Map<String, dynamic>.from(rawMap);
-        final double gasPpm = (data['gas_ppm'] as num?)?.toDouble() ?? 0.0;
-        final double temp = (data['temperature'] as num?)?.toDouble() ?? 0.0;
-        final double hum = (data['humidity'] as num?)?.toDouble() ?? 0.0;
-        final double sensorR0 = (data['sensor_r0'] as num?)?.toDouble() ?? currentUnit.sensorR0;
-        final double mq6Mv = (data['mq6_mv'] as num?)?.toDouble() ?? currentUnit.mq6Mv;
-        final bool mq6Valid = (data['mq6_valid'] as bool?) ?? true;
-        final bool dhtValid = (data['dht_valid'] as bool?) ?? (temp > 0.0);
-        final bool rtcValid = (data['rtc_valid'] as bool?) ?? true;
-
-        final String valveStr = (data['valve_state'] as String?) ??
-            (data['valve_physical_state'] as String?) ??
-            'OPEN';
-        final String safetyStr = ((data['safety_state'] as String?) ??
-                (data['safety_level'] as String?) ??
-                'NORMAL')
-            .toUpperCase();
-        final bool isOnlineFlag = (data['is_online'] as bool?) ?? false;
-        final int? serverTsMs = (data['server_ts'] as num?)?.toInt();
-        final int? lastSeenTick = (data['last_seen'] as num?)?.toInt();
-        final String sig = '${serverTsMs ?? ''}_${lastSeenTick ?? ''}_${gasPpm.toStringAsFixed(1)}';
-
-        // Cek kesegaran paket: jangan anggap online jika hanya cache lama di Firebase
-        bool actuallyOnline = isOnlineFlag;
-        final prevSig = _unitLastPacketSignature[unitId];
-        if (prevSig == null) {
-          _unitLastPacketSignature[unitId] = sig;
-          if (serverTsMs != null) {
-            actuallyOnline = isOnlineFlag && isTelemetryTimestampFresh(serverTsMs, maxAge: const Duration(seconds: 25));
-            if (actuallyOnline) {
-              _unitLastHeartbeatAt[unitId] = DateTime.now();
-            }
-          } else if (isOnlineFlag) {
-            // Kompatibilitas firmware sebelum ada server_ts: beri tenggang 12s untuk heartbeat berikutnya
-            _unitLastHeartbeatAt[unitId] = DateTime.now();
-          }
-        } else if (prevSig != sig) {
-          _unitLastPacketSignature[unitId] = sig;
-          _unitLastHeartbeatAt[unitId] = DateTime.now();
-          actuallyOnline = isOnlineFlag;
-        } else {
-          final lastHb = _unitLastHeartbeatAt[unitId];
-          actuallyOnline = isOnlineFlag &&
-              lastHb != null &&
-              DateTime.now().difference(lastHb) <= const Duration(seconds: 12);
-        }
-
-        final bool buzzer = (data['buzzer_active'] as bool?) ?? false;
-        final bool buzzerMuted = (data['is_buzzer_muted'] as bool?) ?? currentUnit.isBuzzerMuted;
-
-        final bool tActive = (data['timer_active'] as bool?) ?? false;
-        final bool tPaused = (data['timer_paused'] as bool?) ?? false;
-        final int tRemaining = (data['timer_remaining_sec'] as num?)?.toInt() ?? 0;
-        final int tTarget = (data['timer_target_sec'] as num?)?.toInt() ?? 0;
-        final bool tExpired = (data['timer_expired'] as bool?) ?? (safetyStr == 'TIMER_LOCK');
-        final bool manualClosed = safetyStr == 'MANUAL_OVERRIDE';
-
-        final ValveStatus vStatus =
-            (valveStr.toUpperCase() == 'CLOSED') ? ValveStatus.closed : ValveStatus.open;
-
-        SystemSafetyState sState = SystemSafetyState.normal;
-        if (safetyStr == 'WARNING') {
-          sState = SystemSafetyState.warning;
-        } else if (safetyStr == 'DANGER' || safetyStr == 'EMERGENCY') {
-          sState = SystemSafetyState.emergency;
-        } else if (safetyStr == 'SCHEDULED' || safetyStr == 'SCHEDULE_LOCKED') {
-          sState = SystemSafetyState.scheduled;
-        }
-
-        final prevUnit = currentUnit;
-        final bool wasInitialized = _unitHasLiveTelemetry.contains(unitId);
-        _unitHasLiveTelemetry.add(unitId);
-
-        _isFirebaseLive = actuallyOnline;
-        _units[_selectedUnitIndex] = prevUnit.copyWith(
-          gasPpm: gasPpm,
-          temperature: temp,
-          humidity: hum,
-          sensorR0: sensorR0,
-          mq6Mv: mq6Mv,
-          mq6Valid: mq6Valid,
-          dhtValid: dhtValid,
-          rtcValid: rtcValid,
-          valveStatus: vStatus,
-          safetyState: sState,
-          isBuzzerActive: buzzer,
-          isBuzzerMuted: buzzerMuted,
-          timerActive: tActive,
-          timerPaused: tPaused,
-          timerRemainingSec: tRemaining,
-          timerTargetSec: tTarget,
-          timerExpired: tExpired,
-          manualOverrideClosed: manualClosed,
-          isConnected: actuallyOnline,
-          lastUpdated: DateTime.now(),
-          lastLatency: actuallyOnline ? '0.18s (Firebase Live)' : 'Offline',
-        );
-
-        // Deteksi transisi kejadian nyata dari hardware ESP32
-        if (actuallyOnline) {
-          if (sState == SystemSafetyState.emergency && prevUnit.safetyState != SystemSafetyState.emergency) {
-            HapticFeedback.heavyImpact();
-            showToast(
-              'DARURAT — Proteksi Gas Aktif!',
-              'Unit $unitId mendeteksi kondisi kritis (${gasPpm.round()} PPM / ${temp.toStringAsFixed(1)}°C). Katup diputus instan!',
-              type: 'danger',
-            );
-            if (wasInitialized) {
-              _addLog(
-                IncidentType.danger,
-                'DARURAT — Pemutusan Otomatis',
-                'Sensor unit $unitId membaca ${gasPpm.round()} PPM, suhu ${temp.toStringAsFixed(1)}°C. Katup ditutup & sirine aktif.',
-                'TERKUNCI TUTUP',
-              );
-            }
-          } else if (wasInitialized &&
-              sState == SystemSafetyState.warning &&
-              prevUnit.safetyState == SystemSafetyState.normal) {
-            HapticFeedback.mediumImpact();
-            showToast(
-              'Waspada Rembesan / Suhu Tinggi',
-              'Unit $unitId membaca ${gasPpm.round()} PPM (${temp.toStringAsFixed(1)}°C). Segera periksa selang & kompor.',
-              type: 'warning',
-            );
-            _addLog(
-              IncidentType.warning,
-              'Waspada — Indikasi Rembesan',
-              'Unit $unitId melewati ambang waspada (${gasPpm.round()} PPM / ${temp.toStringAsFixed(1)}°C).',
-              vStatus == ValveStatus.open ? 'TERBUKA' : 'TUTUP',
-            );
-          } else if (wasInitialized &&
-              sState == SystemSafetyState.scheduled &&
-              prevUnit.safetyState != SystemSafetyState.scheduled) {
-            _addLog(
-              IncidentType.schedule,
-              'Jadwal Bertindak — Toko Tutup (Katup Ditutup)',
-              'Di luar jam operasional (${prevUnit.openTime}–${prevUnit.closeTime}). Sistem berhasil mengunci aliran gas secara otomatis.',
-              vStatus == ValveStatus.closed ? 'TERKUNCI TUTUP' : 'TUTUP',
-              scheduleRole: 'action_close',
-              parentLogId: _resolveScheduleParentLogId(unitId),
-            );
-          } else if (wasInitialized &&
-              prevUnit.safetyState == SystemSafetyState.scheduled &&
-              sState == SystemSafetyState.normal &&
-              vStatus == ValveStatus.open &&
-              !tActive) {
-            final lastAppCmd = _lastAppValveActionAt[unitId];
-            final fromAppRecently =
-                lastAppCmd != null && DateTime.now().difference(lastAppCmd) < const Duration(seconds: 4);
-            if (!fromAppRecently) {
-              _addLog(
-                IncidentType.schedule,
-                'Jadwal Bertindak — Toko Buka (Katup Dibuka)',
-                'Memasuki jam operasional (${prevUnit.openTime}–${prevUnit.closeTime}). Sistem berhasil membuka kembali aliran gas secara otomatis.',
-                'TERBUKA',
-                scheduleRole: 'action_open',
-                parentLogId: _resolveScheduleParentLogId(unitId),
-              );
-            }
-          } else if (wasInitialized && tExpired && !prevUnit.timerExpired) {
-            HapticFeedback.mediumImpact();
-            showToast(
-              'Timer Masak Selesai (00:00)',
-              'Waktu masak habis! Aliran gas kompor telah ditutup secara otomatis.',
-              type: 'warning',
-            );
-            _addLog(
-              IncidentType.schedule,
-              'Timer Masak Selesai — Auto Cut-Off',
-              'Hitung mundur timer masak mencapai 00:00. Aliran gas otomatis ditutup & alarm penanda berbunyi.',
-              'TERKUNCI TUTUP',
-            );
-          } else if (wasInitialized && prevUnit.valveStatus != vStatus && sState == prevUnit.safetyState) {
-            final lastAppCmd = _lastAppValveActionAt[unitId];
-            final fromAppRecently = lastAppCmd != null && DateTime.now().difference(lastAppCmd) < const Duration(seconds: 4);
-            if (!fromAppRecently) {
-              _addLog(
-                IncidentType.manual,
-                vStatus == ValveStatus.open ? 'Katup Dibuka dari Perangkat' : 'Katup Ditutup dari Perangkat',
-                'Perubahan posisi katup diterima langsung dari tombol/kontrol fisik ESP32 ($unitId).',
-                vStatus == ValveStatus.open ? 'TERBUKA' : 'TUTUP',
-              );
-            }
-          }
-        }
-
-        _appendGasHistory(unitId, gasPpm);
-        notifyListeners();
+        _applyIncomingTelemetryData(unitId, data);
       } catch (e) {
         debugPrint('Error parsing telemetry from Firebase: $e');
       }
@@ -958,6 +2055,387 @@ class SigasService extends ChangeNotifier {
       debugPrint('Telemetry stream error: $err');
       _isFirebaseLive = false;
     });
+  }
+
+  @visibleForTesting
+  void setUnitsForTest(List<KitchenUnit> units, {int selectedIndex = 0}) {
+    _units = List<KitchenUnit>.from(units);
+    _selectedUnitIndex = units.isEmpty ? 0 : selectedIndex.clamp(0, units.length - 1);
+    _pendingValveCommands.clear();
+    _pendingTimerCommands.clear();
+    notifyListeners();
+  }
+
+  @visibleForTesting
+  void applyTelemetryPayloadForTest(String unitId, Map<String, dynamic> data) {
+    _applyIncomingTelemetryData(unitId, data, skipFreshnessCheck: true);
+  }
+
+  void _applyIncomingTelemetryData(
+    String unitId,
+    Map<String, dynamic> data, {
+    bool skipFreshnessCheck = false,
+  }) {
+    if (_units.isEmpty || currentUnit.id != unitId) return;
+
+    final now = DateTime.now();
+    final double gasPpm = (data['gas_ppm'] as num?)?.toDouble() ?? 0.0;
+    final double temp = (data['temperature'] as num?)?.toDouble() ?? 0.0;
+    final double hum = (data['humidity'] as num?)?.toDouble() ?? 0.0;
+    final double sensorR0 = (data['sensor_r0'] as num?)?.toDouble() ?? currentUnit.sensorR0;
+    final double mq6Mv = (data['mq6_mv'] as num?)?.toDouble() ?? currentUnit.mq6Mv;
+    final bool mq6Valid = (data['mq6_valid'] as bool?) ?? true;
+    final bool dhtValid = (data['dht_valid'] as bool?) ?? (temp > 0.0);
+    final bool rtcValid = (data['rtc_valid'] as bool?) ?? true;
+
+    final String valveStr = (data['valve_state'] as String?) ??
+        (data['valve_physical_state'] as String?) ??
+        'OPEN';
+    final String safetyStr = ((data['safety_state'] as String?) ??
+            (data['safety_level'] as String?) ??
+            'NORMAL')
+        .toUpperCase();
+    final bool isOnlineFlag = (data['is_online'] as bool?) ?? false;
+    final int? serverTsMs = (data['server_ts'] as num?)?.toInt();
+    final int? lastSeenTick = (data['last_seen'] as num?)?.toInt();
+    final String sig = '${serverTsMs ?? ''}_${lastSeenTick ?? ''}_${gasPpm.toStringAsFixed(1)}';
+
+    // Cek kesegaran paket: jangan anggap online jika hanya cache lama di Firebase
+    bool actuallyOnline = isOnlineFlag;
+    final prevSig = _unitLastPacketSignature[unitId];
+    if (skipFreshnessCheck) {
+      _unitLastPacketSignature[unitId] = sig;
+      if (isOnlineFlag) {
+        _unitLastHeartbeatAt[unitId] = now;
+      }
+      actuallyOnline = isOnlineFlag;
+    } else if (prevSig == null) {
+      _unitLastPacketSignature[unitId] = sig;
+      if (serverTsMs != null) {
+        actuallyOnline = isOnlineFlag && isTelemetryTimestampFresh(serverTsMs, maxAge: const Duration(seconds: 25));
+        if (actuallyOnline) {
+          _unitLastHeartbeatAt[unitId] = now;
+        }
+      } else if (isOnlineFlag) {
+        // Kompatibilitas firmware sebelum ada server_ts: beri tenggang 12s untuk heartbeat berikutnya
+        _unitLastHeartbeatAt[unitId] = now;
+      }
+    } else if (prevSig != sig) {
+      _unitLastPacketSignature[unitId] = sig;
+      _unitLastHeartbeatAt[unitId] = now;
+      actuallyOnline = isOnlineFlag;
+    } else {
+      final lastHb = _unitLastHeartbeatAt[unitId];
+      actuallyOnline = isOnlineFlag &&
+          lastHb != null &&
+          now.difference(lastHb) <= const Duration(seconds: 12);
+    }
+
+    final bool buzzer = (data['buzzer_active'] as bool?) ?? false;
+    final bool buzzerMuted = (data['is_buzzer_muted'] as bool?) ?? currentUnit.isBuzzerMuted;
+
+    final bool tActive = (data['timer_active'] as bool?) ?? false;
+    final bool tPaused = (data['timer_paused'] as bool?) ?? false;
+    final int tRemaining = (data['timer_remaining_sec'] as num?)?.toInt() ?? 0;
+    final int tTarget = (data['timer_target_sec'] as num?)?.toInt() ?? 0;
+    final bool tExpired = (data['timer_expired'] as bool?) ?? (safetyStr == 'TIMER_LOCK');
+    final bool manualClosed = safetyStr == 'MANUAL_OVERRIDE';
+
+    final ValveStatus vStatus =
+        (valveStr.toUpperCase() == 'CLOSED') ? ValveStatus.closed : ValveStatus.open;
+
+    final SystemSafetyState sState = parseSafetyState(safetyStr);
+
+    final prevUnit = currentUnit;
+    final bool wasInitialized = _unitHasLiveTelemetry.contains(unitId);
+    _unitHasLiveTelemetry.add(unitId);
+
+    // Rekonsiliasi status katup & timer terhadap perintah aplikasi yang baru dikirim (anti bounce & anti auto-cancel)
+    ValveStatus resolvedValve = vStatus;
+    SystemSafetyState resolvedSafety = sState;
+    bool resolvedManualClosed = manualClosed;
+    bool resolvedTimerActive = tActive;
+    bool resolvedTimerPaused = tPaused;
+    int resolvedTimerRemaining = tRemaining;
+    int resolvedTimerTarget = tTarget;
+    bool resolvedTimerExpired = tExpired;
+    bool heldValve = false;
+    bool heldTimer = false;
+
+    if (sState == SystemSafetyState.emergency) {
+      // Lapisan 1 Darurat K3 selalu mengalahkan optimistik state secara instan
+      _pendingValveCommands.remove(unitId);
+      _pendingTimerCommands.remove(unitId);
+    } else {
+      final pendingValve = _pendingValveCommands[unitId];
+      if (pendingValve != null) {
+        if (vStatus == pendingValve.targetStatus) {
+          _pendingValveCommands.remove(unitId);
+        } else if (now.difference(pendingValve.sentAt) < _pendingCommandHoldWindow) {
+          heldValve = true;
+          resolvedValve = prevUnit.valveStatus;
+          resolvedSafety = prevUnit.safetyState;
+          resolvedManualClosed = prevUnit.manualOverrideClosed;
+        } else {
+          _pendingValveCommands.remove(unitId);
+        }
+      }
+
+      final pendingTimer = _pendingTimerCommands[unitId];
+      if (pendingTimer != null) {
+        final bool confirmed;
+        if (pendingTimer.isDurationAdjust) {
+          final targetExpected = pendingTimer.expectedSeconds ?? prevUnit.timerRemainingSec;
+          confirmed = tActive == pendingTimer.targetActive &&
+              (tRemaining - targetExpected).abs() <= 6;
+        } else if (pendingTimer.targetActive) {
+          confirmed = tActive &&
+              tPaused == pendingTimer.targetPaused &&
+              (tRemaining - prevUnit.timerRemainingSec).abs() <= 6;
+        } else {
+          confirmed = !tActive && !tPaused;
+        }
+
+        if (confirmed) {
+          _pendingTimerCommands.remove(unitId);
+        } else if (now.difference(pendingTimer.sentAt) < _pendingCommandHoldWindow) {
+          heldTimer = true;
+          resolvedTimerActive = prevUnit.timerActive;
+          resolvedTimerPaused = prevUnit.timerPaused;
+          resolvedTimerRemaining = prevUnit.timerRemainingSec;
+          resolvedTimerTarget = prevUnit.timerTargetSec;
+          resolvedTimerExpired = prevUnit.timerExpired;
+        } else {
+          _pendingTimerCommands.remove(unitId);
+        }
+      }
+
+      // Redam lompatan mundur 1-2 detik akibat jeda jaringan saat timer aktif sinkron
+      if (!heldTimer &&
+          prevUnit.timerActive &&
+          resolvedTimerActive &&
+          !prevUnit.timerPaused &&
+          !resolvedTimerPaused &&
+          resolvedTimerRemaining > prevUnit.timerRemainingSec &&
+          (resolvedTimerRemaining - prevUnit.timerRemainingSec) <= 2) {
+        resolvedTimerRemaining = prevUnit.timerRemainingSec;
+      }
+
+      if (resolvedTimerTarget == 0 && resolvedTimerActive && prevUnit.timerTargetSec > 0) {
+        resolvedTimerTarget = prevUnit.timerTargetSec;
+      }
+    }
+
+    _isFirebaseLive = actuallyOnline;
+    _units[_selectedUnitIndex] = prevUnit.copyWith(
+      gasPpm: gasPpm,
+      temperature: temp,
+      humidity: hum,
+      sensorR0: sensorR0,
+      mq6Mv: mq6Mv,
+      mq6Valid: mq6Valid,
+      dhtValid: dhtValid,
+      rtcValid: rtcValid,
+      valveStatus: resolvedValve,
+      safetyState: resolvedSafety,
+      isBuzzerActive: buzzer,
+      isBuzzerMuted: buzzerMuted,
+      timerActive: resolvedTimerActive,
+      timerPaused: resolvedTimerPaused,
+      timerRemainingSec: resolvedTimerRemaining,
+      timerTargetSec: resolvedTimerTarget,
+      timerExpired: resolvedTimerExpired,
+      manualOverrideClosed: resolvedManualClosed,
+      isConnected: actuallyOnline,
+      lastUpdated: now,
+      lastLatency: actuallyOnline ? '0.18s (Firebase Live)' : 'Offline',
+    );
+
+    // Deteksi transisi kejadian nyata dari hardware ESP32
+    if (actuallyOnline) {
+      if (resolvedSafety == SystemSafetyState.emergency && prevUnit.safetyState != SystemSafetyState.emergency) {
+        HapticFeedback.heavyImpact();
+        showToast(
+          'DARURAT — Proteksi Gas Aktif!',
+          'Unit $unitId mendeteksi kondisi kritis (${gasPpm.round()} PPM / ${temp.toStringAsFixed(1)}°C). Katup diputus instan!',
+          type: 'danger',
+        );
+        if (_enableNotifications) {
+          unawaited(
+            NotificationService.instance.showEmergencyAlarm(
+              unitId: unitId,
+              unitName: prevUnit.name,
+              gasPpm: gasPpm,
+              temperature: temp,
+            ),
+          );
+        }
+        if (wasInitialized && !_hasRecentHardwareCloudLog(IncidentType.danger)) {
+          _addLog(
+            IncidentType.danger,
+            'DARURAT — Pemutusan Otomatis',
+            'Sensor unit $unitId membaca ${gasPpm.round()} PPM, suhu ${temp.toStringAsFixed(1)}°C. Katup ditutup & sirine aktif.',
+            'TERKUNCI TUTUP',
+          );
+        }
+      } else if (wasInitialized &&
+          resolvedSafety == SystemSafetyState.warning &&
+          prevUnit.safetyState == SystemSafetyState.normal) {
+        HapticFeedback.mediumImpact();
+        showToast(
+          'Waspada Rembesan / Suhu Tinggi',
+          'Unit $unitId membaca ${gasPpm.round()} PPM (${temp.toStringAsFixed(1)}°C). Segera periksa selang & kompor.',
+          type: 'warning',
+        );
+        if (_enableNotifications) {
+          unawaited(
+            NotificationService.instance.showWarningAlert(
+              unitId: unitId,
+              unitName: prevUnit.name,
+              gasPpm: gasPpm,
+              temperature: temp,
+            ),
+          );
+        }
+        if (!_hasRecentHardwareCloudLog(IncidentType.warning)) {
+          _addLog(
+            IncidentType.warning,
+            'Waspada — Indikasi Rembesan',
+            'Unit $unitId melewati ambang waspada (${gasPpm.round()} PPM / ${temp.toStringAsFixed(1)}°C).',
+            resolvedValve == ValveStatus.open ? 'TERBUKA' : 'TUTUP',
+          );
+        }
+      } else if (!heldValve &&
+          wasInitialized &&
+          resolvedSafety == SystemSafetyState.scheduled &&
+          prevUnit.safetyState != SystemSafetyState.scheduled) {
+        if (!_hasRecentHardwareCloudLog(IncidentType.schedule)) {
+          _addLog(
+            IncidentType.schedule,
+            'Jadwal Bertindak — Toko Tutup (Katup Ditutup)',
+            'Di luar jam operasional (${prevUnit.openTime}–${prevUnit.closeTime}). Sistem berhasil mengunci aliran gas secara otomatis.',
+            resolvedValve == ValveStatus.closed ? 'TERKUNCI TUTUP' : 'TUTUP',
+            scheduleRole: 'action_close',
+            parentLogId: _resolveScheduleParentLogId(unitId),
+          );
+        }
+      } else if (!heldValve &&
+          wasInitialized &&
+          prevUnit.safetyState == SystemSafetyState.scheduled &&
+          resolvedSafety == SystemSafetyState.normal &&
+          resolvedValve == ValveStatus.open &&
+          !resolvedTimerActive) {
+        final lastAppCmd = _lastAppValveActionAt[unitId];
+        final fromAppRecently =
+            lastAppCmd != null && now.difference(lastAppCmd) < const Duration(seconds: 4);
+        if (!fromAppRecently && !_hasRecentHardwareCloudLog(IncidentType.schedule)) {
+          _addLog(
+            IncidentType.schedule,
+            'Jadwal Bertindak — Toko Buka (Katup Dibuka)',
+            'Memasuki jam operasional (${prevUnit.openTime}–${prevUnit.closeTime}). Sistem berhasil membuka kembali aliran gas secara otomatis.',
+            'TERBUKA',
+            scheduleRole: 'action_open',
+            parentLogId: _resolveScheduleParentLogId(unitId),
+          );
+        }
+      } else if (!heldTimer && wasInitialized && resolvedTimerExpired && !prevUnit.timerExpired) {
+        HapticFeedback.mediumImpact();
+        showToast(
+          'Timer Masak Selesai (00:00)',
+          'Waktu masak habis! Aliran gas kompor telah ditutup secara otomatis.',
+          type: 'warning',
+        );
+        if (_enableNotifications) {
+          unawaited(
+            NotificationService.instance.showTimerFinishedAlert(
+              unitId: unitId,
+              unitName: prevUnit.name,
+            ),
+          );
+        }
+        if (!_hasRecentHardwareCloudLog(IncidentType.timer)) {
+          _addLog(
+            IncidentType.timer,
+            'Timer Masak Selesai — Auto Cut-Off',
+            'Hitung mundur timer masak mencapai 00:00. Aliran gas otomatis ditutup & alarm penanda berbunyi.',
+            'TERKUNCI TUTUP',
+          );
+        }
+      } else if (!heldValve &&
+          wasInitialized &&
+          prevUnit.valveStatus != resolvedValve &&
+          resolvedSafety == prevUnit.safetyState) {
+        final lastAppCmd = _lastAppValveActionAt[unitId];
+        final fromAppRecently = lastAppCmd != null && now.difference(lastAppCmd) < const Duration(seconds: 4);
+        if (!fromAppRecently && !_hasRecentHardwareCloudLog(IncidentType.manual)) {
+          _addLog(
+            IncidentType.manual,
+            resolvedValve == ValveStatus.open ? 'Katup Dibuka dari Perangkat' : 'Katup Ditutup dari Perangkat',
+            'Perubahan posisi katup diterima langsung dari tombol/kontrol fisik ESP32 ($unitId).',
+            resolvedValve == ValveStatus.open ? 'TERBUKA' : 'TUTUP',
+          );
+        }
+      }
+    }
+
+    _appendGasHistory(unitId, gasPpm);
+    notifyListeners();
+  }
+
+  /// Dengarkan perubahan `owner_uid` & `members` unit secara real-time untuk sinkron role (Owner/Staff)
+  /// dan deteksi dini ketidaksesuaian UID kepemilikan Cloud.
+  void _listenToCurrentUnitAuth(String unitId) {
+    _authSubscription?.cancel();
+    if (_firebaseDb == null || _activeUserId == null || _isGuestMode || unitId == 'U-07') return;
+    final uid = _activeUserId!;
+
+    _authSubscription = _firebaseDb!.ref('devices/$unitId/auth').onValue.listen((event) {
+      if (_disposed || _units.isEmpty || currentUnit.id != unitId || _activeUserId != uid) return;
+      if (!event.snapshot.exists || event.snapshot.value == null) return;
+
+      final ownerUid = event.snapshot.child('owner_uid').value?.toString().trim() ?? '';
+      final memberSnap = event.snapshot.child('members/$uid');
+      final memberRole = memberSnap.child('role').value?.toString().trim().toUpperCase() ?? '';
+      final unitIdx = _units.indexWhere((u) => u.id == unitId);
+      if (unitIdx < 0) return;
+
+      final current = _units[unitIdx];
+      String? resolvedRole;
+      bool mismatch = false;
+
+      if (ownerUid == uid) {
+        resolvedRole = 'OWNER';
+      } else if (memberSnap.exists && (memberRole == 'STAFF' || memberRole == 'OWNER')) {
+        resolvedRole = memberRole == 'OWNER' && ownerUid.isNotEmpty && ownerUid != uid
+            ? 'STAFF'
+            : memberRole;
+      } else if (ownerUid.isNotEmpty && ownerUid != uid && !memberSnap.exists) {
+        if (current.isStaff) {
+          // Akses karyawan baru saja dicabut oleh Pemilik -> putuskan unit dari HP Staf secara otomatis
+          unawaited(unpairUnit(unitIdx));
+          showToast(
+            'Akses Unit Dicabut',
+            'Pemilik telah mencabut akses akun Anda pada unit $unitId.',
+            type: 'warning',
+          );
+          return;
+        }
+        mismatch = true;
+      }
+
+      bool changed = (_unitOwnershipMismatch[unitId] ?? false) != mismatch;
+      _unitOwnershipMismatch[unitId] = mismatch;
+
+      if (resolvedRole != null && resolvedRole != current.userRole) {
+        _units[unitIdx] = current.copyWith(userRole: resolvedRole);
+        unawaited(_saveCachedUnitsForUser(uid));
+        unawaited(
+          _firebaseDb!.ref('users/$uid/devices/$unitId/user_role').set(resolvedRole).catchError((_) {}),
+        );
+        changed = true;
+      }
+      if (changed) notifyListeners();
+    }, onError: (_) {});
   }
 
   /// Sinkronisasi 2 arah jadwal operasional dari node /settings/schedule ESP32
@@ -1077,8 +2555,16 @@ class SigasService extends ChangeNotifier {
           'Aliran gas kompor otomatis ditutup untuk keamanan.',
           type: 'warning',
         );
+        if (_enableNotifications) {
+          unawaited(
+            NotificationService.instance.showTimerFinishedAlert(
+              unitId: unit.id,
+              unitName: unit.name,
+            ),
+          );
+        }
         _addLog(
-          IncidentType.schedule,
+          IncidentType.timer,
           'Timer Masak Selesai — Auto Cut-Off',
           'Waktu masak telah habis (00:00). Aliran gas otomatis ditutup oleh sistem.',
           'TERKUNCI TUTUP',
@@ -1091,6 +2577,9 @@ class SigasService extends ChangeNotifier {
   void selectUnit(int index) {
     if (index >= 0 && index < _units.length) {
       _selectedUnitIndex = index;
+      if (_activeUserId != null && !_isGuestMode) {
+        unawaited(_saveCachedUnitsForUser(_activeUserId!));
+      }
       _listenToCurrentUnitTelemetry();
       notifyListeners();
     }
@@ -1186,6 +2675,46 @@ class SigasService extends ChangeNotifier {
   bool canSyncUnitToCloud(KitchenUnit unit) =>
       _firebaseDb != null && !_isGuestMode && unit.id != 'U-07' && unit.id != '-';
 
+  void _rollbackUnitIfCommandCurrent(
+    KitchenUnit snapshot,
+    int cmdSeq, {
+    bool revertValve = false,
+    bool revertTimer = false,
+  }) {
+    final idx = _units.indexWhere((u) => u.id == snapshot.id);
+    if (idx < 0) return;
+
+    var updated = _units[idx];
+    bool changed = false;
+
+    if (revertValve && _pendingValveCommands[snapshot.id]?.commandSeq == cmdSeq) {
+      _pendingValveCommands.remove(snapshot.id);
+      updated = updated.copyWith(
+        valveStatus: snapshot.valveStatus,
+        safetyState: snapshot.safetyState,
+        manualOverrideClosed: snapshot.manualOverrideClosed,
+        timerExpired: snapshot.timerExpired,
+      );
+      changed = true;
+    }
+
+    if (revertTimer && _pendingTimerCommands[snapshot.id]?.commandSeq == cmdSeq) {
+      _pendingTimerCommands.remove(snapshot.id);
+      updated = updated.copyWith(
+        timerActive: snapshot.timerActive,
+        timerPaused: snapshot.timerPaused,
+        timerRemainingSec: snapshot.timerRemainingSec,
+        timerTargetSec: snapshot.timerTargetSec,
+        timerExpired: snapshot.timerExpired,
+      );
+      changed = true;
+    }
+
+    if (changed) {
+      _units[idx] = updated;
+    }
+  }
+
   /// Buka / Tutup Katup Gas secara Manual dari HP
   bool toggleValveManual() {
     if (_units.isEmpty) return false;
@@ -1204,7 +2733,23 @@ class SigasService extends ChangeNotifier {
 
     final newStatus = unit.isValveOpen ? ValveStatus.closed : ValveStatus.open;
     final latency = '${(0.25 + Random().nextDouble() * 0.12).toStringAsFixed(2)}s';
-    _lastAppValveActionAt[unit.id] = DateTime.now();
+    final now = DateTime.now();
+    final seq = ++_commandSeq;
+    _lastAppValveActionAt[unit.id] = now;
+    _pendingValveCommands[unit.id] = _PendingValveCommand(
+      targetStatus: newStatus,
+      sentAt: now,
+      commandSeq: seq,
+    );
+    final bool stoppedTimer = newStatus == ValveStatus.closed && (unit.timerActive || unit.timerPaused);
+    if (stoppedTimer) {
+      _pendingTimerCommands[unit.id] = _PendingTimerCommand(
+        targetActive: false,
+        targetPaused: false,
+        sentAt: now,
+        commandSeq: seq,
+      );
+    }
 
     _units[_selectedUnitIndex] = unit.copyWith(
       valveStatus: newStatus,
@@ -1216,7 +2761,7 @@ class SigasService extends ChangeNotifier {
       timerPaused: newStatus == ValveStatus.closed ? false : unit.timerPaused,
       manualOverrideClosed: newStatus == ValveStatus.closed,
       lastLatency: '$latency (Manual)',
-      lastUpdated: DateTime.now(),
+      lastUpdated: now,
     );
 
     if (newStatus == ValveStatus.closed) {
@@ -1240,12 +2785,22 @@ class SigasService extends ChangeNotifier {
     // Sinkronisasi Perintah Nyata ke Firebase Realtime Database
     if (canSyncUnitToCloud(unit)) {
       final actionStr = (newStatus == ValveStatus.closed) ? 'CLOSE_MANUAL' : 'OPEN_MANUAL';
-      _firebaseDb!.ref('devices/${unit.id}/commands').update({
-        'valve_action': actionStr,
-        'command_timestamp': ServerValue.timestamp,
-      }).catchError((e) {
-        debugPrint('Firebase command dispatch error: $e');
-      });
+      unawaited(
+        _sendUnitCommand(
+          unit,
+          {
+            'valve_action': actionStr,
+            'command_timestamp': ServerValue.timestamp,
+          },
+          commandSeq: seq,
+          onFailureRevert: () => _rollbackUnitIfCommandCurrent(
+            unit,
+            seq,
+            revertValve: true,
+            revertTimer: stoppedTimer,
+          ),
+        ),
+      );
     }
 
     notifyListeners();
@@ -1256,15 +2811,24 @@ class SigasService extends ChangeNotifier {
   void muteBuzzer() {
     if (_units.isEmpty) return;
     final unit = currentUnit;
+    final seq = ++_commandSeq;
     _units[_selectedUnitIndex] = unit.copyWith(isBuzzerMuted: true);
 
     if (canSyncUnitToCloud(unit)) {
-      _firebaseDb!.ref('devices/${unit.id}/commands').update({
-        'buzzer_mute': true,
-        'command_timestamp': ServerValue.timestamp,
-      }).catchError((e) {
-        debugPrint('Firebase mute buzzer error: $e');
-      });
+      unawaited(
+        _sendUnitCommand(
+          unit,
+          {
+            'buzzer_mute': true,
+            'command_timestamp': ServerValue.timestamp,
+          },
+          commandSeq: seq,
+          onFailureRevert: () {
+            final idx = _units.indexWhere((u) => u.id == unit.id);
+            if (idx >= 0) _units[idx] = _units[idx].copyWith(isBuzzerMuted: unit.isBuzzerMuted);
+          },
+        ),
+      );
     }
 
     showToast('Buzzer Dibisukan', 'Alarm lokal dapur telah dibisukan. Segera periksa sumber gas.', type: 'warning');
@@ -1276,7 +2840,9 @@ class SigasService extends ChangeNotifier {
     if (_units.isEmpty) return;
     final unit = currentUnit;
     final bool isDemo = _isGuestMode || unit.id == 'U-07';
-    _lastAppValveActionAt[unit.id] = DateTime.now();
+    final now = DateTime.now();
+    final seq = ++_commandSeq;
+    _lastAppValveActionAt[unit.id] = now;
 
     if (isDemo) {
       _units[_selectedUnitIndex] = unit.copyWith(
@@ -1286,14 +2852,19 @@ class SigasService extends ChangeNotifier {
         valveStatus: ValveStatus.open,
         isBuzzerActive: false,
         isBuzzerMuted: false,
-        lastUpdated: DateTime.now(),
+        lastUpdated: now,
       );
       showToast('Sistem Direset Normal', 'Kondisi dapur telah dinormalkan dan katup dibuka kembali.', type: 'success');
     } else {
+      _pendingValveCommands[unit.id] = _PendingValveCommand(
+        targetStatus: ValveStatus.open,
+        sentAt: now,
+        commandSeq: seq,
+      );
       // Pada unit fisik nyata, pertahankan angka sensor riil dan kirim perintah ke ESP32
       _units[_selectedUnitIndex] = unit.copyWith(
         isBuzzerMuted: false,
-        lastUpdated: DateTime.now(),
+        lastUpdated: now,
       );
       showToast(
         'Perintah Reset Dikirim',
@@ -1303,14 +2874,19 @@ class SigasService extends ChangeNotifier {
     }
 
     if (canSyncUnitToCloud(unit)) {
-      _firebaseDb!.ref('devices/${unit.id}/commands').update({
-        'valve_action': 'OPEN_RESTORE',
-        'system_reset': true,
-        'buzzer_mute': false,
-        'command_timestamp': ServerValue.timestamp,
-      }).catchError((e) {
-        debugPrint('Firebase reset command error: $e');
-      });
+      unawaited(
+        _sendUnitCommand(
+          unit,
+          {
+            'valve_action': 'OPEN_RESTORE',
+            'system_reset': true,
+            'buzzer_mute': false,
+            'command_timestamp': ServerValue.timestamp,
+          },
+          commandSeq: seq,
+          onFailureRevert: () => _rollbackUnitIfCommandCurrent(unit, seq, revertValve: true),
+        ),
+      );
     }
 
     _addLog(
@@ -1346,6 +2922,16 @@ class SigasService extends ChangeNotifier {
           safetyState: SystemSafetyState.warning,
         );
         showToast('Skenario: Rembesan Gas', 'Kadar gas 275 PPM melewati batas waspada (200 PPM).', type: 'warning');
+        if (_enableNotifications) {
+          unawaited(
+            NotificationService.instance.showWarningAlert(
+              unitId: unit.id,
+              unitName: unit.name,
+              gasPpm: 275.0,
+              temperature: 32.5,
+            ),
+          );
+        }
         _addLog(
           IncidentType.warning,
           'Waspada — Rembesan Gas Terdeteksi',
@@ -1370,6 +2956,16 @@ class SigasService extends ChangeNotifier {
           'Gas pekat 680 PPM! Aliran gas otomatis diputus (<0.2s) & alarm sirine aktif.',
           type: 'danger',
         );
+        if (_enableNotifications) {
+          unawaited(
+            NotificationService.instance.showEmergencyAlarm(
+              unitId: unit.id,
+              unitName: unit.name,
+              gasPpm: 680.0,
+              temperature: 34.0,
+            ),
+          );
+        }
         _addLog(
           IncidentType.danger,
           'DARURAT — Kebocoran Gas Kritis',
@@ -1394,6 +2990,16 @@ class SigasService extends ChangeNotifier {
           'Suhu kompor 68°C berbahaya! Aliran gas dipadamkan otomatis.',
           type: 'danger',
         );
+        if (_enableNotifications) {
+          unawaited(
+            NotificationService.instance.showEmergencyAlarm(
+              unitId: unit.id,
+              unitName: unit.name,
+              gasPpm: 120.0,
+              temperature: 68.0,
+            ),
+          );
+        }
         _addLog(
           IncidentType.danger,
           'DARURAT — Suhu Panas Ekstrem',
@@ -1482,6 +3088,7 @@ class SigasService extends ChangeNotifier {
 
   /// Mulai Timer Masak Hitung Mundur (detik) & Buka Katup Gas
   void startCookingTimer(int durationSeconds) {
+    if (_units.isEmpty) return;
     final unit = currentUnit;
     if (unit.isGasEmergency || unit.isTempEmergency) {
       showToast(
@@ -1493,6 +3100,22 @@ class SigasService extends ChangeNotifier {
     }
 
     final clampedSec = durationSeconds.clamp(15, 10800);
+    final now = DateTime.now();
+    final seq = ++_commandSeq;
+    _lastAppValveActionAt[unit.id] = now;
+    _pendingValveCommands[unit.id] = _PendingValveCommand(
+      targetStatus: ValveStatus.open,
+      sentAt: now,
+      commandSeq: seq,
+    );
+    _pendingTimerCommands[unit.id] = _PendingTimerCommand(
+      targetActive: true,
+      targetPaused: false,
+      expectedSeconds: clampedSec,
+      sentAt: now,
+      commandSeq: seq,
+    );
+
     _units[_selectedUnitIndex] = unit.copyWith(
       timerActive: true,
       timerPaused: false,
@@ -1505,17 +3128,27 @@ class SigasService extends ChangeNotifier {
           ? SystemSafetyState.normal
           : unit.safetyState,
       lastLatency: '0.21s (Timer Start)',
-      lastUpdated: DateTime.now(),
+      lastUpdated: now,
     );
 
     if (canSyncUnitToCloud(unit)) {
-      _firebaseDb!.ref('devices/${unit.id}/commands').update({
-        'timer_action': 'START',
-        'timer_duration_sec': clampedSec,
-        'command_timestamp': ServerValue.timestamp,
-      }).catchError((e) {
-        debugPrint('Firebase start timer error: $e');
-      });
+      unawaited(
+        _sendUnitCommand(
+          unit,
+          {
+            'timer_action': 'START',
+            'timer_duration_sec': clampedSec,
+            'command_timestamp': ServerValue.timestamp,
+          },
+          commandSeq: seq,
+          onFailureRevert: () => _rollbackUnitIfCommandCurrent(
+            unit,
+            seq,
+            revertValve: true,
+            revertTimer: true,
+          ),
+        ),
+      );
     }
 
     final m = clampedSec ~/ 60;
@@ -1527,7 +3160,7 @@ class SigasService extends ChangeNotifier {
       type: 'success',
     );
     _addLog(
-      IncidentType.schedule,
+      IncidentType.timer,
       'Timer Masak Dimulai ($label)',
       'Hitung mundur aktif selama $label (tersinkron dengan panel & pengatur waktu di unit SIGAS).',
       'TERBUKA',
@@ -1537,24 +3170,39 @@ class SigasService extends ChangeNotifier {
 
   /// Jeda (Pause) atau Lanjutkan (Resume) Timer Masak yang Sedang Berjalan
   void pauseOrResumeCookingTimer() {
+    if (_units.isEmpty) return;
     final unit = currentUnit;
     if (!unit.timerActive && unit.timerRemainingSec <= 0) return;
 
     final willPause = !unit.timerPaused;
+    final now = DateTime.now();
+    final seq = ++_commandSeq;
+    _pendingTimerCommands[unit.id] = _PendingTimerCommand(
+      targetActive: true,
+      targetPaused: willPause,
+      sentAt: now,
+      commandSeq: seq,
+    );
+
     _units[_selectedUnitIndex] = unit.copyWith(
       timerActive: true,
       timerPaused: willPause,
-      lastUpdated: DateTime.now(),
+      lastUpdated: now,
     );
 
     if (canSyncUnitToCloud(unit)) {
-      _firebaseDb!.ref('devices/${unit.id}/commands').update({
-        'timer_action': willPause ? 'PAUSE' : 'RESUME',
-        'timer_duration_sec': unit.timerRemainingSec,
-        'command_timestamp': ServerValue.timestamp,
-      }).catchError((e) {
-        debugPrint('Firebase pause/resume timer error: $e');
-      });
+      unawaited(
+        _sendUnitCommand(
+          unit,
+          {
+            'timer_action': willPause ? 'PAUSE' : 'RESUME',
+            'timer_duration_sec': unit.timerRemainingSec,
+            'command_timestamp': ServerValue.timestamp,
+          },
+          commandSeq: seq,
+          onFailureRevert: () => _rollbackUnitIfCommandCurrent(unit, seq, revertTimer: true),
+        ),
+      );
     }
 
     showToast(
@@ -1569,24 +3217,40 @@ class SigasService extends ChangeNotifier {
 
   /// Batalkan & Reset Timer Masak ke 00:00
   void cancelCookingTimer() {
+    if (_units.isEmpty) return;
     final unit = currentUnit;
+    final now = DateTime.now();
+    final seq = ++_commandSeq;
+    _pendingTimerCommands[unit.id] = _PendingTimerCommand(
+      targetActive: false,
+      targetPaused: false,
+      expectedSeconds: 0,
+      sentAt: now,
+      commandSeq: seq,
+    );
+
     _units[_selectedUnitIndex] = unit.copyWith(
       timerActive: false,
       timerPaused: false,
       timerRemainingSec: 0,
       timerTargetSec: 0,
       timerExpired: false,
-      lastUpdated: DateTime.now(),
+      lastUpdated: now,
     );
 
     if (canSyncUnitToCloud(unit)) {
-      _firebaseDb!.ref('devices/${unit.id}/commands').update({
-        'timer_action': 'CANCEL',
-        'timer_duration_sec': 0,
-        'command_timestamp': ServerValue.timestamp,
-      }).catchError((e) {
-        debugPrint('Firebase cancel timer error: $e');
-      });
+      unawaited(
+        _sendUnitCommand(
+          unit,
+          {
+            'timer_action': 'CANCEL',
+            'timer_duration_sec': 0,
+            'command_timestamp': ServerValue.timestamp,
+          },
+          commandSeq: seq,
+          onFailureRevert: () => _rollbackUnitIfCommandCurrent(unit, seq, revertTimer: true),
+        ),
+      );
     }
 
     showToast('Timer Dibatalkan', 'Timer masak telah direset kembali ke 00:00.', type: 'info');
@@ -1597,7 +3261,21 @@ class SigasService extends ChangeNotifier {
   void acknowledgeTimerExpired() {
     if (_units.isEmpty) return;
     final unit = currentUnit;
-    _lastAppValveActionAt[unit.id] = DateTime.now();
+    final now = DateTime.now();
+    final seq = ++_commandSeq;
+    _lastAppValveActionAt[unit.id] = now;
+    _pendingValveCommands[unit.id] = _PendingValveCommand(
+      targetStatus: ValveStatus.closed,
+      sentAt: now,
+      commandSeq: seq,
+    );
+    _pendingTimerCommands[unit.id] = _PendingTimerCommand(
+      targetActive: false,
+      targetPaused: false,
+      expectedSeconds: 0,
+      sentAt: now,
+      commandSeq: seq,
+    );
 
     _units[_selectedUnitIndex] = unit.copyWith(
       timerActive: false,
@@ -1607,17 +3285,27 @@ class SigasService extends ChangeNotifier {
       timerExpired: false,
       valveStatus: ValveStatus.closed,
       manualOverrideClosed: true,
-      lastUpdated: DateTime.now(),
+      lastUpdated: now,
     );
 
     if (canSyncUnitToCloud(unit)) {
-      _firebaseDb!.ref('devices/${unit.id}/commands').update({
-        'timer_action': 'ACK_EXPIRED',
-        'timer_duration_sec': 0,
-        'command_timestamp': ServerValue.timestamp,
-      }).catchError((e) {
-        debugPrint('Firebase ack expired timer error: $e');
-      });
+      unawaited(
+        _sendUnitCommand(
+          unit,
+          {
+            'timer_action': 'ACK_EXPIRED',
+            'timer_duration_sec': 0,
+            'command_timestamp': ServerValue.timestamp,
+          },
+          commandSeq: seq,
+          onFailureRevert: () => _rollbackUnitIfCommandCurrent(
+            unit,
+            seq,
+            revertValve: true,
+            revertTimer: true,
+          ),
+        ),
+      );
     }
 
     notifyListeners();
@@ -1625,29 +3313,47 @@ class SigasService extends ChangeNotifier {
 
   /// Tambah / Kurangi Durasi Timer Secara Langsung (+/- detik)
   void adjustCookingTimerSeconds(int deltaSeconds) {
+    if (_units.isEmpty) return;
     final unit = currentUnit;
     final newSec = (unit.timerRemainingSec + deltaSeconds).clamp(0, 10800);
     final newTarget = (!unit.timerActive || newSec > unit.timerTargetSec)
         ? newSec
         : unit.timerTargetSec;
+    final nextActive = newSec == 0 ? false : unit.timerActive;
+    final nextPaused = newSec == 0 ? false : unit.timerPaused;
+    final now = DateTime.now();
+    final seq = ++_commandSeq;
+    _pendingTimerCommands[unit.id] = _PendingTimerCommand(
+      targetActive: nextActive,
+      targetPaused: nextPaused,
+      expectedSeconds: newSec,
+      isDurationAdjust: true,
+      sentAt: now,
+      commandSeq: seq,
+    );
 
     _units[_selectedUnitIndex] = unit.copyWith(
       timerRemainingSec: newSec,
       timerTargetSec: newTarget,
-      timerActive: newSec == 0 ? false : unit.timerActive,
-      timerPaused: newSec == 0 ? false : unit.timerPaused,
+      timerActive: nextActive,
+      timerPaused: nextPaused,
       timerExpired: false,
-      lastUpdated: DateTime.now(),
+      lastUpdated: now,
     );
 
     if (canSyncUnitToCloud(unit)) {
-      _firebaseDb!.ref('devices/${unit.id}/commands').update({
-        'timer_action': 'SET_DURATION',
-        'timer_duration_sec': newSec,
-        'command_timestamp': ServerValue.timestamp,
-      }).catchError((e) {
-        debugPrint('Firebase adjust timer error: $e');
-      });
+      unawaited(
+        _sendUnitCommand(
+          unit,
+          {
+            'timer_action': 'SET_DURATION',
+            'timer_duration_sec': newSec,
+            'command_timestamp': ServerValue.timestamp,
+          },
+          commandSeq: seq,
+          onFailureRevert: () => _rollbackUnitIfCommandCurrent(unit, seq, revertTimer: true),
+        ),
+      );
     }
 
     notifyListeners();
@@ -1655,25 +3361,40 @@ class SigasService extends ChangeNotifier {
 
   /// Setel durasi prasetel timer saat siaga & sinkronkan ke ESP32 bila terhubung
   void setCookingTimerDraftSeconds(int durationSeconds) {
+    if (_units.isEmpty) return;
     final unit = currentUnit;
     final clampedSec = durationSeconds.clamp(15, 10800);
-    if (_units.isEmpty) return;
+    final now = DateTime.now();
+    final seq = ++_commandSeq;
+    _pendingTimerCommands[unit.id] = _PendingTimerCommand(
+      targetActive: unit.timerActive,
+      targetPaused: unit.timerPaused,
+      expectedSeconds: clampedSec,
+      isDurationAdjust: true,
+      sentAt: now,
+      commandSeq: seq,
+    );
 
     _units[_selectedUnitIndex] = unit.copyWith(
       timerRemainingSec: clampedSec,
       timerTargetSec: unit.timerActive ? max(unit.timerTargetSec, clampedSec) : clampedSec,
       timerExpired: false,
-      lastUpdated: DateTime.now(),
+      lastUpdated: now,
     );
 
     if (canSyncUnitToCloud(unit) && unit.isConnected) {
-      _firebaseDb!.ref('devices/${unit.id}/commands').update({
-        'timer_action': 'SET_DURATION',
-        'timer_duration_sec': clampedSec,
-        'command_timestamp': ServerValue.timestamp,
-      }).catchError((e) {
-        debugPrint('Firebase set timer preset error: $e');
-      });
+      unawaited(
+        _sendUnitCommand(
+          unit,
+          {
+            'timer_action': 'SET_DURATION',
+            'timer_duration_sec': clampedSec,
+            'command_timestamp': ServerValue.timestamp,
+          },
+          commandSeq: seq,
+          onFailureRevert: () => _rollbackUnitIfCommandCurrent(unit, seq, revertTimer: true),
+        ),
+      );
     }
 
     notifyListeners();
@@ -1703,6 +3424,9 @@ class SigasService extends ChangeNotifier {
 
     if (_firebaseDb != null) {
       try {
+        if (_activeUserId != null && !_verifiedCloudMemberships.contains(unit.id)) {
+          await _ensureCloudUnitMembership(_activeUserId!, unit);
+        }
         await _firebaseDb!.ref('devices/${unit.id}/commands').update({
           'calibrate_mq6': true,
           'command_timestamp': ServerValue.timestamp,
@@ -1759,6 +3483,14 @@ class SigasService extends ChangeNotifier {
   /// Simpan Pengaturan Jam Operasional Baru & Catat Sub-Histori Aksi Jadwal
   void saveOperatingHours(String openTime, String closeTime, List<String> activeDays, {bool enabled = true}) {
     final unit = currentUnit;
+    if (!_isGuestMode && unit.isStaff) {
+      showToast(
+        'Akses Ditolak (Karyawan)',
+        'Hanya Pemilik unit yang dapat mengubah jadwal operasional.',
+        type: 'warning',
+      );
+      return;
+    }
     final bool liveHardware = canSyncUnitToCloud(unit) && unit.isConnected;
     final isOpenNow = !enabled || _isCurrentTimeWithinSchedule(openTime, closeTime);
 
@@ -1849,30 +3581,61 @@ class SigasService extends ChangeNotifier {
       }
     }
 
-    // Kirim sinkronisasi jadwal & jam HP ke Firebase Realtime Database (disimpan ke Flash NVS & jadwal perangkat)
+    // Kirim sinkronisasi jadwal & jam HP + zona waktu ke Firebase RTDB (disimpan ke Flash NVS & jadwal perangkat)
     if (canSyncUnitToCloud(unit)) {
-      final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      final now = DateTime.now();
+      final nowSec = now.millisecondsSinceEpoch ~/ 1000;
       final daysMask = KitchenUnit.bitmaskFromDays(activeDays);
-      _firebaseDb!.ref('devices/${unit.id}/settings/schedule').set({
-        'enabled': enabled,
-        'open_time': openTime,
-        'close_time': closeTime,
-        'active_days': activeDays,
-        'active_days_mask': daysMask,
-        'sync_rtc_epoch': nowSec,
-        'updated_at': ServerValue.timestamp,
-      }).catchError((e) {
-        debugPrint('Firebase schedule sync error: $e');
-      });
+      unawaited(
+        _firebaseDb!.ref('devices/${unit.id}/settings/schedule').set({
+          'enabled': enabled,
+          'open_time': openTime,
+          'close_time': closeTime,
+          'active_days': activeDays,
+          'active_days_mask': daysMask,
+          'tz_offset_sec': now.timeZoneOffset.inSeconds,
+          'tz_name': now.timeZoneName,
+          'setting_log_id': settingLogId,
+          'sync_rtc_epoch': nowSec,
+          'updated_at': ServerValue.timestamp,
+        }).then((_) {
+          if (!_disposed) {
+            showToast(
+              enabled ? 'Jadwal Operasional Aktif' : 'Jadwal Dinonaktifkan',
+              enabled
+                  ? 'Jadwal jam operasional $openTime - $closeTime berhasil disimpan & disinkronkan.'
+                  : 'Penguncian otomatis jam operasional telah dinonaktifkan.',
+              type: 'success',
+            );
+          }
+        }).catchError((e) {
+          debugPrint('Firebase schedule sync error: $e');
+          if (!_disposed) {
+            final isPermission = e.toString().contains('permission-denied');
+            showToast(
+              'Gagal Sinkronisasi Jadwal ke Cloud',
+              isPermission
+                  ? 'Perubahan jadwal ${unit.id} ditolak Firebase (permission-denied). Periksa kepemilikan UID di Kelola Perangkat -> Perisai atau pastikan Firebase Rules sudah di-Publish.'
+                  : 'Gagal mengirim jadwal ke alat ${unit.id}: $e',
+              type: 'danger',
+            );
+          }
+        }),
+      );
+    } else {
+      showToast(
+        enabled ? 'Jadwal Operasional Aktif' : 'Jadwal Dinonaktifkan',
+        enabled
+            ? 'Jadwal jam operasional $openTime - $closeTime berhasil disimpan & diaktifkan.'
+            : 'Penguncian otomatis jam operasional telah dinonaktifkan.',
+        type: 'success',
+      );
     }
 
-    showToast(
-      enabled ? 'Jadwal Operasional Aktif' : 'Jadwal Dinonaktifkan',
-      enabled
-          ? 'Jadwal jam operasional $openTime - $closeTime berhasil disimpan & diaktifkan.'
-          : 'Penguncian otomatis jam operasional telah dinonaktifkan.',
-      type: 'success',
-    );
+    if (_activeUserId != null && !_isGuestMode) {
+      unawaited(_saveCachedUnitsForUser(_activeUserId!));
+    }
+
     notifyListeners();
   }
 
@@ -1883,8 +3646,16 @@ class SigasService extends ChangeNotifier {
   }
 
   void deleteSchedule(String id) {
-    _schedules.removeWhere((item) => item.id == id);
     final unit = currentUnit;
+    if (!_isGuestMode && unit.isStaff) {
+      showToast(
+        'Akses Ditolak (Karyawan)',
+        'Hanya Pemilik unit yang dapat menghapus jadwal operasional.',
+        type: 'warning',
+      );
+      return;
+    }
+    _schedules.removeWhere((item) => item.id == id);
     final bool liveHardware = canSyncUnitToCloud(unit) && unit.isConnected;
     final bool wasScheduleLocked = unit.safetyState == SystemSafetyState.scheduled;
     final ValveStatus nextValve = (!liveHardware && wasScheduleLocked) ? ValveStatus.open : unit.valveStatus;
@@ -1899,12 +3670,21 @@ class SigasService extends ChangeNotifier {
         valveStatus: nextValve,
       );
       if (canSyncUnitToCloud(unit)) {
-        _firebaseDb!.ref('devices/${unit.id}/settings/schedule').update({
-          'enabled': false,
-          'updated_at': ServerValue.timestamp,
-        }).catchError((e) {
-          debugPrint('Firebase disable schedule error: $e');
-        });
+        unawaited(
+          _firebaseDb!.ref('devices/${unit.id}/settings/schedule').update({
+            'enabled': false,
+            'updated_at': ServerValue.timestamp,
+          }).catchError((e) {
+            debugPrint('Firebase disable schedule error: $e');
+            if (!_disposed) {
+              showToast(
+                'Gagal Menonaktifkan Jadwal di Cloud',
+                'Ditolak server atau jaringan bermasalah ($e).',
+                type: 'danger',
+              );
+            }
+          }),
+        );
       }
     }
 
@@ -2013,14 +3793,20 @@ class SigasService extends ChangeNotifier {
       buffer.writeln('ID Kejadian,Waktu,Unit,Kategori,Judul Insiden,Tindakan / Keterangan,Status Katup');
     }
     for (final log in _incidentLogs) {
-      final time = isEnglish
-          ? log.timeStr.replaceAll('Hari ini', 'Today').replaceAll('Kemarin', 'Yesterday')
-          : log.timeStr;
+      final time = LanguageService.formatLogTimestampForLanguage(log.timeStr, isEnglish: isEnglish);
+      final desc = isEnglish
+          ? LanguageService.translateDaysForLanguage(
+              log.type == IncidentType.schedule
+                  ? LanguageService.formatScheduleClocksInTextForLanguage(log.description, isEnglish: true)
+                  : log.description,
+              isEnglish: true,
+            )
+          : log.description;
       final valve = isEnglish
           ? (log.valveStatus.toUpperCase().contains('TERBUKA') ? 'OPEN' : 'CLOSED')
           : log.valveStatus;
       buffer.writeln(
-        '"${log.id}","$time","${log.unitName}","${log.categoryLabel}","${log.title}","${log.description}","$valve"',
+        '"${log.id}","$time","${log.unitName}","${log.categoryLabel}","${log.title}","$desc","$valve"',
       );
     }
     return buffer.toString();

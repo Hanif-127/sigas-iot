@@ -3,6 +3,7 @@ enum IncidentType {
   danger,   // Darurat Kebocoran Gas / Api Panas
   warning,  // Waspada Rembesan Ringan
   schedule, // Penguncian Otomatis Jadwal Tutup Toko
+  timer,    // Timer Masak Otomatis (Mulai & Cut-Off)
   manual,   // Kendali Sakelar Katup Manual dari Aplikasi
   normal,   // Kondisi Membaik / Normal
 }
@@ -65,6 +66,8 @@ class IncidentLog {
         return 'Darurat';
       case IncidentType.schedule:
         return 'Jadwal';
+      case IncidentType.timer:
+        return 'Timer';
       case IncidentType.manual:
         return 'Manual';
       case IncidentType.normal:
@@ -88,11 +91,57 @@ class IncidentLog {
       case 'jadwal':
         type = IncidentType.schedule;
         break;
+      case 'timer':
+      case 'timer_masak':
+        type = IncidentType.timer;
+        break;
       case 'manual':
         type = IncidentType.manual;
         break;
       default:
         type = IncidentType.normal;
+    }
+
+    // Kompatibilitas mundur log lama di RTDB: riwayat Timer Masak terdahulu disimpan bertipe 'schedule'
+    if (type == IncidentType.schedule) {
+      final rawTitle = (json['title'] as String? ?? '').toLowerCase();
+      if (rawTitle.contains('timer masak') || rawTitle.contains('cooking timer')) {
+        type = IncidentType.timer;
+      }
+    }
+
+    DateTime resolvedTimestamp = DateTime.now();
+    final rawIso = json['timestamp']?.toString();
+    final parsedIso = rawIso != null ? DateTime.tryParse(rawIso) : null;
+    if (parsedIso != null) {
+      resolvedTimestamp = parsedIso.toLocal();
+    } else if (json['server_ts'] is num) {
+      resolvedTimestamp = DateTime.fromMillisecondsSinceEpoch(
+        (json['server_ts'] as num).toInt(),
+      ).toLocal();
+    } else if (json['epoch_ms'] is num) {
+      resolvedTimestamp = DateTime.fromMillisecondsSinceEpoch(
+        (json['epoch_ms'] as num).toInt(),
+      ).toLocal();
+    }
+
+    String resolvedTimeStr = json['time_str'] as String? ?? '';
+    if (resolvedTimeStr.isEmpty || resolvedTimeStr.endsWith('- Perangkat')) {
+      final hh = resolvedTimestamp.hour.toString().padLeft(2, '0');
+      final mm = resolvedTimestamp.minute.toString().padLeft(2, '0');
+      final now = DateTime.now();
+      final isToday = resolvedTimestamp.year == now.year &&
+          resolvedTimestamp.month == now.month &&
+          resolvedTimestamp.day == now.day;
+      final isYesterday = resolvedTimestamp.year == now.subtract(const Duration(days: 1)).year &&
+          resolvedTimestamp.month == now.subtract(const Duration(days: 1)).month &&
+          resolvedTimestamp.day == now.subtract(const Duration(days: 1)).day;
+      final dayPart = isToday
+          ? 'Hari ini'
+          : (isYesterday
+              ? 'Kemarin'
+              : '${resolvedTimestamp.day.toString().padLeft(2, '0')}/${resolvedTimestamp.month.toString().padLeft(2, '0')}');
+      resolvedTimeStr = '$hh:$mm - $dayPart';
     }
 
     return IncidentLog(
@@ -102,10 +151,8 @@ class IncidentLog {
       type: type,
       title: json['title'] as String? ?? 'Perubahan Status',
       description: json['description'] as String? ?? '',
-      timeStr: json['time_str'] as String? ?? 'Hari ini',
-      timestamp: json['timestamp'] != null 
-          ? DateTime.tryParse(json['timestamp'] as String) ?? DateTime.now()
-          : DateTime.now(),
+      timeStr: resolvedTimeStr,
+      timestamp: resolvedTimestamp,
       valveStatus: json['valve_status'] as String? ?? 'TERBUKA',
       scheduleRole: json['schedule_role'] as String?,
       parentLogId: json['parent_log_id'] as String?,

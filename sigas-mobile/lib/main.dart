@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'constants/app_colors.dart';
 import 'constants/app_config.dart';
 import 'services/sigas_service.dart';
 import 'services/auth_service.dart';
+import 'services/notification_service.dart';
+import 'ui/screens/complete_profile_screen.dart';
 import 'ui/screens/main_navigation_screen.dart';
 import 'ui/screens/login_screen.dart';
 import 'ui/screens/verify_email_screen.dart';
@@ -12,6 +16,8 @@ import 'ui/screens/verify_email_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+  FirebaseMessaging.onBackgroundMessage(sigasFirebaseBackgroundHandler);
+  unawaited(NotificationService.instance.initialize());
 
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -39,6 +45,8 @@ class _SigasAppState extends State<SigasApp> {
   bool _isAuthReady = false;
   bool _isAuthenticated = false;
   bool _isEmailVerified = false;
+  bool _isProfileLoaded = false;
+  bool _isProfileComplete = false;
 
   @override
   void initState() {
@@ -49,6 +57,8 @@ class _SigasAppState extends State<SigasApp> {
     _isAuthReady = _authService.isAuthReady;
     _isAuthenticated = _authService.isAuthenticated;
     _isEmailVerified = _authService.isEmailVerified;
+    _isProfileLoaded = _authService.isProfileLoaded;
+    _isProfileComplete = _authService.isProfileComplete;
     _syncAuthToService();
     _authService.initialize();
   }
@@ -68,14 +78,20 @@ class _SigasAppState extends State<SigasApp> {
     final newReady = _authService.isAuthReady;
     final newAuth = _authService.isAuthenticated;
     final newVerified = _authService.isEmailVerified;
+    final newProfileLoaded = _authService.isProfileLoaded;
+    final newProfileComplete = _authService.isProfileComplete;
     _syncAuthToService();
     if (newReady != _isAuthReady ||
         newAuth != _isAuthenticated ||
-        newVerified != _isEmailVerified) {
+        newVerified != _isEmailVerified ||
+        newProfileLoaded != _isProfileLoaded ||
+        newProfileComplete != _isProfileComplete) {
       setState(() {
         _isAuthReady = newReady;
         _isAuthenticated = newAuth;
         _isEmailVerified = newVerified;
+        _isProfileLoaded = newProfileLoaded;
+        _isProfileComplete = newProfileComplete;
       });
     }
   }
@@ -130,7 +146,7 @@ class _SigasAppState extends State<SigasApp> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         ),
       ),
-      home: !_isAuthReady
+      home: (!_isAuthReady || (_isAuthenticated && _isEmailVerified && !_isProfileLoaded))
           ? Scaffold(
               backgroundColor: AppColors.background,
               body: Center(
@@ -152,7 +168,7 @@ class _SigasAppState extends State<SigasApp> {
                         ],
                       ),
                       child: Image.asset(
-                        'assets/images/logo.png',
+                        'assets/images/sigas_logo.png',
                         width: 64,
                         height: 64,
                         errorBuilder: (_, _, _) => const Icon(
@@ -185,7 +201,9 @@ class _SigasAppState extends State<SigasApp> {
                       authService: _authService,
                       onVerified: _onAuthChanged,
                     )
-                  : MainNavigationScreen(service: _sigasService, authService: _authService))),
+                  : (!_isProfileComplete
+                      ? CompleteProfileScreen(authService: _authService)
+                      : MainNavigationScreen(service: _sigasService, authService: _authService)))),
     );
   }
 }

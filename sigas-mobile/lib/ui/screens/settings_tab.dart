@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../constants/app_colors.dart';
 import '../../constants/app_config.dart';
+import '../../constants/business_profile_options.dart';
 import '../../services/sigas_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/language_service.dart';
+import '../../services/notification_service.dart';
 import 'edit_business_profile_dialog.dart';
 import '../widgets/emergency_sop_dialog.dart';
 import '../widgets/emergency_contacts_dialog.dart';
@@ -131,7 +133,7 @@ class SettingsTab extends StatelessWidget {
                     children: [
                       Text(lang.t('Status Garansi: AKTIF (1 Tahun)', 'Warranty Status: ACTIVE (1 Year)'), style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.accentDark)),
                       const SizedBox(height: 8),
-                      Text(lang.t('• Bersihkan kisi ventilasi sensor gas MQ-6 menggunakan kuas kering lembut sebulan sekali.', '• Clean gas sensor ventilation grill with soft dry brush monthly.')),
+                      Text(lang.t('• Bersihkan kisi ventilasi sensor gas menggunakan kuas kering lembut sebulan sekali.', '• Clean gas sensor ventilation grill with soft dry brush monthly.')),
                       const SizedBox(height: 4),
                       Text(lang.t('• Hindarkan sensor dari cipratan kuah minyak panas langsung.', '• Keep sensor away from direct hot oil and liquid splatters.')),
                       const SizedBox(height: 4),
@@ -144,6 +146,20 @@ class SettingsTab extends StatelessWidget {
                 ),
               );
             },
+          ),
+
+          const SizedBox(height: 10),
+
+          // Tombol Uji Alarm Notifikasi Sistem & Layar Terkunci
+          _buildSupportMenuButton(
+            icon: Icons.notifications_active_outlined,
+            color: AppColors.warning,
+            title: lang.t('Notifikasi Alarm & Layar Terkunci', 'Lock-Screen & Push Alarm'),
+            subtitle: lang.t(
+              'Pastikan izin notifikasi aktif & uji alarm darurat latar belakang',
+              'Verify notification permission & test background emergency alarm',
+            ),
+            onTap: () => _showNotificationTestDialog(context, lang),
           ),
 
           const SizedBox(height: 20),
@@ -578,7 +594,7 @@ class SettingsTab extends StatelessWidget {
   Widget _buildUserProfileCard(BuildContext context) {
     final lang = LanguageService.instance;
     final auth = authService!;
-    final isGoogle = auth.currentUser?.providerData.any((p) => p.providerId == 'google.com') ?? false;
+    final isGoogle = auth.isGoogleUser;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -587,90 +603,730 @@ class SettingsTab extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.glassBorder),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: AppColors.primaryLight,
-            backgroundImage: auth.photoUrl != null ? NetworkImage(auth.photoUrl!) : null,
-            child: auth.photoUrl == null
-                ? Icon(
-                    auth.isGuest ? Icons.person_outline_rounded : Icons.person_rounded,
-                    color: AppColors.primaryDark,
-                    size: 26,
-                  )
-                : null,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: AppColors.primaryLight,
+                backgroundImage: auth.photoUrl != null ? NetworkImage(auth.photoUrl!) : null,
+                child: auth.photoUrl == null
+                    ? Icon(
+                        auth.isGuest ? Icons.person_outline_rounded : Icons.person_rounded,
+                        color: AppColors.primaryDark,
+                        size: 26,
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Flexible(
-                      child: Text(
-                        auth.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            auth.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (isGoogle) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.dangerLight,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              'Google',
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+                            ),
+                          ),
+                        ],
+                        if (auth.isGuest) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.warningLight,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              lang.t('Simulasi', 'Demo'),
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.warningDark,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    if (isGoogle) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppColors.dangerLight,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text(
-                          'Google',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
-                        ),
-                      ),
-                    ],
+                    const SizedBox(height: 3),
+                    Text(
+                      auth.email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  auth.email,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+              IconButton(
+                tooltip: lang.t('Keluar Akun', 'Sign Out'),
+                icon: const Icon(Icons.logout_rounded, color: AppColors.danger, size: 20),
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Text(lang.t('Konfirmasi Keluar', 'Confirm Sign Out'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      content: Text(lang.t('Apakah Anda yakin ingin keluar dari akun SIGAS?', 'Are you sure you want to sign out from SIGAS?')),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(lang.t('Batal', 'Cancel'))),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: Colors.white),
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            auth.signOut();
+                          },
+                          child: Text(lang.t('Keluar', 'Sign Out')),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+          const Divider(height: 20, color: AppColors.border),
+          if (auth.isGuest)
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.warningDark,
+                  side: BorderSide(color: AppColors.warning.withValues(alpha: 0.45)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                ),
+                onPressed: () => auth.signOut(),
+                icon: const Icon(Icons.login_rounded, size: 17),
+                label: Text(
+                  lang.t('Masuk / Daftar Akun Asli', 'Sign In / Register Real Account'),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ),
+            )
+          else
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (isGoogle && !auth.hasPasswordProvider)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.verified_user_outlined, size: 15, color: AppColors.accentDark),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              lang.t(
+                                'Masuk via Google • Keamanan sandi dikelola Akun Google',
+                                'Signed in via Google • Password managed by Google Account',
+                              ),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (!isGoogle && auth.hasPasswordProvider)
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.accentDark,
+                          side: BorderSide(color: AppColors.accent.withValues(alpha: 0.4)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        ),
+                        onPressed: () => _showChangePasswordDialog(context, auth),
+                        icon: const Icon(Icons.lock_reset_rounded, size: 16),
+                        label: Text(
+                          lang.t('Ganti Kata Sandi', 'Change Password'),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      )
+                    else if (isGoogle && auth.hasPasswordProvider)
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.accentDark,
+                          side: BorderSide(color: AppColors.accent.withValues(alpha: 0.4)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        ),
+                        onPressed: () => _showGoogleResetPasswordDialog(context, auth),
+                        icon: const Icon(Icons.lock_reset_rounded, size: 16),
+                        label: Text(
+                          lang.t('Atur Ulang Sandi', 'Reset Password'),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.danger,
+                        side: BorderSide(color: AppColors.danger.withValues(alpha: 0.4)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                      onPressed: () => _showDeleteAccountDialog(context, auth),
+                      icon: const Icon(Icons.delete_forever_outlined, size: 16),
+                      label: Text(
+                        lang.t('Hapus Akun', 'Delete Account'),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _showChangePasswordDialog(BuildContext context, AuthService auth) {
+    final lang = LanguageService.instance;
+    final currentCtrl = TextEditingController();
+    final newCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    bool obscureCurrent = true;
+    bool obscureNew = true;
+    bool obscureConfirm = true;
+    bool isSubmitting = false;
+    String? errorMsg;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(
+            children: [
+              const Icon(Icons.lock_reset_rounded, color: AppColors.accentDark),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  lang.t('Ganti Kata Sandi', 'Change Password'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (errorMsg != null) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.dangerLight,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.danger.withValues(alpha: 0.35)),
+                    ),
+                    child: Text(
+                      errorMsg!,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.dangerDark,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                TextField(
+                  controller: currentCtrl,
+                  obscureText: obscureCurrent,
+                  decoration: InputDecoration(
+                    labelText: lang.t('Kata Sandi Saat Ini', 'Current Password'),
+                    filled: true,
+                    fillColor: AppColors.surfaceSubtle,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    suffixIcon: IconButton(
+                      icon: Icon(obscureCurrent ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      onPressed: () => setDialogState(() => obscureCurrent = !obscureCurrent),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: newCtrl,
+                  obscureText: obscureNew,
+                  decoration: InputDecoration(
+                    labelText: lang.t('Kata Sandi Baru (min. 6 karakter)', 'New Password (min. 6 chars)'),
+                    filled: true,
+                    fillColor: AppColors.surfaceSubtle,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    suffixIcon: IconButton(
+                      icon: Icon(obscureNew ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      onPressed: () => setDialogState(() => obscureNew = !obscureNew),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: confirmCtrl,
+                  obscureText: obscureConfirm,
+                  decoration: InputDecoration(
+                    labelText: lang.t('Konfirmasi Kata Sandi Baru', 'Confirm New Password'),
+                    filled: true,
+                    fillColor: AppColors.surfaceSubtle,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    suffixIcon: IconButton(
+                      icon: Icon(obscureConfirm ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      onPressed: () => setDialogState(() => obscureConfirm = !obscureConfirm),
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-          IconButton(
-            tooltip: lang.t('Keluar Akun', 'Sign Out'),
-            icon: const Icon(Icons.logout_rounded, color: AppColors.danger, size: 20),
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: Text(lang.t('Konfirmasi Keluar', 'Confirm Sign Out'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  content: Text(lang.t('Apakah Anda yakin ingin keluar dari akun SIGAS?', 'Are you sure you want to sign out from SIGAS?')),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx), child: Text(lang.t('Batal', 'Cancel'))),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: Colors.white),
-                      onPressed: () {
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+              child: Text(lang.t('Batal', 'Cancel')),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      final validation = AuthService.validatePasswordChangeInputs(
+                        currentPassword: currentCtrl.text,
+                        newPassword: newCtrl.text,
+                        confirmPassword: confirmCtrl.text,
+                      );
+                      if (validation != null) {
+                        setDialogState(() => errorMsg = validation);
+                        return;
+                      }
+                      setDialogState(() {
+                        isSubmitting = true;
+                        errorMsg = null;
+                      });
+                      final err = await auth.changePassword(
+                        currentPassword: currentCtrl.text,
+                        newPassword: newCtrl.text,
+                      );
+                      if (!ctx.mounted) return;
+                      if (err == null) {
                         Navigator.pop(ctx);
-                        auth.signOut();
-                      },
-                      child: Text(lang.t('Keluar', 'Sign Out')),
-                    ),
-                  ],
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                lang.t(
+                                  'Kata sandi akun berhasil diperbarui.',
+                                  'Account password updated successfully.',
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                      } else {
+                        setDialogState(() {
+                          isSubmitting = false;
+                          errorMsg = err;
+                        });
+                      }
+                    },
+              child: isSubmitting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : Text(lang.t('Simpan Sandi', 'Update Password')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showGoogleResetPasswordDialog(BuildContext context, AuthService auth) {
+    final lang = LanguageService.instance;
+    final newCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    bool obscureNew = true;
+    bool obscureConfirm = true;
+    bool isSubmitting = false;
+    String? errorMsg;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(
+            children: [
+              const Icon(Icons.lock_reset_rounded, color: AppColors.accentDark),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  lang.t('Atur Ulang Sandi Login Email', 'Reset Email Login Password'),
+                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
                 ),
-              );
-            },
+              ),
+            ],
           ),
-        ],
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  lang.t(
+                    'Karena Anda masuk lewat Google, tidak perlu mengetik kata sandi lama. Cukup isi kata sandi baru lalu verifikasi dengan Akun Google Anda.',
+                    'Since you signed in with Google, no old password is required. Enter a new password and verify via your Google Account.',
+                  ),
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
+                ),
+                if (errorMsg != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.dangerLight,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.danger.withValues(alpha: 0.35)),
+                    ),
+                    child: Text(
+                      errorMsg!,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.dangerDark,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                TextField(
+                  controller: newCtrl,
+                  obscureText: obscureNew,
+                  decoration: InputDecoration(
+                    labelText: lang.t('Kata Sandi Baru (min. 6 karakter)', 'New Password (min. 6 chars)'),
+                    filled: true,
+                    fillColor: AppColors.surfaceSubtle,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    suffixIcon: IconButton(
+                      icon: Icon(obscureNew ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      onPressed: () => setDialogState(() => obscureNew = !obscureNew),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: confirmCtrl,
+                  obscureText: obscureConfirm,
+                  decoration: InputDecoration(
+                    labelText: lang.t('Konfirmasi Kata Sandi Baru', 'Confirm New Password'),
+                    filled: true,
+                    fillColor: AppColors.surfaceSubtle,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    suffixIcon: IconButton(
+                      icon: Icon(obscureConfirm ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      onPressed: () => setDialogState(() => obscureConfirm = !obscureConfirm),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+                    onPressed: isSubmitting
+                        ? null
+                        : () async {
+                            setDialogState(() {
+                              isSubmitting = true;
+                              errorMsg = null;
+                            });
+                            final mailErr = await auth.sendPasswordResetEmail(auth.email);
+                            if (!ctx.mounted) return;
+                            if (mailErr == null) {
+                              Navigator.pop(ctx);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      lang.t(
+                                        'Tautan atur ulang sandi dikirim ke ${auth.email}.',
+                                        'Password reset link sent to ${auth.email}.',
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+                            } else {
+                              setDialogState(() {
+                                isSubmitting = false;
+                                errorMsg = mailErr;
+                              });
+                            }
+                          },
+                    icon: const Icon(Icons.mark_email_read_outlined, size: 16),
+                    label: Text(
+                      lang.t('Atau kirim tautan ke Gmail', 'Or send reset link to Gmail'),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+              child: Text(lang.t('Batal', 'Cancel')),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      final validation = AuthService.validateNewPasswordOnly(
+                        newPassword: newCtrl.text,
+                        confirmPassword: confirmCtrl.text,
+                      );
+                      if (validation != null) {
+                        setDialogState(() => errorMsg = validation);
+                        return;
+                      }
+                      setDialogState(() {
+                        isSubmitting = true;
+                        errorMsg = null;
+                      });
+                      final err = await auth.setPasswordWithGoogleReauth(newPassword: newCtrl.text);
+                      if (!ctx.mounted) return;
+                      if (err == null) {
+                        Navigator.pop(ctx);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                lang.t(
+                                  'Kata sandi baru berhasil disetel.',
+                                  'New password set successfully.',
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                      } else {
+                        setDialogState(() {
+                          isSubmitting = false;
+                          errorMsg = err;
+                        });
+                      }
+                    },
+              child: isSubmitting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : Text(lang.t('Verifikasi Google & Simpan', 'Verify Google & Save')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showDeleteAccountDialog(BuildContext context, AuthService auth) {
+    final lang = LanguageService.instance;
+    final passCtrl = TextEditingController();
+    final needsPassword = !auth.isGoogleUser && auth.hasPasswordProvider;
+    bool obscure = true;
+    bool isSubmitting = false;
+    String? errorMsg;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: AppColors.danger),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  lang.t('Hapus Akun Permanen?', 'Delete Account Permanently?'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.dangerDark),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  lang.t(
+                    'Tindakan ini permanen dan tidak bisa dibatalkan. Profil usaha, daftar perangkat terhubung, notifikasi, dan riwayat gas akun Anda akan dihapus.',
+                    'This action is permanent and cannot be undone. Your business profile, paired device links, alert subscriptions, and saved gas trend data will be removed.',
+                  ),
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.45),
+                ),
+                if (errorMsg != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.dangerLight,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.danger.withValues(alpha: 0.35)),
+                    ),
+                    child: Text(
+                      errorMsg!,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.dangerDark,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+                if (needsPassword) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: passCtrl,
+                    obscureText: obscure,
+                    decoration: InputDecoration(
+                      labelText: lang.t('Masukkan Kata Sandi untuk Konfirmasi', 'Enter Password to Confirm'),
+                      filled: true,
+                      fillColor: AppColors.surfaceSubtle,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      suffixIcon: IconButton(
+                        icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                        onPressed: () => setDialogState(() => obscure = !obscure),
+                      ),
+                    ),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.warningLight,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      lang.t(
+                        'Anda akan diminta verifikasi ulang dengan Akun Google sebelum penghapusan diproses.',
+                        'You will be asked to re-verify via Google Sign-In before deletion proceeds.',
+                      ),
+                      style: const TextStyle(fontSize: 11.5, color: AppColors.warningDark, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+              child: Text(lang.t('Batal', 'Cancel')),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.danger,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      if (needsPassword && passCtrl.text.isEmpty) {
+                        setDialogState(
+                          () => errorMsg = lang.t(
+                            'Masukkan kata sandi untuk mengonfirmasi penghapusan akun.',
+                            'Enter your password to confirm account deletion.',
+                          ),
+                        );
+                        return;
+                      }
+                      setDialogState(() {
+                        isSubmitting = true;
+                        errorMsg = null;
+                      });
+                      final err = await auth.deleteAccount(
+                        currentPassword: needsPassword ? passCtrl.text : null,
+                        beforeDeleteCleanup: service.cleanupUserDataBeforeAccountDelete,
+                      );
+                      if (!ctx.mounted) return;
+                      if (err == null) {
+                        Navigator.pop(ctx);
+                      } else {
+                        setDialogState(() {
+                          isSubmitting = false;
+                          errorMsg = err;
+                        });
+                      }
+                    },
+              child: isSubmitting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : Text(lang.t('Hapus Permanen', 'Delete Permanently')),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -680,10 +1336,26 @@ class SettingsTab extends StatelessWidget {
     final auth = authService!;
     final profile = auth.userProfile;
 
-    final businessName = profile?.businessName ?? lang.t('Belum Diatur', 'Not Configured');
-    final category = profile?.businessCategory ?? lang.t('Warung Nasi / Warteg', 'Food Stall / Eatery');
-    final location = profile?.locationAddress ?? lang.t('Sentra Kuliner UMKM', 'SME Culinary Center');
-    final lpgInfo = '${profile?.lpgType ?? "LPG 3 kg"} • ${profile?.lpgCount ?? 2} ${lang.t("Tabung Aktif", "Active Tanks")}';
+    final rawBusinessName = (profile?.businessName ?? '').trim();
+    final businessName = rawBusinessName.isEmpty
+        ? lang.t('Belum Diatur', 'Not Configured')
+        : rawBusinessName;
+
+    final rawCategory = (profile?.businessCategory ?? '').trim();
+    final category = rawCategory.isEmpty
+        ? lang.t('Warung Nasi / Warteg', 'Food Stall / Eatery')
+        : BusinessProfileOptions.categoryLabel(rawCategory, lang);
+
+    final rawLocation = (profile?.locationAddress ?? '').trim();
+    final location = rawLocation.isEmpty
+        ? lang.t('Sentra Kuliner UMKM', 'SME Culinary Center')
+        : BusinessProfileOptions.locationLabel(rawLocation, lang);
+
+    final rawLpgType = (profile?.lpgType ?? '').trim();
+    final lpgLabel = rawLpgType.isEmpty
+        ? 'LPG 3 kg (Melon)'
+        : BusinessProfileOptions.lpgTypeLabel(rawLpgType, lang);
+    final lpgInfo = '$lpgLabel • ${profile?.lpgCount ?? 2} ${lang.t("Tabung Aktif", "Active Tanks")}';
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -763,6 +1435,98 @@ class SettingsTab extends StatelessWidget {
                 ),
               ],
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showNotificationTestDialog(
+    BuildContext context,
+    LanguageService lang,
+  ) async {
+    final granted = await NotificationService.instance.requestNotificationPermission();
+    if (!context.mounted) return;
+    final unitId = service.hasDevices ? service.currentUnit.id : 'U-01';
+    final unitName = service.hasDevices ? service.currentUnit.name : 'Dapur SIGAS';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Icon(
+              granted ? Icons.notifications_active_rounded : Icons.notifications_off_outlined,
+              color: granted ? AppColors.danger : AppColors.warning,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                lang.t('Uji Alarm Notifikasi HP', 'Test System Alarm'),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          granted
+              ? lang.t(
+                  'Izin notifikasi aktif. Anda dapat langsung menguji alarm darurat sekarang, atau pilih "Tunda 3 Detik" lalu kunci layar HP untuk melihat notifikasi muncul di lock screen.',
+                  'Notification permission is active. Trigger an emergency test alarm immediately, or choose "Delay 3 Seconds" and lock your screen to verify the lock-screen alert.',
+                )
+              : lang.t(
+                  'Izin notifikasi belum diaktifkan di Pengaturan Android. Aktifkan izin notifikasi agar alarm kebocoran gas muncul saat layar terkunci.',
+                  'Notification permission is disabled in Android Settings. Enable it so gas leak alarms appear on your lock screen.',
+                ),
+          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(lang.t('Tutup', 'Close')),
+          ),
+          OutlinedButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    lang.t(
+                      'Mengirim alarm uji dalam 3 detik... Kunci layar HP Anda untuk melihatnya.',
+                      'Sending test alarm in 3 seconds... Lock your screen to preview.',
+                    ),
+                  ),
+                  duration: const Duration(seconds: 3),
+                ),
+              );
+              await Future<void>.delayed(const Duration(seconds: 3));
+              await NotificationService.instance.showEmergencyAlarm(
+                unitId: unitId,
+                unitName: unitName,
+                gasPpm: 680,
+                temperature: 42.0,
+                force: true,
+              );
+            },
+            child: Text(lang.t('Tunda 3 Detik', 'Delay 3s')),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await NotificationService.instance.showEmergencyAlarm(
+                unitId: unitId,
+                unitName: unitName,
+                gasPpm: 680,
+                temperature: 42.0,
+                force: true,
+              );
+            },
+            child: Text(lang.t('Uji Sekarang', 'Test Now')),
           ),
         ],
       ),

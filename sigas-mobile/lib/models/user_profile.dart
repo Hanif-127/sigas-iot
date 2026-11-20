@@ -10,6 +10,7 @@ class UserProfile {
   final String lpgType;
   final int lpgCount;
   final String emergencyPhone;
+  final bool isProfileComplete;
   final DateTime updatedAt;
 
   const UserProfile({
@@ -23,6 +24,7 @@ class UserProfile {
     this.lpgType = 'LPG 3 kg (Melon)',
     this.lpgCount = 2,
     this.emergencyPhone = '',
+    this.isProfileComplete = true,
     required this.updatedAt,
   });
 
@@ -37,22 +39,33 @@ class UserProfile {
       'lpg_type': lpgType,
       'lpg_count': lpgCount,
       'emergency_phone': emergencyPhone,
+      'profile_completed': isProfileComplete,
       'updated_at': updatedAt.millisecondsSinceEpoch,
     };
   }
 
   factory UserProfile.fromMap(String uid, Map<dynamic, dynamic> map) {
+    final fullName = map['full_name']?.toString() ?? 'Pengelola Kios';
+    final phone = map['phone_number']?.toString() ?? '';
+    final bName = map['business_name']?.toString() ?? 'Warung Makan Kuliner';
+    final bool resolvedComplete = map.containsKey('profile_completed')
+        ? (map['profile_completed'] as bool?) ?? false
+        : (phone.trim().isNotEmpty &&
+            !bName.startsWith('Kios Kuliner ') &&
+            !bName.startsWith('Warung Kuliner '));
+
     return UserProfile(
       uid: uid,
-      fullName: map['full_name']?.toString() ?? 'Pengelola Kios',
-      phoneNumber: map['phone_number']?.toString() ?? '',
+      fullName: fullName,
+      phoneNumber: phone,
       email: map['email']?.toString() ?? '',
-      businessName: map['business_name']?.toString() ?? 'Warung Makan Kuliner',
+      businessName: bName,
       businessCategory: map['business_category']?.toString() ?? 'Warung Nasi / Warteg',
       locationAddress: map['location_address']?.toString() ?? 'Pusat Kuliner Sentra UMKM',
       lpgType: map['lpg_type']?.toString() ?? 'LPG 3 kg (Melon)',
       lpgCount: (map['lpg_count'] as num?)?.toInt() ?? 2,
       emergencyPhone: map['emergency_phone']?.toString() ?? '',
+      isProfileComplete: resolvedComplete,
       updatedAt: map['updated_at'] != null
           ? DateTime.fromMillisecondsSinceEpoch((map['updated_at'] as num).toInt())
           : DateTime.now(),
@@ -69,6 +82,7 @@ class UserProfile {
     String? lpgType,
     int? lpgCount,
     String? emergencyPhone,
+    bool? isProfileComplete,
     DateTime? updatedAt,
   }) {
     return UserProfile(
@@ -82,6 +96,7 @@ class UserProfile {
       lpgType: lpgType ?? this.lpgType,
       lpgCount: lpgCount ?? this.lpgCount,
       emergencyPhone: emergencyPhone ?? this.emergencyPhone,
+      isProfileComplete: isProfileComplete ?? this.isProfileComplete,
       updatedAt: updatedAt ?? DateTime.now(),
     );
   }

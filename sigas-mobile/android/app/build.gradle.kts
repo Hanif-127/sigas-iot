@@ -26,10 +26,11 @@ val resolvedNdkVersion: String = installedNdks.firstOrNull { it == "28.2.1367635
 
 android {
     namespace = "com.sigas.app"
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = resolvedNdkVersion
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -53,7 +54,7 @@ android {
 
     defaultConfig {
         applicationId = "com.sigas.app"
-        minSdk = flutter.minSdkVersion
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = 34
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -78,4 +79,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
