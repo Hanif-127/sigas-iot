@@ -31,7 +31,7 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          lang.t('$label "$value" disalin ke papan klip.', '$label "$value" copied to clipboard.'),
+          lang.t('$label "$value" disalin.', '$label "$value" copied.'),
         ),
         duration: const Duration(seconds: 2),
       ),
@@ -48,8 +48,8 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
           SnackBar(
             content: Text(
               lang.t(
-                'Gagal membuka browser otomatis. Buka manual http://192.168.4.1 setelah terhubung ke Wi-Fi SIGAS-Setup.',
-                'Could not open browser automatically. Visit http://192.168.4.1 after joining SIGAS-Setup Wi-Fi.',
+                'Buka Chrome/Safari lalu ketik http://192.168.4.1 setelah terhubung ke SIGAS-Setup.',
+                'Open your browser and go to http://192.168.4.1 after joining SIGAS-Setup.',
               ),
             ),
           ),
@@ -61,7 +61,7 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
         SnackBar(
           content: Text(
             lang.t(
-              'Buka browser Chrome/Safari lalu ketik alamat: 192.168.4.1',
+              'Buka Chrome/Safari lalu ketik alamat: 192.168.4.1',
               'Open your browser and navigate to: 192.168.4.1',
             ),
           ),
@@ -75,10 +75,10 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
     final lang = LanguageService.instance;
 
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
       titlePadding: const EdgeInsets.fromLTRB(20, 18, 12, 8),
-      contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+      contentPadding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
       title: Row(
         children: [
@@ -88,7 +88,7 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
               color: AppColors.primaryLight,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.wifi_tethering_rounded, color: AppColors.primaryDark, size: 20),
+            child: const Icon(Icons.wifi_rounded, color: AppColors.primaryDark, size: 20),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -101,11 +101,11 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
                 ),
                 Text(
                   lang.t(
-                    'Langkah ${_step + 1} dari $_totalSteps • 192.168.4.1',
-                    'Step ${_step + 1} of $_totalSteps • 192.168.4.1',
+                    'Langkah ${_step + 1} dari $_totalSteps',
+                    'Step ${_step + 1} of $_totalSteps',
                   ),
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 11.5,
                     color: AppColors.textMuted,
                     fontWeight: FontWeight.w600,
                   ),
@@ -127,39 +127,22 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Indikator progres langkah 1-4 (dapat ditekan untuk lompat langkah)
+              // Indikator progres 4 langkah yang ringkas dan dapat diketuk
               Row(
                 children: List.generate(_totalSteps, (index) {
-                  final isCurrent = index == _step;
-                  final isDone = index < _step;
+                  final isActive = index <= _step;
                   return Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(right: index < _totalSteps - 1 ? 6 : 0),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: () => setState(() => _step = index),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => _step = index),
+                      child: Padding(
+                        padding: EdgeInsets.only(right: index < _totalSteps - 1 ? 6 : 0, top: 4, bottom: 4),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          height: 6,
                           decoration: BoxDecoration(
-                            color: isCurrent
-                                ? AppColors.primary
-                                : (isDone ? AppColors.primaryLight : AppColors.surfaceSubtle),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: isCurrent || isDone ? AppColors.primary : AppColors.border,
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              '${index + 1}',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                                color: isCurrent
-                                    ? Colors.white
-                                    : (isDone ? AppColors.primaryDark : AppColors.textMuted),
-                              ),
-                            ),
+                            color: isActive ? AppColors.primary : AppColors.border,
+                            borderRadius: BorderRadius.circular(99),
                           ),
                         ),
                       ),
@@ -182,12 +165,14 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
         else
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text(lang.t('Tutup', 'Close')),
+            child: Text(lang.t('Tutup', 'Close'), style: const TextStyle(color: AppColors.textMuted)),
           ),
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
           onPressed: () {
@@ -198,14 +183,14 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
             }
           },
           icon: Icon(
-            _step < _totalSteps - 1 ? Icons.arrow_forward_rounded : Icons.check_circle_outline_rounded,
-            size: 18,
+            _step < _totalSteps - 1 ? Icons.arrow_forward_rounded : Icons.qr_code_scanner_rounded,
+            size: 17,
           ),
           label: Text(
             _step < _totalSteps - 1
                 ? lang.t('Lanjut', 'Next')
                 : lang.t('Lanjut Hubungkan Alat', 'Proceed to Pair'),
-            style: const TextStyle(fontWeight: FontWeight.w800),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -219,53 +204,33 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              lang.t('1. Aktifkan Mode Setup di Unit SIGAS', '1. Activate Setup Mode on SIGAS Unit'),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              lang.t(
-                'Colokkan adaptor daya unit SIGAS, lalu tekan & tahan tombol fisik pada unit selama lebih dari 8 detik hingga terdengar bunyi bip dan layar OLED menampilkan "Browser: 192.168.4.1".',
-                'Power on your SIGAS unit, then press & hold the physical button for over 8 seconds until it beeps and OLED shows "Browser: 192.168.4.1".',
-              ),
-              style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.45),
+              lang.t('Aktifkan Mode Setup di Unit SIGAS', 'Activate Setup Mode on SIGAS Unit'),
+              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
             ),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.accentLight,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.accent.withValues(alpha: 0.3)),
+            _buildStepItem(
+              icon: Icons.power_rounded,
+              title: lang.t('Nyalakan Unit', 'Power On Unit'),
+              subtitle: lang.t(
+                'Pastikan adaptor daya alat SIGAS terhubung ke stopkontak.',
+                'Make sure the SIGAS power adapter is plugged in and turned on.',
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.bolt_rounded, size: 16, color: AppColors.accentDark),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          lang.t('Opsi Cepat (Wi-Fi Bawaan Pabrik)', 'Quick Option (Factory Default Wi-Fi)'),
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.accentDark),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    lang.t(
-                      'Jika router / hotspot warung Anda memakai nama "sigasiot", unit SIGAS langsung terhubung otomatis tanpa masuk mode setup.',
-                      'If your store router / hotspot uses SSID "sigasiot", SIGAS connects automatically without entering setup portal.',
-                    ),
-                    style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.4),
-                  ),
-                  const SizedBox(height: 8),
-                  _buildCopyChipRow(lang.t('SSID Default', 'Default SSID'), 'sigasiot'),
-                  const SizedBox(height: 6),
-                  _buildCopyChipRow(lang.t('Sandi Default', 'Default Pass'), '12345678'),
-                ],
+            ),
+            const SizedBox(height: 10),
+            _buildStepItem(
+              icon: Icons.touch_app_rounded,
+              title: lang.t('Tahan Tombol Setup (> 8 Detik)', 'Hold Setup Button (> 8 Seconds)'),
+              subtitle: lang.t(
+                'Tekan & tahan tombol pada bodi unit hingga terdengar bunyi bip dan layar OLED menampilkan "Browser: 192.168.4.1".',
+                'Press & hold the hardware button until it beeps and the OLED screen shows "Browser: 192.168.4.1".',
+              ),
+            ),
+            const SizedBox(height: 12),
+            _buildSubtleNote(
+              icon: Icons.info_outline_rounded,
+              text: lang.t(
+                'Langkah ini hanya perlu dilakukan saat pemasangan awal atau ketika mengganti jaringan Wi-Fi dapur.',
+                'You only need to do this once during initial installation or when changing your kitchen Wi-Fi.',
               ),
             ),
           ],
@@ -276,35 +241,47 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              lang.t('2. Sambungkan HP ke Wi-Fi "SIGAS-Setup"', '2. Connect Phone to "SIGAS-Setup" Wi-Fi'),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+              lang.t('Sambungkan HP ke Hotspot Alat', 'Connect Phone to Unit Hotspot'),
+              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
               lang.t(
-                'Buka Pengaturan Wi-Fi di HP Anda, cari hotspot yang dipancarkan oleh unit SIGAS lalu sambungkan menggunakan kredensial berikut:',
-                'Open your phone Wi-Fi settings, find the hotspot broadcast by SIGAS hardware, and connect using:',
+                'Buka Pengaturan Wi-Fi di HP Anda, lalu hubungkan ke hotspot sementara yang dipancarkan oleh unit SIGAS:',
+                'Open Wi-Fi Settings on your phone and connect to the temporary hotspot broadcast by your SIGAS unit:',
               ),
               style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.45),
             ),
             const SizedBox(height: 12),
-            _buildCopyChipRow(lang.t('Nama Wi-Fi (SSID)', 'Wi-Fi SSID'), 'SIGAS-Setup'),
-            const SizedBox(height: 8),
-            _buildCopyChipRow(lang.t('Kata Sandi Wi-Fi', 'Wi-Fi Password'), 'sigas123'),
-            const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: AppColors.warningLight,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
+                color: AppColors.surfaceSubtle,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border),
               ),
-              child: Text(
-                lang.t(
-                  'Tip Android: Jika muncul peringatan "Wi-Fi tidak ada koneksi internet", pilih "Tetap terhubung" atau matikan data seluler sementara agar halaman portal bisa terbuka.',
-                  'Android Tip: If prompted "No internet access", choose "Keep connection" or briefly pause mobile data so the local portal opens cleanly.',
-                ),
-                style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.4),
+              child: Column(
+                children: [
+                  _buildCredentialRow(
+                    label: lang.t('Nama Wi-Fi (SSID)', 'Wi-Fi Name (SSID)'),
+                    value: 'SIGAS-Setup',
+                  ),
+                  const Divider(height: 1, color: AppColors.border),
+                  _buildCredentialRow(
+                    label: lang.t('Kata Sandi', 'Password'),
+                    value: 'sigas123',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _buildSubtleNote(
+              icon: Icons.signal_wifi_statusbar_connected_no_internet_4_rounded,
+              color: AppColors.warningDark,
+              bgColor: AppColors.warningLight,
+              borderColor: AppColors.warning.withValues(alpha: 0.35),
+              text: lang.t(
+                'Jika muncul notifikasi "Tidak ada koneksi internet", pilih "Tetap terhubung" dan matikan data seluler sementara.',
+                'If prompted "No internet access", tap "Keep connection" and briefly pause mobile data.',
               ),
             ),
           ],
@@ -315,26 +292,52 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              lang.t('3. Isi Wi-Fi Dapur di 192.168.4.1', '3. Enter Kitchen Wi-Fi at 192.168.4.1'),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+              lang.t('Masukkan Wi-Fi Toko / Dapur', 'Enter Your Shop / Kitchen Wi-Fi'),
+              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
             ),
-            const SizedBox(height: 8),
-            Text(
+            const SizedBox(height: 10),
+            _buildNumberedLine(
+              1,
               lang.t(
-                'Setelah HP terhubung ke SIGAS-Setup, buka alamat portal konfigurasi di browser, masukkan nama & sandi Wi-Fi dapur Anda (misal Wi-Fi warung), periksa Device ID & PIN 6 digit, lalu tekan Simpan.',
-                'Once connected to SIGAS-Setup, open the setup portal in your browser, fill in your kitchen Wi-Fi SSID & password, verify Device ID & 6-digit PIN, then tap Save.',
+                'Buka alamat portal konfigurasi di browser HP Anda.',
+                'Open the configuration portal in your phone browser.',
               ),
-              style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.45),
+            ),
+            const SizedBox(height: 6),
+            _buildNumberedLine(
+              2,
+              lang.t(
+                'Pilih atau ketik nama & kata sandi Wi-Fi warung/dapur Anda.',
+                'Select or enter your shop/kitchen Wi-Fi name and password.',
+              ),
+            ),
+            const SizedBox(height: 6),
+            _buildNumberedLine(
+              3,
+              lang.t(
+                'Pastikan ID unit sudah sesuai, lalu tekan Simpan.',
+                'Confirm the unit ID matches your device, then tap Save.',
+              ),
             ),
             const SizedBox(height: 12),
-            _buildCopyChipRow(lang.t('Alamat Portal', 'Portal URL'), '192.168.4.1'),
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSubtle,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: _buildCredentialRow(
+                label: lang.t('Alamat Portal', 'Portal Address'),
+                value: '192.168.4.1',
+              ),
+            ),
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.accentDark,
-                  side: const BorderSide(color: AppColors.accent),
+                  foregroundColor: AppColors.primaryDark,
+                  side: BorderSide(color: AppColors.primary.withValues(alpha: 0.45)),
                   padding: const EdgeInsets.symmetric(vertical: 11),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
@@ -354,41 +357,33 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              lang.t('4. Tunggu Status ONLINE & Hubungkan', '4. Wait for ONLINE Status & Pair'),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+              lang.t('Tunggu Online & Hubungkan Alat', 'Wait Until Online & Pair Unit'),
+              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
               lang.t(
-                'Setelah disimpan, unit SIGAS akan restart otomatis (~10–15 detik) hingga layar OLED menampilkan status ONLINE (Wi-Fi OK).',
-                'After saving, the SIGAS unit restarts (~10–15s) until its OLED shows ONLINE (Wi-Fi OK).',
+                'Setelah disimpan, unit SIGAS akan restart otomatis (~10–15 detik) hingga layar OLED menampilkan status ONLINE.',
+                'After saving, your SIGAS unit restarts automatically (~10–15s) until the OLED screen shows ONLINE.',
               ),
               style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.45),
             ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.primarySubtle,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.primary.withValues(alpha: 0.28)),
+            const SizedBox(height: 12),
+            _buildStepItem(
+              icon: Icons.wifi_find_rounded,
+              title: lang.t('Kembalikan Koneksi Internet HP', 'Restore Phone Internet Connection'),
+              subtitle: lang.t(
+                'Sambungkan kembali HP Anda ke Wi-Fi toko atau aktifkan data seluler.',
+                'Reconnect your phone to regular Wi-Fi or re-enable mobile data.',
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    lang.t('Checklist Akhir:', 'Final Checklist:'),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    lang.t(
-                      '• Kembalikan koneksi Wi-Fi / data internet di HP Anda.\n• Pindai stiker QR di bodi alat atau masukkan Device ID & PIN 6 digit (bawaan: 123456).',
-                      '• Reconnect your phone to normal internet Wi-Fi / mobile data.\n• Scan the QR sticker or enter Device ID & 6-digit PIN (default: 123456).',
-                    ),
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.45),
-                  ),
-                ],
+            ),
+            const SizedBox(height: 10),
+            _buildStepItem(
+              icon: Icons.qr_code_2_rounded,
+              title: lang.t('Pindai QR / Masukkan ID & PIN Alat', 'Scan QR or Enter Unit ID & PIN'),
+              subtitle: lang.t(
+                'Gunakan ID unit dan PIN 6 digit permanen yang tertera pada stiker bodi unit.',
+                'Use the Unit ID and permanent 6-digit PIN printed on the unit sticker.',
               ),
             ),
           ],
@@ -396,14 +391,115 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
     }
   }
 
-  Widget _buildCopyChipRow(String label, String value) {
+  Widget _buildStepItem({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
         color: AppColors.surfaceSubtle,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.border),
       ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Icon(icon, size: 17, color: AppColors.primaryDark),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNumberedLine(int number, String text) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 20,
+          height: 20,
+          margin: const EdgeInsets.only(top: 1),
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Center(
+            child: Text(
+              '$number',
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
+            ),
+          ),
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSubtleNote({
+    required IconData icon,
+    required String text,
+    Color color = AppColors.textSecondary,
+    Color bgColor = AppColors.surfaceSubtle,
+    Color borderColor = AppColors.border,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 11.5, color: color, height: 1.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCredentialRow({required String label, required String value}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         children: [
           Expanded(
@@ -414,9 +510,10 @@ class _WifiSetupWizardDialogState extends State<WifiSetupWizardDialog> {
                   label,
                   style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted, fontWeight: FontWeight.w600),
                 ),
+                const SizedBox(height: 1),
                 Text(
                   value,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                 ),
               ],
             ),

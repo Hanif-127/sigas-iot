@@ -1669,7 +1669,7 @@ void main() {
       serviceB.dispose();
     });
 
-    testWidgets('WifiSetupWizardDialog walks through 192.168.4.1 / SIGAS-Setup / sigasiot steps cleanly in ID & EN', (tester) async {
+    testWidgets('WifiSetupWizardDialog walks through 4 clean steps without sigasiot default prompt in ID & EN', (tester) async {
       final lang = LanguageService.instance;
       addTearDown(() => lang.setEnglish(false));
       lang.setEnglish(false);
@@ -1698,8 +1698,9 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('Setup Wi-Fi Unit SIGAS'), findsOneWidget);
-      expect(find.text('sigasiot'), findsOneWidget);
-      expect(find.text('12345678'), findsOneWidget);
+      expect(find.text('Aktifkan Mode Setup di Unit SIGAS'), findsOneWidget);
+      expect(find.text('sigasiot'), findsNothing);
+      expect(find.text('12345678'), findsNothing);
 
       await tester.tap(find.text('Lanjut'));
       await tester.pumpAndSettle();
@@ -1713,6 +1714,7 @@ void main() {
 
       await tester.tap(find.text('Lanjut'));
       await tester.pumpAndSettle();
+      expect(find.text('Tunggu Online & Hubungkan Alat'), findsOneWidget);
       expect(find.text('Lanjut Hubungkan Alat'), findsOneWidget);
 
       // Lanjut Hubungkan Alat menutup wizard & membuka modal Manual Pairing
@@ -1747,7 +1749,8 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('SIGAS Unit Wi-Fi Setup'), findsOneWidget);
-      expect(find.text('sigasiot'), findsOneWidget);
+      expect(find.text('Activate Setup Mode on SIGAS Unit'), findsOneWidget);
+      expect(find.text('sigasiot'), findsNothing);
 
       emptyRealService.dispose();
     });
@@ -1786,6 +1789,44 @@ void main() {
       expect(find.text('Simpan PIN Keamanan Baru'), findsNothing);
 
       service.dispose();
+    });
+
+    testWidgets('Staff role cannot edit unit name or icon in HomeTab or SigasService', (tester) async {
+      LanguageService.instance.setEnglish(false);
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final staffService = SigasService(enableFirebase: false);
+      staffService.attachUser('staff-uid-1', isGuest: false);
+      await staffService.pairDeviceWithPin('U-07', '127127');
+      staffService.setUnitsForTest([
+        staffService.currentUnit.copyWith(id: 'U-01', name: 'Kompor Pemilik', userRole: 'STAFF'),
+      ]);
+
+      // Service guard blocks updateUnitInfo for STAFF
+      await staffService.updateUnitInfo(0, name: 'Kompor Bajakan', iconKey: 'wok');
+      expect(staffService.currentUnit.name, 'Kompor Pemilik');
+      expect(staffService.activeToast?.title, 'Akses Dibatasi');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HomeTab(service: staffService),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Tombol edit pensil tidak muncul di header maupun di modal Kelola Perangkat Saya
+      expect(find.byIcon(Icons.edit_outlined), findsNothing);
+      await tester.tap(find.text('Kompor Pemilik'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kelola Perangkat Saya'), findsOneWidget);
+      expect(find.byIcon(Icons.edit_outlined), findsNothing);
+
+      staffService.dispose();
     });
   });
 }

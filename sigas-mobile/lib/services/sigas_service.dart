@@ -770,11 +770,25 @@ class SigasService extends ChangeNotifier {
         return 'Alat "$cleanId" terakhir aktif sekitar $agoMin menit lalu (sedang offline). Nyalakan alat terlebih dahulu.';
       }
 
-      // Tentukan Nama Perangkat yang ramah konsumen
+      // Tentukan Nama, Kategori & Ikon Perangkat: Staf mengikuti metadata Pemilik di node /info jika tersedia
+      final infoSnap = devSnap.child('info');
+      final cloudInfoName = infoSnap.child('name').value?.toString().trim() ?? '';
+      final cloudInfoCat = infoSnap.child('category').value?.toString().trim() ?? '';
+      final cloudInfoIcon = infoSnap.child('icon_key').value?.toString().trim() ?? '';
+
       final unitNumber = _units.length + 1;
-      final finalName = (customName != null && customName.trim().isNotEmpty)
+      final defaultName = (customName != null && customName.trim().isNotEmpty)
           ? customName.trim()
           : 'Kompor #$unitNumber ($cleanId)';
+      final finalName = (resolvedRole == 'STAFF' && cloudInfoName.isNotEmpty)
+          ? cloudInfoName
+          : defaultName;
+      final finalCategory = (resolvedRole == 'STAFF' && cloudInfoCat.isNotEmpty)
+          ? cloudInfoCat
+          : 'Tabung LPG • Dapur Utama';
+      final finalIcon = (resolvedRole == 'STAFF' && cloudInfoIcon.isNotEmpty)
+          ? cloudInfoIcon
+          : chosenIcon;
 
       // Ambil nilai sensor & jadwal aktual dari cloud
       final double gasPpm = (telemetrySnap.child('gas_ppm').value as num?)?.toDouble() ?? 0.0;
@@ -809,7 +823,7 @@ class SigasService extends ChangeNotifier {
       final newUnit = KitchenUnit(
         id: cleanId,
         name: finalName,
-        category: 'Tabung LPG • Dapur Utama',
+        category: finalCategory,
         gasPpm: gasPpm,
         temperature: temp,
         humidity: hum,
@@ -827,7 +841,7 @@ class SigasService extends ChangeNotifier {
         isConnected: true,
         lastUpdated: DateTime.now(),
         pairingPin: hashedPin,
-        iconKey: chosenIcon,
+        iconKey: finalIcon,
         userRole: resolvedRole,
       );
 
@@ -861,6 +875,15 @@ class SigasService extends ChangeNotifier {
           });
           if (resolvedRole == 'OWNER' && (storedPinHash == null || storedPinHash.isEmpty)) {
             await _firebaseDb!.ref('devices/$cleanId/auth/pin_hash').set(hashedPin);
+          }
+          if (resolvedRole == 'OWNER') {
+            unawaited(
+              _firebaseDb!.ref('devices/$cleanId/info').update({
+                'name': finalName,
+                'category': finalCategory,
+                'icon_key': finalIcon,
+              }).catchError((_) {}),
+            );
           }
           _verifiedCloudMemberships.add(cleanId);
         } catch (e) {
@@ -912,7 +935,7 @@ class SigasService extends ChangeNotifier {
     }
   }
 
-  /// Update info perangkat (nama, kategori, ikon)
+  /// Update info perangkat (nama, kategori, ikon) — khusus Pemilik unit
   Future<void> updateUnitInfo(
     int index, {
     required String name,
@@ -921,6 +944,14 @@ class SigasService extends ChangeNotifier {
   }) async {
     if (index < 0 || index >= _units.length) return;
     final unit = _units[index];
+    if (!_isGuestMode && unit.isStaff) {
+      showToast(
+        'Akses Dibatasi',
+        'Hanya Pemilik unit yang dapat mengubah nama dan ikon perangkat.',
+        type: 'warning',
+      );
+      return;
+    }
     final updatedUnit = unit.copyWith(
       name: name.trim().isNotEmpty ? name.trim() : unit.name,
       category: category ?? unit.category,
@@ -932,13 +963,20 @@ class SigasService extends ChangeNotifier {
       await _saveCachedUnitsForUser(_activeUserId!);
     }
 
-    if (_firebaseDb != null && _activeUserId != null) {
+    if (_firebaseDb != null && _activeUserId != null && !_isGuestMode) {
       try {
         await _firebaseDb!.ref('users/$_activeUserId/devices/${unit.id}').update({
           'name': updatedUnit.name,
           'category': updatedUnit.category,
           'icon_key': updatedUnit.iconKey,
         });
+        if (unit.id != 'U-07') {
+          await _firebaseDb!.ref('devices/${unit.id}/info').update({
+            'name': updatedUnit.name,
+            'category': updatedUnit.category,
+            'icon_key': updatedUnit.iconKey,
+          });
+        }
       } catch (e) {
         debugPrint('Error updating unit info in Firebase: $e');
       }

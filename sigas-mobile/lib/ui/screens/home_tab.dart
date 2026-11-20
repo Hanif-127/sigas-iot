@@ -302,29 +302,30 @@ class HomeTab extends StatelessWidget {
           ),
           const SizedBox(width: 6),
 
-          // Tombol Edit / Ganti Nama
-          IconButton(
-            tooltip: LanguageService.instance.t('Ganti Nama & Ikon', 'Rename & Change Icon'),
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            icon: Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceSubtle,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.border),
+          // Tombol Edit / Ganti Nama (Khusus Pemilik)
+          if (!unit.isStaff) ...[
+            IconButton(
+              tooltip: LanguageService.instance.t('Ganti Nama & Ikon', 'Rename & Change Icon'),
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              icon: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceSubtle,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: const Icon(
+                  Icons.edit_outlined,
+                  color: AppColors.textSecondary,
+                  size: 15,
+                ),
               ),
-              child: const Icon(
-                Icons.edit_outlined,
-                color: AppColors.textSecondary,
-                size: 15,
-              ),
+              onPressed: () => _showRenameDialog(context, unit, service.selectedUnitIndex),
             ),
-            onPressed: () => _showRenameDialog(context, unit, service.selectedUnitIndex),
-          ),
-
-          const SizedBox(width: 4),
+            const SizedBox(width: 4),
+          ],
 
           // Tombol Tambah Perangkat Cepat
           IconButton(
@@ -1246,17 +1247,18 @@ class HomeTab extends StatelessWidget {
                                   _showUnitSecurityDialog(context, u, idx);
                                 },
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.accent),
-                                tooltip: lang.t('Ganti Nama & Ikon', 'Rename & Change Icon'),
-                                visualDensity: VisualDensity.compact,
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                                onPressed: () {
-                                  Navigator.pop(ctx);
-                                  _showRenameDialog(context, u, idx);
-                                },
-                              ),
+                              if (!u.isStaff)
+                                IconButton(
+                                  icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.accent),
+                                  tooltip: lang.t('Ganti Nama & Ikon', 'Rename & Change Icon'),
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                  onPressed: () {
+                                    Navigator.pop(ctx);
+                                    _showRenameDialog(context, u, idx);
+                                  },
+                                ),
                               IconButton(
                                 icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.danger),
                                 tooltip: lang.t('Putuskan Perangkat', 'Disconnect Unit'),
@@ -1328,9 +1330,20 @@ class HomeTab extends StatelessWidget {
     );
   }
 
-  /// Modal Ganti Nama & Ikon Perangkat
+  /// Modal Ganti Nama & Ikon Perangkat (Khusus Pemilik)
   void _showRenameDialog(BuildContext context, KitchenUnit unit, int index) {
     final lang = LanguageService.instance;
+    if (unit.isStaff) {
+      service.showToast(
+        lang.t('Akses Dibatasi', 'Access Restricted'),
+        lang.t(
+          'Hanya Pemilik yang dapat mengubah nama dan ikon perangkat.',
+          'Only the Owner can rename or change the device icon.',
+        ),
+        type: 'warning',
+      );
+      return;
+    }
     final nameCtrl = TextEditingController(text: unit.name);
     final categoryCtrl = TextEditingController(text: unit.category);
     String selectedIconKey = unit.iconKey;

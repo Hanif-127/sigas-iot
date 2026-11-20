@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../constants/app_colors.dart';
 import '../../services/sigas_service.dart';
@@ -283,10 +284,10 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                     Expanded(
                       child: Text(
                         lang.t(
-                          'PIN Keamanan 6 digit tertera pada stiker fisik di bawah casing alat (PIN default: 123456).',
-                          '6-digit Security PIN is on the physical sticker under device casing (default: 123456).',
+                          'Masukkan PIN 6 digit permanen yang tercetak pada stiker QR di bodi perangkat.',
+                          'Enter the permanent 6-digit PIN printed on the unit QR sticker.',
                         ),
-                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
                       ),
                     ),
                   ],
@@ -474,7 +475,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                 maxLength: 6,
                 decoration: InputDecoration(
                   labelText: lang.t('PIN Keamanan (6 Digit)', 'Security PIN (6 Digits)'),
-                  hintText: 'Default: 123456',
+                  hintText: lang.t('6 angka pada stiker alat', '6 digits on unit sticker'),
                   filled: true,
                   fillColor: AppColors.surfaceSubtle,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
@@ -497,8 +498,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                   Expanded(
                     child: Text(
                       lang.t(
-                        'PIN tertera pada stiker di bagian bawah alat atau dokumen garansi resmi.',
-                        'PIN is printed on the sticker below device or official warranty card.',
+                        'PIN permanen 6 digit tertera pada stiker QR unit atau dokumen garansi resmi.',
+                        'The permanent 6-digit PIN is printed on the unit QR sticker or warranty card.',
                       ),
                       style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
                     ),
@@ -508,45 +509,12 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
 
               const SizedBox(height: 12),
 
-              // Chip Isi Cepat Unit Siap Pakai U-07
-              InkWell(
-                onTap: () {
-                  setDialogState(() {
-                    idController.text = 'U-07';
-                    pinController.text = '127127';
-                  });
-                },
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySubtle,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.kitchen_rounded, size: 15, color: AppColors.primary),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          lang.t('Isi Cepat Unit Siap Pakai (ID: U-07 • PIN: 127127)', 'Quick Fill Ready Unit (ID: U-07 • PIN: 127127)'),
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
-                        ),
-                      ),
-                      const Icon(Icons.arrow_forward_ios_rounded, size: 11, color: AppColors.primary),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              // Pintasan Wizard Setup Wi-Fi Unit Baru (SIGAS-Setup / 192.168.4.1)
+              // Pintasan Wizard Setup Wi-Fi Unit Baru
               InkWell(
                 onTap: () => WifiSetupWizardDialog.show(ctx),
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
                     color: AppColors.accentLight,
                     borderRadius: BorderRadius.circular(8),
@@ -559,8 +527,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
                       Expanded(
                         child: Text(
                           lang.t(
-                            'Panduan Setup Wi-Fi Alat Baru (SIGAS-Setup / 192.168.4.1)',
-                            'New Unit Wi-Fi Setup Guide (SIGAS-Setup / 192.168.4.1)',
+                            'Unit baru? Buka panduan setup Wi-Fi alat',
+                            'New unit? Open unit Wi-Fi setup guide',
                           ),
                           style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.accentDark),
                         ),
@@ -633,11 +601,19 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: const Color(0xFF0B1120),
         foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
+        actionsIconTheme: const IconThemeData(color: Colors.white),
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        elevation: 0,
         title: Text(
           lang.t('Pindai QR Perangkat', 'Scan Device QR'),
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
         ),
         actions: [
           ValueListenableBuilder<MobileScannerState>(
@@ -662,7 +638,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
           ),
           IconButton(
             tooltip: lang.t('Putar Kamera', 'Switch Camera'),
-            icon: const Icon(Icons.flip_camera_ios_rounded),
+            icon: const Icon(Icons.flip_camera_ios_rounded, color: Colors.white),
             onPressed: () async {
               try {
                 if (_controller.value.isRunning) {
@@ -797,228 +773,262 @@ class _QrScannerScreenState extends State<QrScannerScreen> with WidgetsBindingOb
             ),
           ),
 
-          // Overlay Bingkai Pemindai (Hanya tampil saat kamera aktif berjalan)
-          SafeArea(
-            child: ValueListenableBuilder<MobileScannerState>(
-              valueListenable: _controller,
-              builder: (context, scannerState, _) {
-                final showScanFrame = scannerState.isInitialized && scannerState.error == null;
-                return Column(
-                  children: [
-                    const SizedBox(height: 18),
-
-                    // Chip Petunjuk Atas
-                    if (showScanFrame)
-                      Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 24),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.65),
-                          borderRadius: BorderRadius.circular(30),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.qr_code_scanner_rounded, color: AppColors.primaryAccent, size: 18),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                lang.t('Arahkan kamera ke QR Code unit fisik SIGAS', 'Point camera at physical SIGAS QR code'),
-                                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                          ],
+          // Overlay Bingkai Pemindai + Scrim Fokus (Hanya tampil saat kamera aktif berjalan)
+          ValueListenableBuilder<MobileScannerState>(
+            valueListenable: _controller,
+            builder: (context, scannerState, _) {
+              final showScanFrame = scannerState.isInitialized && scannerState.error == null;
+              return Stack(
+                children: [
+                  if (showScanFrame)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: _QrViewfinderPainter(
+                            cutoutSize: 236,
+                            borderRadius: 20,
+                            cornerLength: 28,
+                            bracketColor: Colors.white,
+                            overlayColor: Colors.black.withValues(alpha: 0.56),
+                          ),
                         ),
                       ),
+                    ),
+                  SafeArea(
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 16),
 
-                    // Kotak Reticle Target di Tengah Area Pandang
-                    Expanded(
-                      child: showScanFrame
-                          ? IgnorePointer(
-                              child: Center(
-                                child: Container(
-                                  width: 250,
-                                  height: 250,
-                                  decoration: BoxDecoration(
-                                    border: Border.all(color: AppColors.primaryAccent, width: 2.5),
-                                    borderRadius: BorderRadius.circular(24),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: AppColors.primaryAccent.withValues(alpha: 0.25),
-                                        blurRadius: 24,
-                                        spreadRadius: 2,
+                        // Petunjuk Atas Ringkas
+                        if (showScanFrame)
+                          Center(
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 24),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0F172A).withValues(alpha: 0.78),
+                                borderRadius: BorderRadius.circular(99),
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.qr_code_2_rounded, color: Colors.white, size: 16),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      lang.t(
+                                        'Arahkan kamera ke stiker QR unit SIGAS',
+                                        'Align the SIGAS unit QR sticker inside the frame',
                                       ),
-                                    ],
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                   ),
-                                  child: Stack(
-                                    children: [
-                                      Positioned(
-                                        top: 0,
-                                        left: 0,
-                                        child: Container(
-                                          width: 28,
-                                          height: 28,
-                                          decoration: const BoxDecoration(
-                                            border: Border(
-                                              top: BorderSide(color: Colors.white, width: 4),
-                                              left: BorderSide(color: Colors.white, width: 4),
-                                            ),
-                                            borderRadius: BorderRadius.only(topLeft: Radius.circular(22)),
-                                          ),
-                                        ),
-                                      ),
-                                      Positioned(
-                                        top: 0,
-                                        right: 0,
-                                        child: Container(
-                                          width: 28,
-                                          height: 28,
-                                          decoration: const BoxDecoration(
-                                            border: Border(
-                                              top: BorderSide(color: Colors.white, width: 4),
-                                              right: BorderSide(color: Colors.white, width: 4),
-                                            ),
-                                            borderRadius: BorderRadius.only(topRight: Radius.circular(22)),
-                                          ),
-                                        ),
-                                      ),
-                                      Positioned(
-                                        bottom: 0,
-                                        left: 0,
-                                        child: Container(
-                                          width: 28,
-                                          height: 28,
-                                          decoration: const BoxDecoration(
-                                            border: Border(
-                                              bottom: BorderSide(color: Colors.white, width: 4),
-                                              left: BorderSide(color: Colors.white, width: 4),
-                                            ),
-                                            borderRadius: BorderRadius.only(bottomLeft: Radius.circular(22)),
-                                          ),
-                                        ),
-                                      ),
-                                      Positioned(
-                                        bottom: 0,
-                                        right: 0,
-                                        child: Container(
-                                          width: 28,
-                                          height: 28,
-                                          decoration: const BoxDecoration(
-                                            border: Border(
-                                              bottom: BorderSide(color: Colors.white, width: 4),
-                                              right: BorderSide(color: Colors.white, width: 4),
-                                            ),
-                                            borderRadius: BorderRadius.only(bottomRight: Radius.circular(22)),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                                ],
+                              ),
+                            ),
+                          ),
+
+                        const Spacer(),
+
+                        // Banner status pemrosesan / error inline di atas kontrol bawah
+                        if (_isProcessing && _inlineScanError == null)
+                          Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0F172A).withValues(alpha: 0.88),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  lang.t('Memverifikasi perangkat QR...', 'Verifying QR device...'),
+                                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                          )
+                        else if (_inlineScanError != null)
+                          Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF991B1B).withValues(alpha: 0.94),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.redAccent.shade100),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.error_outline_rounded, color: Colors.white, size: 18),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _inlineScanError!,
+                                    style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                        // Kontrol Bawah: Input Manual & Panduan Setup Wi-Fi
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Colors.black.withValues(alpha: 0.72),
+                              ],
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: double.infinity,
+                                height: 46,
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF0F172A).withValues(alpha: 0.85),
+                                    foregroundColor: Colors.white,
+                                    side: BorderSide(color: Colors.white.withValues(alpha: 0.24)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                  ),
+                                  onPressed: _showManualInputDialog,
+                                  icon: const Icon(Icons.pin_rounded, size: 18),
+                                  label: Text(
+                                    lang.t('Input ID & PIN Manual', 'Enter ID & PIN Manually'),
+                                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
                                   ),
                                 ),
                               ),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-
-                    // Banner status pemrosesan / error inline di atas tombol manual
-                    if (_isProcessing && _inlineScanError == null)
-                      Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.78),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.primaryAccent.withValues(alpha: 0.7)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryAccent),
-                            ),
-                            const SizedBox(width: 10),
-                            Text(
-                              lang.t('Memverifikasi perangkat QR...', 'Verifying QR device...'),
-                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
-                            ),
-                          ],
-                        ),
-                      )
-                    else if (_inlineScanError != null)
-                      Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF991B1B).withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.redAccent.shade100),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.error_outline_rounded, color: Colors.white, size: 18),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                _inlineScanError!,
-                                style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                              const SizedBox(height: 6),
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Colors.white.withValues(alpha: 0.88),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                ),
+                                onPressed: () => WifiSetupWizardDialog.show(context),
+                                icon: const Icon(Icons.wifi_rounded, size: 16),
+                                label: Text(
+                                  lang.t('Unit baru? Panduan hubungkan Wi-Fi alat', 'New unit? View unit Wi-Fi setup guide'),
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                    // Tombol Input Manual & Setup Wi-Fi Unit Baru di Bagian Bawah
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 24, left: 24, right: 24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          TextButton.icon(
-                            style: TextButton.styleFrom(
-                              backgroundColor: Colors.black.withValues(alpha: 0.65),
-                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                side: const BorderSide(color: Colors.white24),
-                              ),
-                            ),
-                            onPressed: _showManualInputDialog,
-                            icon: const Icon(Icons.pin_rounded, size: 18, color: Colors.white),
-                            label: Text(
-                              lang.t('Input ID & PIN Keamanan Manual', 'Manual Device ID & PIN Entry'),
-                              style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
-                            ),
+                            ],
                           ),
-                          const SizedBox(height: 8),
-                          TextButton.icon(
-                            style: TextButton.styleFrom(
-                              backgroundColor: AppColors.primaryDark.withValues(alpha: 0.8),
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
-                              ),
-                            ),
-                            onPressed: () => WifiSetupWizardDialog.show(context),
-                            icon: const Icon(Icons.wifi_tethering_rounded, size: 16, color: Colors.white),
-                            label: Text(
-                              lang.t('Setup Wi-Fi Unit Baru (192.168.4.1)', 'New Unit Wi-Fi Setup (192.168.4.1)'),
-                              style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                );
-              },
-            ),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
     );
   }
+}
+
+class _QrViewfinderPainter extends CustomPainter {
+  final double cutoutSize;
+  final double borderRadius;
+  final double cornerLength;
+  final Color bracketColor;
+  final Color overlayColor;
+
+  const _QrViewfinderPainter({
+    required this.cutoutSize,
+    required this.borderRadius,
+    required this.cornerLength,
+    required this.bracketColor,
+    required this.overlayColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height * 0.45);
+    final rect = Rect.fromCenter(center: center, width: cutoutSize, height: cutoutSize);
+    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(borderRadius));
+
+    // Area gelap di luar kotak pemindaian
+    final fullPath = Path()..addRect(Offset.zero & size);
+    final holePath = Path()..addRRect(rrect);
+    final scrimPath = Path.combine(PathOperation.difference, fullPath, holePath);
+    canvas.drawPath(scrimPath, Paint()..color = overlayColor);
+
+    // 4 sudut L rapi yang menyatu tepat pada radius sudut
+    final bracketPaint = Paint()
+      ..color = bracketColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.8
+      ..strokeCap = StrokeCap.round;
+
+    final r = borderRadius;
+    final len = cornerLength;
+
+    // Kiri Atas
+    canvas.drawPath(
+      Path()
+        ..moveTo(rect.left, rect.top + len)
+        ..lineTo(rect.left, rect.top + r)
+        ..arcToPoint(Offset(rect.left + r, rect.top), radius: Radius.circular(r))
+        ..lineTo(rect.left + len, rect.top),
+      bracketPaint,
+    );
+    // Kanan Atas
+    canvas.drawPath(
+      Path()
+        ..moveTo(rect.right - len, rect.top)
+        ..lineTo(rect.right - r, rect.top)
+        ..arcToPoint(Offset(rect.right, rect.top + r), radius: Radius.circular(r))
+        ..lineTo(rect.right, rect.top + len),
+      bracketPaint,
+    );
+    // Kiri Bawah
+    canvas.drawPath(
+      Path()
+        ..moveTo(rect.left, rect.bottom - len)
+        ..lineTo(rect.left, rect.bottom - r)
+        ..arcToPoint(Offset(rect.left + r, rect.bottom), radius: Radius.circular(r), clockwise: false)
+        ..lineTo(rect.left + len, rect.bottom),
+      bracketPaint,
+    );
+    // Kanan Bawah
+    canvas.drawPath(
+      Path()
+        ..moveTo(rect.right - len, rect.bottom)
+        ..lineTo(rect.right - r, rect.bottom)
+        ..arcToPoint(Offset(rect.right, rect.bottom - r), radius: Radius.circular(r), clockwise: false)
+        ..lineTo(rect.right, rect.bottom - len),
+      bracketPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _QrViewfinderPainter oldDelegate) =>
+      oldDelegate.cutoutSize != cutoutSize ||
+      oldDelegate.borderRadius != borderRadius ||
+      oldDelegate.cornerLength != cornerLength ||
+      oldDelegate.bracketColor != bracketColor ||
+      oldDelegate.overlayColor != overlayColor;
 }
