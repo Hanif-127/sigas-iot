@@ -847,21 +847,18 @@ class SigasService extends ChangeNotifier {
         await _saveCachedUnitsForUser(activeUid);
         await _pushDeviceRegistrationToCloud(activeUid, newUnit);
 
-        // Catat kepemilikan / peran anggota unit secara terpisah dari pin_hash
-        // agar rule pre-write pin_hash (owner_uid == auth.uid) tidak menggagalkan transaksi owner_uid baru.
+        // Catat kepemilikan / peran anggota unit langsung ke sub-node spesifik
+        // agar tidak memicu permission-denied pada node induk /auth.
         try {
-          final authUpdates = <String, dynamic>{
-            'members/$activeUid': {
-              'role': resolvedRole,
-              'email': _safeCurrentUserEmail(),
-              'name': _safeCurrentUserDisplayName(),
-              'granted_at': ServerValue.timestamp,
-            },
-          };
           if (resolvedRole == 'OWNER' && existingOwnerUid.isEmpty) {
-            authUpdates['owner_uid'] = activeUid;
+            await _firebaseDb!.ref('devices/$cleanId/auth/owner_uid').set(activeUid);
           }
-          await _firebaseDb!.ref('devices/$cleanId/auth').update(authUpdates);
+          await _firebaseDb!.ref('devices/$cleanId/auth/members/$activeUid').set({
+            'role': resolvedRole,
+            'email': _safeCurrentUserEmail(),
+            'name': _safeCurrentUserDisplayName(),
+            'granted_at': ServerValue.timestamp,
+          });
           if (resolvedRole == 'OWNER' && (storedPinHash == null || storedPinHash.isEmpty)) {
             await _firebaseDb!.ref('devices/$cleanId/auth/pin_hash').set(hashedPin);
           }
@@ -956,7 +953,7 @@ class SigasService extends ChangeNotifier {
   }
 
   /// Hapus / Putuskan perangkat dari akun
-  Future<void> unpairUnit(int index) async {
+  Future<void> unpairUnit(int index, {bool silent = false}) async {
     if (index < 0 || index >= _units.length) return;
     final previousActiveId = currentUnit.id;
     final unit = _units[index];
@@ -1028,11 +1025,13 @@ class SigasService extends ChangeNotifier {
       }
     }
 
-    showToast(
-      'Perangkat Dihapus',
-      'Unit "$unitName" telah diputuskan dari akun Anda.',
-      type: 'info',
-    );
+    if (!silent) {
+      showToast(
+        'Perangkat Dihapus',
+        'Unit "$unitName" telah diputuskan dari akun Anda.',
+        type: 'info',
+      );
+    }
     _syncNotificationSubscriptions();
     notifyListeners();
   }
@@ -2396,6 +2395,7 @@ class SigasService extends ChangeNotifier {
       final ownerUid = event.snapshot.child('owner_uid').value?.toString().trim() ?? '';
       final memberSnap = event.snapshot.child('members/$uid');
       final memberRole = memberSnap.child('role').value?.toString().trim().toUpperCase() ?? '';
+      final allowStaffPairing = (event.snapshot.child('allow_staff_pairing').value as bool?) ?? false;
       final unitIdx = _units.indexWhere((u) => u.id == unitId);
       if (unitIdx < 0) return;
 
@@ -2405,22 +2405,34 @@ class SigasService extends ChangeNotifier {
 
       if (ownerUid == uid) {
         resolvedRole = 'OWNER';
+        _verifiedCloudMemberships.add(unitId);
       } else if (memberSnap.exists && (memberRole == 'STAFF' || memberRole == 'OWNER')) {
         resolvedRole = memberRole == 'OWNER' && ownerUid.isNotEmpty && ownerUid != uid
             ? 'STAFF'
             : memberRole;
-      } else if (ownerUid.isNotEmpty && ownerUid != uid && !memberSnap.exists) {
-        if (current.isStaff) {
-          // Akses karyawan baru saja dicabut oleh Pemilik -> putuskan unit dari HP Staf secara otomatis
-          unawaited(unpairUnit(unitIdx));
+        _verifiedCloudMemberships.add(unitId);
+      } else if (ownerUid.isNotEmpty && ownerUid != uid) {
+        if (allowStaffPairing) {
+          // Pemilik mengizinkan akses karyawan -> pertahankan role Staf dan sinkronkan ke members jika belum tercatat
+          resolvedRole = 'STAFF';
+          if (!memberSnap.exists) {
+            unawaited(_ensureCloudUnitMembership(uid, current));
+          } else {
+            _verifiedCloudMemberships.add(unitId);
+          }
+        } else if (_verifiedCloudMemberships.contains(unitId) && !memberSnap.exists) {
+          // Akses karyawan sebelumnya aktif terverifikasi di Cloud, tetapi sekarang dicabut oleh Pemilik
+          _verifiedCloudMemberships.remove(unitId);
+          unawaited(unpairUnit(unitIdx, silent: true));
           showToast(
             'Akses Unit Dicabut',
             'Pemilik telah mencabut akses akun Anda pada unit $unitId.',
             type: 'warning',
           );
           return;
+        } else if (!current.isStaff) {
+          mismatch = true;
         }
-        mismatch = true;
       }
 
       bool changed = (_unitOwnershipMismatch[unitId] ?? false) != mismatch;

@@ -46,8 +46,9 @@
             ".validate": "newData.isBoolean()"
           },
           "members": {
+            ".read": "auth != null",
             "$memberUid": {
-              ".read": "auth != null && (auth.uid == $memberUid || root.child('devices/' + $unitId + '/auth/owner_uid').val() == auth.uid)",
+              ".read": "auth != null",
               ".write": "auth != null && (root.child('devices/' + $unitId + '/auth/owner_uid').val() == auth.uid || (auth.uid == $memberUid && !newData.exists()) || (auth.uid == $memberUid && root.child('devices/' + $unitId + '/auth/allow_staff_pairing').val() == true && newData.child('role').val() == 'STAFF') || (auth.uid == $memberUid && (!root.child('devices/' + $unitId + '/auth/owner_uid').exists() || root.child('devices/' + $unitId + '/auth/owner_uid').val() == '') && newData.child('role').val() == 'OWNER'))"
             }
           }
@@ -58,7 +59,7 @@
         },
         "commands": {
           ".read": "auth != null",
-          ".write": "auth != null && (root.child('devices/' + $unitId + '/auth/owner_uid').val() == auth.uid || root.child('devices/' + $unitId + '/auth/members/' + auth.uid).exists() || root.child('devices/' + $unitId + '/auth/hardware_uid').val() == auth.uid)",
+          ".write": "auth != null && (root.child('devices/' + $unitId + '/auth/owner_uid').val() == auth.uid || root.child('devices/' + $unitId + '/auth/members/' + auth.uid).exists() || root.child('devices/' + $unitId + '/auth/hardware_uid').val() == auth.uid || root.child('devices/' + $unitId + '/auth/allow_staff_pairing').val() == true)",
           "set_pin": {
             ".write": "auth != null && (root.child('devices/' + $unitId + '/auth/owner_uid').val() == auth.uid || (root.child('devices/' + $unitId + '/auth/hardware_uid').val() == auth.uid && !newData.exists()))"
           }
@@ -74,8 +75,8 @@
         },
         "logs": {
           "$logId": {
-            ".read": "auth != null && (!root.child('devices/' + $unitId + '/auth/owner_uid').exists() || root.child('devices/' + $unitId + '/auth/owner_uid').val() == auth.uid || root.child('devices/' + $unitId + '/auth/members/' + auth.uid).exists() || root.child('devices/' + $unitId + '/auth/hardware_uid').val() == auth.uid)",
-            ".write": "auth != null && (!root.child('devices/' + $unitId + '/auth/owner_uid').exists() || root.child('devices/' + $unitId + '/auth/owner_uid').val() == auth.uid || root.child('devices/' + $unitId + '/auth/members/' + auth.uid).exists() || root.child('devices/' + $unitId + '/auth/hardware_uid').val() == auth.uid)"
+            ".read": "auth != null && (!root.child('devices/' + $unitId + '/auth/owner_uid').exists() || root.child('devices/' + $unitId + '/auth/owner_uid').val() == auth.uid || root.child('devices/' + $unitId + '/auth/members/' + auth.uid).exists() || root.child('devices/' + $unitId + '/auth/hardware_uid').val() == auth.uid || root.child('devices/' + $unitId + '/auth/allow_staff_pairing').val() == true)",
+            ".write": "auth != null && (!root.child('devices/' + $unitId + '/auth/owner_uid').exists() || root.child('devices/' + $unitId + '/auth/owner_uid').val() == auth.uid || root.child('devices/' + $unitId + '/auth/members/' + auth.uid).exists() || root.child('devices/' + $unitId + '/auth/hardware_uid').val() == auth.uid || root.child('devices/' + $unitId + '/auth/allow_staff_pairing').val() == true)"
           }
         },
         "alert_subscribers": {
