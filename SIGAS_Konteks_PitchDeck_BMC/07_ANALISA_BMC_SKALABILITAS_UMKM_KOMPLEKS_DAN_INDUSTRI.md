@@ -9,7 +9,7 @@
 ## 1. Transformasi Value Proposition & Business Model Canvas (BMC)
 
 Dengan menggabungkan **3 Pilar Kemampuan**:
-1. **Interactive Rotary Batch Cooking Timer (KY-040)** — Otomatisasi pemutusan kompor sesuai durasi masak (*anti-lupa, anti-gosong, presisi batch produksi*),
+1. **Interactive Rotary Batch Cooking Timer (EC11 Bare)** — Otomatisasi pemutusan kompor sesuai durasi masak (*anti-lupa, anti-gosong, presisi batch produksi*),
 2. **Autonomous Floor-Level Gas Leak & Flameout Cutoff ($<0,2\text{ detik}$)** — Pemutusan fisik saat bocor atau api mati tersiram rebusan,
 3. **Multi-Unit Cloud Telemetry & RTC Shift Scheduling** — Pengawasan klaster puluhan tungku & penguncian otomatis luar jam kerja,
 
@@ -17,7 +17,7 @@ maka pasar SIGAS **tidak lagi terbatas pada warung kaki lima**, melainkan meluas
 
 ```mermaid
 flowchart TD
-    CORE["Otak Kontrol SIGAS V3.0+\n(ESP32 + Rotary Timer KY-040 + Sensor Lantai MQ-6 + Cloud Flutter)"]
+    CORE["Otak Kontrol SIGAS V3.0+\n(ESP32 + Rotary Timer EC11 + Sensor Lantai MQ-6 + Cloud Flutter)"]
     
     subgraph Tier 1 [Tier 1: UMKM Mikro & Kuliner Harian]
         T1_VALVE["Katup 1/4'' (2W-025-08)\nNepel Selang LPG 3/8''"]
@@ -54,7 +54,7 @@ Berikut adalah hasil riset kebutuhan operasional nyata di mana kombinasi **Smart
   * Aktivitas memasak skala besar dimulai pukul **02.00 – 06.00 WIB dini hari** menggunakan banyak tungku *kwali range* dan *steamer* besar.
   * Pada jam rawan kantuk (*circadian low*), juru masak sangat rentan mengalami kelelahan atau *microsleep* sehingga lupa mematikan tungku pengukus/perebus, ditambah tingginya risiko kebocoran pada jalur distribusi *manifold* tabung LPG 50 kg.
 * **Bagaimana SIGAS Menyelesaikannya:**
-  * Setiap jalur tungku dilengkapi **Rotary Timer KY-040** (misal pengukusan nasi/lauk disetel 45 menit $\rightarrow$ gas otomatis mati tepat waktu).
+  * Setiap jalur tungku dilengkapi **Rotary Timer EC11** (misal pengukusan nasi/lauk disetel 45 menit $\rightarrow$ gas otomatis mati tepat waktu).
   * Kepala Dapur SPPG dapat memantau status keamanan gas seluruh tungku secara *real-time* dari 1 layar aplikasi mobile/tablet dan mengekspor **Log Audit Keselamatan K3** sebagai syarat kepatuhan standar BGN.
 
 ### 2. UMKM & Industri Olahan Gula, Karamelisasi, Selai Buah, Dodol & Jenang
@@ -63,7 +63,7 @@ Berikut adalah hasil riset kebutuhan operasional nyata di mana kombinasi **Smart
   * Pada 10 menit terakhir ketika adonan sudah kental, **keterlambatan mematikan kompor 3–5 menit saja** membuat suhu gula melampaui $170^\circ\text{C}$ (*over-caramelization / scorching*), menyebabkan seluruh adonan dalam 1 kawah **gosong, pahit, dan gagal jual** (kerugian **Rp 500.000 – Rp 2.500.000 per *batch***).
   * Pekerja sering kali harus membagi fokus antara mengaduk, menimbang bahan, dan mengemas produk.
 * **Bagaimana SIGAS Menyelesaikannya:**
-  * Operator memutar kenop **Rotary Timer KY-040** sesuai standar SOP resep (misal `75:00` menit). Tepat di detik `00:00`, katup solenoid langsung memutus suplai gas secara mekanis dan membunyikan *beep* selesai, menjamin kualitas produk 100% konsisten antar-*batch* tanpa satu pun adonan yang hangus.
+  * Operator memutar kenop **Rotary Timer EC11** sesuai standar SOP resep (misal `75:00` menit). Tepat di detik `00:00`, katup solenoid langsung memutus suplai gas secara mekanis dan membunyikan *beep* selesai, menjamin kualitas produk 100% konsisten antar-*batch* tanpa satu pun adonan yang hangus.
 
 ### 3. Industri Pasteurisasi Susu Segar, Yogurt, Sari Kedelai & Minuman Herbal
 * **Cara Kerja Proses:** Metode pasteurisasi **LTLT (*Low Temperature Long Time*)** yang dipakai UMKM susu dan minuman sehat mewajibkan pemanasan dipertahankan pada suhu **$63^\circ\text{C} - 65^\circ\text{C}$ selama tepat 30 menit (1.800 detik)**.
@@ -105,7 +105,7 @@ Juri teknis atau investor sering bertanya: *"Apakah alat ini harus didesain ulan
 **Jawabannya: TIDAK PERLU!** Arsitektur SIGAS dirancang dengan prinsip **Modular Actuator Decoupling**:
 
 ### A. Pemisahan Modul Otak Kontrol dan Ukuran Katup Pipa
-Di dalam boks SIGAS, pemicu katup menggunakan **Modul Relay Optocoupler Terisolasi (kapasitas kontak hingga $10\text{A} / 250\text{V AC}$ atau $30\text{V DC}$)**. Artinya, papan sirkuit (PCB), mikrokontroler ESP32, algoritma sensor MQ-6, layar OLED, dan Rotary Timer KY-040 **100% SAMA** untuk semua skala! Yang disesuaikan hanyalah **ukuran diameter katup solenoid kuningan/baja di jalur pipa**:
+Di dalam boks SIGAS, pemicu katup menggunakan **Modul Relay Optocoupler Terisolasi (kapasitas kontak hingga $10\text{A} / 250\text{V AC}$ atau $30\text{V DC}$)**. Artinya, papan sirkuit (PCB), mikrokontroler ESP32, algoritma sensor MQ-6, layar OLED, dan Rotary Timer EC11 **100% SAMA** untuk semua skala! Yang disesuaikan hanyalah **ukuran diameter katup solenoid kuningan/baja di jalur pipa**:
 
 | Parameter | Paket SIGAS Lite / UMKM Mikro | Paket SIGAS Pro / Industri Menengah | Paket SIGAS Enterprise / Pabrik Besar |
 |:---|:---|:---|:---|
@@ -119,7 +119,7 @@ Di dalam boks SIGAS, pemicu katup menggunakan **Modul Relay Optocoupler Terisola
 
 ## 4. Pembaruan 9 Blok Business Model Canvas (BMC) — Versi Ekspansi Multi-Segmen
 
-Berikut adalah pembaruan strategis pada blok-blok kunci BMC SIGAS setelah integrasi fitur **Smart Cooking Timer KY-040** dan **Skalabilitas B2B Industri**:
+Berikut adalah pembaruan strategis pada blok-blok kunci BMC SIGAS setelah integrasi fitur **Smart Cooking Timer EC11** dan **Skalabilitas B2B Industri**:
 
 ### 1. Customer Segments (Diperluas Menjadi 3 Tier)
 * **Tier 1 — Grassroots Culinary MSMEs (B2C):** 4,5+ juta warung makan, PKL, kios pujasera, dan rumah tangga (kebutuhan: cegah kebakaran bocor malam hari & lupa matikan kompor saat merebus).
@@ -130,14 +130,14 @@ Berikut adalah pembaruan strategis pada blok-blok kunci BMC SIGAS setelah integr
 
 ### 2. Value Propositions (Nilai Jual Ganda: *Safety + Productivity*)
 * **Tidak Hanya Mencegah Bencana, Tetapi Menghasilkan Uang Setiap Hari:**
-  * *Sebagai Alat Produktivitas (ROI Harian):* **Rotary Batch Timer KY-040** mencegah kegagalan produk akibat gosong (*zero scorched batch*) dan menghemat pemborosan gas LPG akibat kompor yang lupa dimatikan (penghematan gas **10% – 15% per bulan**).
+  * *Sebagai Alat Produktivitas (ROI Harian):* **Rotary Batch Timer EC11** mencegah kegagalan produk akibat gosong (*zero scorched batch*) dan menghemat pemborosan gas LPG akibat kompor yang lupa dimatikan (penghematan gas **10% – 15% per bulan**).
   * *Sebagai Alat Keselamatan Nyawa (ROI Proteksi Aset):* Memutus aliran gas dalam $<0,2\text{ detik}$ saat bocor atau *flameout*, memadamkan api kompor $1.400^\circ\text{C}$ untuk memutus Segitiga Api bahkan jika kebocoran berasal dari bawah regulator, serta mengunci gas otomatis setiap malam via RTC DS3231.
 
 ### 3. Revenue Streams & Tiered Pricing Model (Arus Pendapatan Bertingkat)
 
 | Produk / Layanan | Target Segmen | Harga Jual | HPP / COGS | Margin Kotor |
 |:---|:---|:---:|:---:|:---:|
-| **1. SIGAS V3.0 Standard Pack**<br>*(Boks + Rotary Timer KY-040 + Solenoid 1/4'' + Pod MQ-6 Kompak 40×55mm + DHT22 + 5× Suction Cup)* | Tier 1 (Warung & UMKM Mikro) | **Rp 499.000** | Rp 298.500 *(Grosir $\ge 50$; Ritel: Rp 368.000)* | **Rp 200.500 (40,2%)** |
+| **1. SIGAS V3.0 Standard Pack**<br>*(Boks + Rotary Timer EC11 + Solenoid 1/4'' + Pod MQ-6 Kompak 40×55mm + DHT22 + 5× Suction Cup)* | Tier 1 (Warung & UMKM Mikro) | **Rp 499.000** | Rp 298.500 *(Grosir $\ge 50$; Ritel: Rp 368.000)* | **Rp 200.500 (40,2%)** |
 | **2. SIGAS V3.0 Pro Industrial Pack**<br>*(Boks + Rotary Timer + Heavy-Duty Solenoid 1/2'' + 2 Pod MQ-6 Kompak)* | Tier 2 (Dapur MBG, Bakery, Pabrik Tahu, Olahan Gula/Susu) | **Rp 799.000** | Rp 423.500 *(Grosir $\ge 50$)* | **Rp 375.500 (47,0%)** |
 | **3. Paket Klaster B2B (10 Unit + Dashboard Pengelola)** | Tier 2 & Tier 3 (Sentra Kuliner, SPPG MBG, Cloud Kitchen) | **Rp 4.500.000 / 10 unit** | Rp 2.985.000 *(Grosir 10 unit)* | **Rp 1.515.000 (33,7%)** |
 | **4. Recurring Revenue: Kalibrasi & Pod Sensor Pengganti** | Seluruh Tier (Setiap 18–24 bulan) | **Rp 45.000 / pod** | Rp 20.000 | **Rp 25.000 (55,6%)** |

@@ -50,13 +50,29 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   SettingsTab(service: service, authService: widget.authService),
                 ],
               ),
-              if (toast != null)
-                Positioned(
-                  top: 12,
-                  left: 16,
-                  right: 16,
-                  child: _buildToastNotification(toast, service),
+              Positioned(
+                top: 10,
+                left: 16,
+                right: 16,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, -0.15),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  child: toast != null
+                      ? _buildToastNotification(toast, service)
+                      : const SizedBox.shrink(),
                 ),
+              ),
             ],
           ),
           bottomNavigationBar: _buildBottomNav(),
@@ -185,25 +201,40 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   Widget _buildToastNotification(ToastMessage toast, SigasService service) {
     final lang = LanguageService.instance;
-    Color accentColor;
-    IconData icon;
+    final Color accentColor;
+    final Color badgeBgColor;
+    final Color borderColor;
+    final Color surfaceColor;
+    final IconData icon;
 
     switch (toast.type) {
       case 'danger':
-        accentColor = const Color(0xFFEF4444); // Crimson Red
-        icon = Icons.warning_rounded;
+        accentColor = AppColors.danger;
+        badgeBgColor = AppColors.dangerLight;
+        borderColor = AppColors.dangerBorder;
+        surfaceColor = AppColors.dangerSubtle;
+        icon = Icons.error_rounded;
         break;
       case 'warning':
-        accentColor = const Color(0xFFF59E0B); // Amber Orange
-        icon = Icons.error_outline_rounded;
+        accentColor = AppColors.warningDark;
+        badgeBgColor = AppColors.warningLight;
+        borderColor = AppColors.warningBorder;
+        surfaceColor = AppColors.warningSubtle;
+        icon = Icons.warning_amber_rounded;
         break;
       case 'info':
-        accentColor = const Color(0xFF38BDF8); // Sky Blue
-        icon = Icons.info_outline_rounded;
+        accentColor = AppColors.primary;
+        badgeBgColor = AppColors.primarySubtle;
+        borderColor = AppColors.primaryLight;
+        surfaceColor = Colors.white;
+        icon = Icons.info_rounded;
         break;
       case 'success':
       default:
-        accentColor = const Color(0xFF10B981); // Emerald Green
+        accentColor = AppColors.accentDark;
+        badgeBgColor = AppColors.accentSubtle;
+        borderColor = AppColors.accentLight;
+        surfaceColor = Colors.white;
         icon = Icons.check_circle_rounded;
     }
 
@@ -212,86 +243,88 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       direction: DismissDirection.up,
       onDismissed: (_) => service.dismissToast(),
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(
-          color: const Color(0xFF0F172A), // Dark Slate 900
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1),
+          color: surfaceColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: borderColor, width: 1),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.28),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-              spreadRadius: 1,
+              color: AppColors.primaryDeep.withValues(alpha: 0.10),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 4,
+              offset: const Offset(0, 1),
             ),
           ],
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Icon Badge with Glow
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: 0.18),
-                shape: BoxShape.circle,
-                border: Border.all(color: accentColor.withValues(alpha: 0.35), width: 1.5),
-              ),
-              child: Icon(icon, color: accentColor, size: 20),
-            ),
-            const SizedBox(width: 12),
-
-            // Content
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    ToastTranslator.translateTitle(toast.title, lang),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      letterSpacing: 0.2,
-                    ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: badgeBgColor,
+                    borderRadius: BorderRadius.circular(11),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    ToastTranslator.translateMessage(toast.message, lang),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white.withValues(alpha: 0.8),
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(width: 8),
-
-            // Close button
-            InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => service.dismissToast(),
-              child: Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  shape: BoxShape.circle,
+                  child: Icon(icon, color: accentColor, size: 20),
                 ),
-                child: const Icon(Icons.close_rounded, size: 14, color: Colors.white70),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        ToastTranslator.translateTitle(toast.title, lang),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                          letterSpacing: -0.15,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        ToastTranslator.translateMessage(toast.message, lang),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textSecondary,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => service.dismissToast(),
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 16,
+                      color: AppColors.textSecondary.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

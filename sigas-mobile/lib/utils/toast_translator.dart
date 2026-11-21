@@ -100,6 +100,16 @@ class ToastTranslator {
         return 'Member Access Revoked';
       case 'Akses Ditolak (Karyawan)':
         return 'Access Denied (Staff Role)';
+      case 'Akses Dibatasi':
+        return 'Access Restricted';
+      case 'Kepemilikan Dipindahkan':
+        return 'Ownership Transferred';
+      case 'Akses Unit Dicabut':
+        return 'Unit Access Revoked';
+      case 'Gagal Sinkronisasi Jadwal ke Cloud':
+        return 'Schedule Sync Failed';
+      case 'Gagal Menonaktifkan Jadwal di Cloud':
+        return 'Failed to Disable Schedule';
       default:
         return title;
     }
@@ -156,6 +166,8 @@ class ToastTranslator {
         return 'Only the unit Owner can modify the operating schedule.';
       case 'Hanya Pemilik unit yang dapat menghapus jadwal operasional.':
         return 'Only the unit Owner can delete the operating schedule.';
+      case 'Hanya Pemilik unit yang dapat mengubah nama dan ikon perangkat.':
+        return 'Only the unit Owner can rename or change the device icon.';
     }
 
     // 2. Pesan dinamis dengan parameter
@@ -264,10 +276,63 @@ class ToastTranslator {
     }
 
     final scheduleSavedMatch = RegExp(
-      r'^Jadwal jam operasional (.+) berhasil disimpan & diaktifkan\.$',
+      r'^Jadwal jam operasional (.+?) berhasil disimpan & (diaktifkan|disinkronkan)\.$',
     ).firstMatch(message);
     if (scheduleSavedMatch != null) {
-      return 'Operating schedule (${lang.formatScheduleClocksInText(scheduleSavedMatch.group(1)!)}) saved & activated.';
+      final range = lang.formatScheduleClocksInText(scheduleSavedMatch.group(1)!);
+      final suffix = scheduleSavedMatch.group(2) == 'disinkronkan'
+          ? 'saved & synced.'
+          : 'saved & activated.';
+      return 'Operating schedule ($range) $suffix';
+    }
+
+    final transferOwnerMatch = RegExp(
+      r'^Peran Pemilik unit (.+) telah dialihkan ke anggota terpilih\. Anda kini berperan sebagai Karyawan\.$',
+    ).firstMatch(message);
+    if (transferOwnerMatch != null) {
+      return 'Owner role for unit ${transferOwnerMatch.group(1)} transferred to the selected member. You are now a Staff member.';
+    }
+
+    final accessRevokedMatch = RegExp(
+      r'^Pemilik telah mencabut akses akun Anda pada unit (.+)\.$',
+    ).firstMatch(message);
+    if (accessRevokedMatch != null) {
+      return 'The Owner has revoked your account access to unit ${accessRevokedMatch.group(1)}.';
+    }
+
+    final cmdDeniedMatch = RegExp(
+      r'^Akses kendali unit (.+?) ditolak Firebase \(permission-denied\)\..*$',
+    ).firstMatch(message);
+    if (cmdDeniedMatch != null) {
+      return 'Control access for unit ${cmdDeniedMatch.group(1)} was denied by Firebase (permission-denied). Check Owner/UID in Manage Devices or ensure Firebase Rules are published.';
+    }
+
+    final cmdSendFailedMatch = RegExp(
+      r'^Perintah ke unit (.+) gagal terkirim\. Pastikan alat menyala & koneksi internet stabil\.$',
+    ).firstMatch(message);
+    if (cmdSendFailedMatch != null) {
+      return 'Command to unit ${cmdSendFailedMatch.group(1)} failed to send. Ensure the unit is powered on and your internet connection is stable.';
+    }
+
+    final schedDeniedMatch = RegExp(
+      r'^Perubahan jadwal (.+?) ditolak Firebase \(permission-denied\)\..*$',
+    ).firstMatch(message);
+    if (schedDeniedMatch != null) {
+      return 'Schedule update for unit ${schedDeniedMatch.group(1)} was denied by Firebase (permission-denied). Check Owner UID in Manage Devices or ensure Firebase Rules are published.';
+    }
+
+    final schedSendFailedMatch = RegExp(
+      r'^Gagal mengirim jadwal ke alat (.+?): (.+)$',
+    ).firstMatch(message);
+    if (schedSendFailedMatch != null) {
+      return 'Failed to send schedule to unit ${schedSendFailedMatch.group(1)}: ${schedSendFailedMatch.group(2)}';
+    }
+
+    final schedDisableFailedMatch = RegExp(
+      r'^Ditolak server atau jaringan bermasalah \((.+)\)\.$',
+    ).firstMatch(message);
+    if (schedDisableFailedMatch != null) {
+      return 'Request rejected by server or network issue (${schedDisableFailedMatch.group(1)}).';
     }
 
     final diagSuccessMatch = RegExp(

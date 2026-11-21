@@ -1,4 +1,4 @@
-# MATERI PITCH DECK LANJUTAN: ANALISA PERMASALAHAN MENDALAM, FITUR SMART TIMER (KY-040), & TAMENG ILMIAH Q&A JURI
+# MATERI PITCH DECK LANJUTAN: ANALISA PERMASALAHAN MENDALAM, FITUR SMART TIMER (ROTARY ENCODER EC11), & TAMENG ILMIAH Q&A JURI
 
 **Dokumen Materi Presentasi, Storytelling Masalah, Inovasi Fitur, & Pertahanan Tanya-Jawab Dewan Juri**  
 **Proyek:** SIGAS (Sistem Integrasi Gas Aman) — SMK Telkom Purwokerto  
@@ -31,24 +31,24 @@ Banyak produk kompetisi berhenti pada masalah *"gas bocor lalu alarm bunyi"*. Pa
 
 > **Kesimpulan Positioning Baru SIGAS:**  
 > SIGAS bukan lagi sekadar "alat pasif penunggu gas bocor", melainkan **Sistem Keselamatan & Otomatisasi Memasak Aktif 3-in-1**:
-> 1. **Active Smart Cooking Timer (KY-040):** Mencegah lupa mematikan kompor (*anti-boil-dry*) & menjaga presisi waktu masak setiap hari.
+> 1. **Active Smart Cooking Timer (Rotary Encoder EC11):** Mencegah lupa mematikan kompor (*anti-boil-dry*) & menjaga presisi waktu masak setiap hari.
 > 2. **Autonomous Floor-Level Gas Leak & Flameout Cutoff ($<0,2\text{ detik}$):** Memutus gas seketika saat terdeteksi kebocoran atau *flameout*.
 > 3. **RTC DS3231 Night Auto-Lockout:** Mengunci jalur gas otomatis setiap malam saat toko tutup.
 
 ---
 
-## 2. Inovasi Fitur Baru: Interactive Rotary Cooking Timer (KY-040) di Atas + Tombol Override di Samping
+## 2. Inovasi Fitur Baru: Interactive Rotary Cooking Timer (EC11 Bare) Sebaris OLED–DHT22 + Tombol Override di Dinding Belakang
 
-![Modul Rotary Encoder Switch KY-040](./Aset_Gambar_Desain_Terbaru/10_KY040_Rotary_Encoder_SmartTimer.jpg)
+![Modul Rotary Encoder Bare Smart Timer](./Aset_Gambar_Desain_Terbaru/10_KY040_Rotary_Encoder_SmartTimer.jpg)
 
 ### A. Konsep Interaksi Pengguna (*User Experience / UX*)
-Kami menambahkan **1 unit Rotary Encoder Switch Module KY-040** di **permukaan atas boks (Top Lid)** tepat di bawah layar OLED 0.96", sementara **Tombol Logam 12,3 mm (`OVERRIDE / MUTE`) dipindahkan ke dinding samping kanan boks**:
+Kami menambahkan **1 unit Rotary Encoder Switch Bare (Non-PCB EC11)** di **permukaan atas boks (Top Lid)** yang diletakkan **sebaris horizontal dengan sensor DHT22 dan jendela layar OLED 0.96"** (`Y = 38,0 mm`, Encoder di sisi kanan `X = 143,0 mm`), dengan **Buzzer SFM-27 dipindah ke baris atas tutup (`Y = 69,5 mm`)**, sementara **Tombol Logam 12,3 mm (`OVERRIDE / MUTE`) dipindahkan ke dinding belakang boks (`+Y = 88,0 mm`, berseberangan dengan dinding soket sensor `GX12-3`)**:
 
-1. **Mengapa Rotary KY-040 Ditaruh di Atas & Tombol Override di Samping?**
-   * **Frekuensi Pemakaian:** Timer masakan dipakai **puluhan kali sehari** setiap kali juru masak merebus air, membuat selai, mengukus roti, atau merebus kaldu. Menempatkan kenop putar tepat di bawah layar OLED membuat mata pengguna langsung melihat angka menit di layar sambil memutar kenop dengan satu tangan.
-   * **Keamanan Ergonomis (*Anti-Accidental Press*):** Memindahkan tombol logam `OVERRIDE / MUTE` ke dinding samping kanan mencegah tombol darurat tertekan secara tidak sengaja saat juru masak sedang memutar kenop timer, sekaligus memisahkan fungsi **Produktivitas Harian (Atas)** dari fungsi **Intervensi Darurat (Samping)**.
+1. **Mengapa Rotary EC11 Dipindah Sebaris OLED & Tombol Override di Dinding Belakang?**
+   * **Ergonomi Satu Pandangan & Satu Tangan (*Inline Eye-Hand Alignment*):** Timer masakan dipakai **puluhan kali sehari** setiap kali juru masak merebus air, membuat selai, mengukus roti, atau merebus kaldu. Menempatkan kenop putar di kanan dan tepat sebaris dengan layar OLED (`Y = 38,0 mm`) membuat tangan kanan memutar kenop secara alami tanpa menutup tampilan layar OLED di tengah.
+   * **Keamanan Ergonomis (*Anti-Accidental Press*):** Memindahkan tombol logam `OVERRIDE / MUTE` ke dinding belakang (`+Y`, berseberangan dengan `GX12-3`) mencegah tombol darurat tertekan tidak sengaja saat memutar kenop timer di atas, sekaligus merapikan panel depan menjadi khusus jalur sensor `GX12-3` dan memindahkan `12V DC` ke sisi samping kanan (`+X`).
 
-2. **Cara Kerja Kenop Putar KY-040 (Putar 360° + Klik Tekan `SW`):**
+2. **Cara Kerja Kenop Putar Rotary Timer (Putar 360° + Klik Tekan `SW`):**
    * **Putar Kanan (`CW`):** Menambah durasi waktu masak (`+1 menit` per klik detent, atau `+5 menit` jika diputar cepat; rentang `1 menit` s/d `480 menit / 8 jam`).
    * **Putar Kiri (`CCW`):** Mengurangi durasi waktu masak.
    * **Tekan Singkat Kenop (`SW Push Click`):** **START / PAUSE** hitung mundur timer. Layar OLED menampilkan angka besar `MM:SS` beserta animasi bar progres.
@@ -58,12 +58,12 @@ Kami menambahkan **1 unit Rotary Encoder Switch Module KY-040** di **permukaan a
      2. Buzzer membunyikan **nada pemberitahuan ramah** (*3x short melody beep*: `"Masakan Selesai"` — berbeda dari raungan sirine panjang saat kebocoran gas).
      3. Aplikasi mobile SIGAS menerima *push notification*: **"⏲️ Timer Masakan Selesai — Kompor Otomatis Dimatikan"**.
 
-### B. Spesifikasi Teknis & Integrasi Hardware KY-040
-* **Spesifikasi Modul KY-040:**
+### B. Spesifikasi Teknis & Integrasi Hardware Rotary Encoder EC11 Bare (Non-PCB)
+* **Spesifikasi Modul EC11 Bare:**
   * Resolusi: **20 Pulses per Revolution (20 PPR)** dengan 20 klik mekanis (*detent*), rotasi $360^\circ$ kontinu.
   * Sakelar Tekan Internal (`SW`): *Active-LOW push switch* saat poros ditekan.
-  * Dimensi Fisik: PCB `31,0 × 19,0 mm`, leher drat panel **`M7 × 0,75 mm` (`Ø 7,0 mm`, tinggi drat `7,0 mm`)**, poros `Ø 6,0 mm` dengan kenop topi `Ø 15,0 mm`.
-  * Pinout ke ESP32 DevKit V1: `CLK` $\rightarrow$ **`GPIO 25`**, `DT` $\rightarrow$ **`GPIO 26`**, `SW` $\rightarrow$ **`GPIO 32`**, `+` $\rightarrow$ `3.3V`, `GND` $\rightarrow$ `GND` (sedangkan Tombol Override Samping tetap di **`GPIO 4`**).
+  * Dimensi Fisik Bodi Bare: **`12,25 × 12,25 mm`** (dikunci dalam kotakan dalam penahan **`12,30 × 12,30 mm`**, tinggi dinding **`4,00 mm`** tanpa dinding PCB sekunder), leher drat panel **`M7 × 0,75 mm` (`Ø 7,30 mm` lubang boks)**, poros `Ø 6,0 mm` dengan kenop topi `Ø 15,0 mm`.
+  * Pinout ke ESP32 DevKit V1 (*internal `INPUT_PULLUP`*): `A (CLK)` $\rightarrow$ **`GPIO 25`**, `B (DT)` $\rightarrow$ **`GPIO 26`**, `SW1` $\rightarrow$ **`GPIO 32`**, kaki tengah `C` & `SW2` $\rightarrow$ `GND` (sedangkan Tombol Override Belakang di `Y = 88,0` tetap di **`GPIO 4`**).
 
 ---
 

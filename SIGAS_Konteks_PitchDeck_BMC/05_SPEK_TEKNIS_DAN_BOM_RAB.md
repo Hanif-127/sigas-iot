@@ -18,20 +18,20 @@ Tabel berikut adalah rincian biaya komponen nyata (*real purchasing cost*) untuk
 | 4 | **ESP32 DevKit V1 30-Pin** (WiFi + BLE, Dual-Core 240 MHz, 4 MB Flash) | 1 pcs | Rp 45.000 | Rp 45.000 | Rp 38.000 | Terpasang di PCB Pertinak Zona Kanan |
 | 5 | **Modul Relay 2-Channel 5V Optocoupler** (Pemicu Solenoid 12V & Sirine SFM-27 terisolasi) | 1 pcs | Rp 12.000 | Rp 12.000 | Rp 9.500 | Zona Kanan PCB Pertinak |
 | 6 | **Modul Sensor Gas MQ-6 LPG/Propane** (Analog Output ADC1 terkalibrasi) | 1 pcs | Rp 18.000 | Rp 18.000 | Rp 14.000 | Dalam **Pod Satelit MQ-6** (kabel 1.5 m) |
-| 7 | **Sensor Suhu & Kelembaban DHT22 (AM2302)** (1-Wire digital akurasi $\pm 0.5^\circ\text{C}$) | 1 pcs | Rp 22.000 | Rp 22.000 | Rp 17.000 | Jendela & cradle tutup atas (`X=71,5 Y=39,0` $\rightarrow$ `GPIO 27`) |
-| 8 | **Modul Layar OLED 0.96'' I2C SSD1306** (128×64 pixel, 4-pin) | 1 pcs | Rp 20.000 | Rp 20.000 | Rp 16.000 | Jendela tutup atas + `SIGAS_OLED_Back_Clamp` |
+| 7 | **Sensor Suhu & Kelembaban DHT22 (AM2302)** (1-Wire digital akurasi $\pm 0.5^\circ\text{C}$) | 1 pcs | Rp 22.000 | Rp 22.000 | Rp 17.000 | Jendela *flush* rata tutup atas (`X=72.0, Y=38.0` $\rightarrow$ `GPIO 27`) |
+| 8 | **Modul Layar OLED 0.96'' I2C SSD1306** (`27.30×27.80×1.2 mm`, kaca `26.70×19.27`, aktif `21.74×10.86`) | 1 pcs | Rp 20.000 | Rp 20.000 | Rp 16.000 | Jendela sebaris (`X=108.0, Y_win=38.0`) + `SIGAS_OLED_Back_Clamp` tanpa baut |
 | 9 | **Modul RTC DS3231 I2C + Baterai CR2032** (Pewaktu jadwal tutup toko presisi TCXO) | 1 pcs | Rp 15.000 | Rp 15.000 | Rp 12.000 | Zona Kanan PCB Pertinak (`GPIO 21/22`) |
-| 10 | **Active Piezo Siren SFM-27 Ø 22.7 mm 12V** ($>95\text{ dB}$, continuous beep) | 1 pcs | Rp 10.000 | Rp 10.000 | Rp 8.000 | Plafon tutup atas + `SIGAS_Buzzer_Back_Clamp` |
-| 11 | **Modul Rotary Encoder Switch KY-040 + Knob Topi** (*Smart Cooking Timer* 12-skala dial) | 1 pcs | Rp 8.000 | Rp 8.000 | Rp 6.000 | Poros atas tutup + kerah anti-putar `13.6 mm` |
-| 12 | **Tombol Sakelar Logam Push Button 12 mm Momentary** (*Override / Mute / AP WiFi*) | 1 pcs | Rp 7.000 | Rp 7.000 | Rp 5.500 | Dinding samping kanan `+X` (`Ø 12.30 mm`) |
+| 10 | **Active Piezo Siren SFM-27 Ø 22.7 mm 12V** ($>95\text{ dB}$, continuous beep) | 1 pcs | Rp 10.000 | Rp 10.000 | Rp 8.000 | Baris ATAS tutup (`X=108.0, Y=69.5`, dinding `9.50 mm`) + `SIGAS_Buzzer_Back_Clamp` |
+| 11 | **Rotary Encoder Bare EC11 Non-PCB (`12.25×12.25 mm`) + Knob Topi** (*Smart Cooking Timer* 12-skala dial) | 1 pcs | Rp 8.000 | Rp 8.000 | Rp 6.000 | Sebaris OLED–DHT22 (`X=143.0, Y=38.0`), kotakan `12.30×12.30×4.00 mm` |
+| 12 | **Tombol Sakelar Logam Push Button 12 mm Momentary** (*Override / Mute / AP WiFi*) | 1 pcs | Rp 7.000 | Rp 7.000 | Rp 5.500 | Dinding belakang `+Y` seberang GX12-3 (`X=120.0, Y=88.0, Z=45.0, Ø 12.30 mm`, `45 mm` dari `+X=165`) |
 | 13 | **DC Step-Down Buck Converter LM2596 / Mini360** (12V $\rightarrow$ 5V stabil untuk ESP32 & sensor) | 1 pcs | Rp 8.000 | Rp 8.000 | Rp 6.000 | Zona Kanan PCB Pertinak |
-| 14 | **Socket DC Barrel Gold 2.1 × 5.5 mm (M8×1 Double-Flat)** (Input daya 12V panel depan) | 1 pcs | Rp 3.500 | Rp 3.500 | Rp 2.500 | Dinding depan Zona Kanan Area 1 (`"12V DC"`) |
-| 15 | **Konektor Aviation Plug 3-Pin 12 mm (GX12-3 Male–Female Set)** (*Plug-and-Play* kabel sensor MQ-6) | 1 set | Rp 8.000 | Rp 8.000 | Rp 6.500 | Dinding depan Zona Kanan (`"SENSOR"`) |
-| 16 | **PCB Bolong Single-Side Pertinak 9,2 × 7,0 cm** ($\frac{1}{2}$ potong papan `18,4 × 7,0 cm`, pitch `68 × 58 mm`) | $\frac{1}{2}$ papan | Rp 4.000 | Rp 4.000 | Rp 3.500 | Di atas 4 spacer M3 `15.0 mm` Zona Kanan |
+| 14 | **Socket DC Barrel Gold 2.1 × 5.5 mm (M8×1 Double-Flat)** (Input daya 12V) | 1 pcs | Rp 3.500 | Rp 3.500 | Rp 2.500 | Dinding samping kanan `+X` (`X=165.0, Y=44.0, Z=45.0`, Label `"12V DC"`) |
+| 15 | **Konektor Aviation Plug 3-Pin 12 mm (GX12-3 Male–Female Set)** (*Plug-and-Play* kabel sensor MQ-6) | 1 set | Rp 8.000 | Rp 8.000 | Rp 6.500 | Dinding depan `-Y` Zona Kanan (`X=88.0, Z=45.0`, Label `"SENSOR"`) |
+| 16 | **PCB Bolong Single-Side Pertinak 9,2 × 7,0 cm** ($\frac{1}{2}$ potong papan `18,4 × 7,0 cm`, pitch **`68,00 × 57,80 mm`**) | $\frac{1}{2}$ papan | Rp 4.000 | Rp 4.000 | Rp 3.500 | Di atas 4 spacer M3 `15.0 mm` (`X=62.0/130.0, Y=15.10/72.90`) |
 | **C. Casing 3D Print PETG, Suction Cup & Fastener** | | | | | | |
 | 17 | **Filamen 3D Printing PETG Solid** (Base, Tutup, Braket Universal, Pod Satelit MQ-6 Kompak, 2 Back Clamp) | 350 g | Rp 100.000 / kg | Rp 35.000 | Rp 28.000 | Tahan suhu dapur ($\approx 80^\circ\text{C}$ HDT) |
 | 18 | **Suction Cup Kop Karet Ø 40 mm + Baut M4 & Mur Knurling Ø 13 mm** (4× Braket Universal + 1× Pod MQ-6, lepas-pasang/ganti skrup) | 5 pcs | Rp 2.500 | Rp 12.500 | Rp 10.000 | Tempel keramik/kaca atau copot $\rightarrow$ skrup/mur M4 |
-| 19 | **Paket Baut, Mur & Sekrup Presisi** (`4× M3×25/30mm` tutup, `4× M3×10/12mm` spacer PCB 15mm, `2× M4/M5 countersunk` solenoid, `2× M2.5×8mm` buzzer, `5× sekrup/fischer/mur M4 dinding`) | 1 set | Rp 7.000 | Rp 7.000 | Rp 5.500 | Kit rakit penuh tanpa lem |
+| 19 | **Paket Baut, Mur & Sekrup Presisi** (`4× M3×25/30mm` tutup, `4× M3×10/12mm` spacer PCB 15mm, `2× Baut L M5 SHCS dK 8.5×k 5.0 mm` solenoid, `2× M2.5×8mm` buzzer, `5× sekrup/fischer/mur M4 dinding`) | 1 set | Rp 7.000 | Rp 7.000 | Rp 5.500 | Kit rakit penuh tanpa lem |
 | 20 | **Kabel 3-Jalur GX12-3 (1.5 m), Kabel Hookup, Pin Header & Timah Solder** | 1 set | Rp 8.000 | Rp 8.000 | Rp 6.500 | Harness internal + kabel langsung masuk Pod MQ-6 (`Ø 6.5 mm`) |
 | **D. Adaptor & Kemasan Produk** | | | | | | |
 | 21 | **Adaptor Daya Switching 12V 2A Standar SNI** (Jack DC 2.1 × 5.5 mm) | 1 pcs | Rp 20.000 | Rp 20.000 | Rp 16.000 | Catu daya utama boks SIGAS |
@@ -65,21 +65,21 @@ Semua pinout dirancang agar tidak tumpang tindih dan kompatibel dengan mikrokont
 | `MQ-6 AOUT` | `GPIO 34` (ADC1 Channel 6) | Input sinyal analog konsentrasi gas LPG (aman saat WiFi aktif) |
 | `DHT22 DATA` | `GPIO 27` | Sensor suhu & kelembaban lingkungan dapur |
 
-### C. Aktuator, Rotary Cooking Timer (KY-040) & Tombol Override Samping
+### C. Aktuator, Rotary Cooking Timer (EC11 Bare) & Tombol Override Belakang (`+Y`)
 | Perangkat | Pin Komponen | Pin ESP32 (`config.h`) | Keterangan Sirkuit |
 | :--- | :---: | :---: | :--- |
 | **Relay Ch 1 (Sirine Buzzer 12V)** | `IN1` | `GPIO 18` | Pemicu *Active LOW* membunyikan Piezo SFM-27 ($>95\text{ dB}$) |
 | **Relay Ch 2 (Solenoid 12V NC)** | `IN2` | `GPIO 19` | Pemicu *Active LOW* membuka katup solenoid 12V (`HIGH` = tutup putus gas) |
-| **Rotary Encoder KY-040 (Atas)** | `CLK / DT / SW` | `GPIO 25 / 26 / 32` | Putar: Set durasi timer masak \| Klik `SW`: Start/Pause/Reset Timer |
-| **Push Button OVERRIDE (Samping)** | `Kaki 1 / Kaki 2` | `GPIO 4` / `GND` | *Active-LOW* (`INPUT_PULLUP`): `<2.5s` mute, `2.5-8s` toggle katup, `>8s` AP portal |
+| **Rotary Encoder Bare EC11 (Tutup Atas)** | `A / B / SW` | `GPIO 25 / 26 / 32` *(C & SW2 ke GND)* | Putar: Set durasi timer masak \| Klik `SW`: Start/Pause/Reset Timer |
+| **Push Button OVERRIDE (Belakang `+Y`)** | `Kaki 1 / Kaki 2` | `GPIO 4` / `GND` | *Active-LOW* (`INPUT_PULLUP`): `<2.5s` mute, `2.5-8s` toggle katup, `>8s` AP portal |
 
-### D. Konektor Eksternal Boks Utama (`GX12-3` Sensor & `12V DC` Barrel Jack)
-| Konektor Panel Depan | Pin / Terminal | Tujuan Jalur Internal | Fungsi Pengkabelan |
+### D. Konektor Eksternal Boks Utama (`GX12-3` Depan, `12V DC` Kanan, `OVERRIDE` Belakang)
+| Konektor Boks | Pin / Terminal | Tujuan Jalur Internal | Fungsi Pengkabelan |
 | :--- | :---: | :---: | :--- |
-| **GX12-3 Aviation Plug 12 mm** *(Label `SENSOR`, `X=80`)* | `Pin 1` | `+5V` (Output Buck LM2596) | Catu daya pemanas sensor gas MQ-6 satelit |
+| **GX12-3 Aviation Plug 12 mm** *(Depan `-Y`, Label `SENSOR`, `X=88.0, Z=45`)* | `Pin 1` | `+5V` (Output Buck LM2596) | Catu daya pemanas sensor gas MQ-6 satelit |
 | | `Pin 2` | `GND` | Ground referensi sensor satelit |
 | | `Pin 3` | `GPIO 34` (`PIN_MQ6_ANALOG`) | Sinyal analog `AOUT` MQ-6 menuju ADC1 ESP32 |
-| **Socket DC Barrel Gold 2.1×5.5 mm** *(Label `12V DC`, `X=112`)* | `Center Pin` | `+12V` Input Buck + `COM` Relay | Catu utama 12V untuk Solenoid NC, Buzzer SFM-27, & Buck 5V |
+| **Socket DC Barrel Gold 2.1×5.5 mm** *(Kanan `+X`, Label `12V DC`, `Y=44, Z=45`)* | `Center Pin` | `+12V` Input Buck + `COM` Relay | Catu utama 12V untuk Solenoid NC, Buzzer SFM-27, & Buck 5V |
 | | `Outer Sleeve` | `GND` | Ground utama sistem & PSU 12V 2A |
 
 ---
@@ -97,6 +97,6 @@ Agar boks SIGAS memiliki kekuatan mekanis tinggi, tahan panas dapur, dan kedap g
   * Nozzle: $235^\circ\text{C} - 245^\circ\text{C}$ (PETG)
   * Heated Bed: $75^\circ\text{C} - 80^\circ\text{C}$
 * **Orientasi Bed & Support (V3.0):**
-  * **Bodi Bawah (`SIGAS_Base_External_Nepel.stl`):** Letakkan lantai boks mendatar di atas bed (`Z = 0`). **Zero Support Needed** (seluruh kaki rel C-channel `45°`, jendela klik rel, dan ceruk klep bersudut `45°` *self-bridging*).
-  * **Tutup Atas (`SIGAS_Lid_External_Nepel.stl`, `MODE = 2`):** Cetak terbalik mendatar di atas bed agar permukaan atas rata (*smooth textured finish*). Arch visor `45°` & gigi klip rel menghadap ke atas sehingga **Zero Support Needed**.
-  * **Braket Tunggal Universal (`SIGAS_Universal_Bracket.stl`, `MODE = 4`):** Cetak telentang mendatar (`213.0 x 93.9 mm`, muat aman di bed `220 x 220 mm`). Lantai punggung datar solid `5.0 mm`, 4 menara pengepas tirus, 8 rusuk penopang, dan 2 tuas klep samping **Zero Support Needed**.
+  * **Bodi Bawah (`SIGAS_Base_External_Nepel.stl`):** Letakkan lantai boks mendatar di atas bed (`Z = 0`). **Zero Support Needed** (seluruh kaki rel slide `45°` tanpa jendela *lock*, lubang baut L M5 `2.0 mm`, dan ceruk klep bersudut `45°` *self-bridging*).
+  * **Tutup Atas (`SIGAS_Lid_External_Nepel.stl`, `MODE = 2`):** Cetak terbalik mendatar di atas bed agar permukaan atas rata (*smooth textured finish*). Arch visor `45°` & ujung chamfer bilah slide solid `45°` menghadap ke atas sehingga **Zero Support Needed**.
+  * **Braket Tunggal Universal (`SIGAS_Universal_Bracket.stl`, `MODE = 4`):** Cetak telentang mendatar (`213.0 x 93.9 mm`, muat aman di bed `220 x 220 mm`). Plat dasar `3.50 mm` + parit mengambang `1.50 mm` + 2 ceruk baut L M5 `1.65 mm`, 4 menara pengepas tirus, 8 rusuk penopang, dan 2 tuas klep samping **Zero Support Needed**.

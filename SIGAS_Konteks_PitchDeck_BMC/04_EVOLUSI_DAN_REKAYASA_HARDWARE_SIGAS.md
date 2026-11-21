@@ -46,22 +46,22 @@ Pada prototipe V2, kami mencoba memasukkan seluruh katup solenoid kuningan beser
 
 ---
 
-## 4. Fase 3 (Final V3.0): Boks Bertingkat Hex-Sejajar, Rel Visor Klik-Pegas & 1 Braket Universal
+## 4. Fase 3 (Final V3.0): Boks Bertingkat Hex-Sejajar, Pipi Penutup 8 mm Ber-Celah Ngetrep & 1 Braket Universal
 
 Melihat semua kendala di atas—dan menyempurnakan saku nepel dalam yang masih sempit untuk rahang kunci pas—kami merombak total arsitektur fisik boks menjadi **SIGAS V3.0 (Dinding Gas Bertingkat Hex-Sejajar & External Nepel Sumbu Y)** yang sekarang menjadi standar final produksi:
 
 ```mermaid
 flowchart LR
     subgraph Dinding Bertingkat Hex-Sejajar
-        POCKET_IN["Zona Kunci Pas Terbuka 38 mm\n(Hex 16mm Sejajar Dinding Depan Y=19)"]
-        POCKET_OUT["Zona Kunci Pas Terbuka 38 mm\n(Hex 16mm Sejajar Dinding Belakang Y=69)"]
+        POCKET_IN["Jendela Hex Pas 24,0 mm + Pipi 2×7 mm Ngetrep\n(Hex 16mm Sejajar Dinding Depan Y=19)"]
+        POCKET_OUT["Jendela Hex Pas 24,0 mm + Pipi 2×7 mm Ngetrep\n(Hex 16mm Sejajar Dinding Belakang Y=69)"]
     end
     
     subgraph Ruang Kiri Boks [Zona Gas & Katup]
-        SOL["Katup Solenoid 2W-025-08\n(Balok Kuningan Padat, Baut Rata Z=0)"]
-        RAIL["Rel C-Channel Visor\n(Slide-Rail & Klip Pegas Klik)"]
+        SOL["Katup Solenoid 2W-025-08\n(Lantai Dipertebal 4.5 mm, Baut L M5)"]
+        RAIL["Rel C-Channel Visor\n(Slide Mulus Solid Tanpa Lock)"]
         DRAIN["Ventilasi Drain Bawah\n(2x Ø 6.5 mm Tembus Braket)"]
-        GRILL_TOP["Kisi Pendingin Atas\n(Headroom Koil 3.6 mm)"]
+        GRILL_TOP["Kisi Pendingin Atas\n(Headroom Koil 2.0 mm)"]
     end
     
     subgraph Sekat Pemisah
@@ -72,8 +72,8 @@ flowchart LR
         ESP["ESP32 DevKit V1"]
         RELAY["Relay 2-Channel"]
         RTC["DS3231 RTC"]
-        OLED_MOD["Layar OLED 0.96''\n(Cradle Tumpuan Monolitik)"]
-        BUZZER_MOD["Buzzer SFM-27 Ø 22.7mm\n(Kerah Selongsong Ngetrep)"]
+        OLED_MOD["Layar OLED 0.96''\n(Cradle Snap-Fit Tanpa Baut)"]
+        BUZZER_MOD["Buzzer SFM-27 Ø 22.7mm\n(Baris Atas, Dinding 9.50 mm)"]
     end
 
     POCKET_IN -->|Nepel Luar| SOL
@@ -84,32 +84,32 @@ flowchart LR
 
 ### Rincian Inovasi Kunci pada Desain Final V3.0:
 
-#### 1. Ruang Gas Bertingkat Hex-Sejajar (`Y = 19..69 mm`) & Zona Kunci Pas `38,0 mm`
-* Lebar memanjang ruang gas dipangkas sejajar (`±0,08 mm`) dengan muka luar hex kuningan `16 mm` (`Y = 19,0 .. 69,0 mm`) dan lantai di bawah hex diberi takik bebas rahang (`Y = 19,0..22,8 mm` & `65,2..69,0 mm`) dengan lebar bukaan kunci pas **`38,0 mm` (`X = 9,2 .. 47,2 mm`)**.
-* **Keuntungan:** Leher hex kuningan `16 mm` (diagonal `18,48 mm`) dan seluruh klem selang berada tepat di muka terbuka. Kunci pas mekanik bebas menggigit seluruh bidang hex dan berputar leluasa tanpa terhalang dinding terowongan, sementara kebocoran selang langsung terbuang ke udara bebas.
+#### 1. Ruang Gas Bertingkat Hex-Sejajar (`Y = 19..69 mm`), Pipi Samping `2×7,0 mm` & Jendela Hex Pas `24,0 mm`
+* Lebar memanjang ruang gas dipangkas sejajar (`±0,08 mm`) dengan muka luar hex kuningan `16 mm` (`Y = 19,0 .. 69,0 mm`). Sisi kiri (`X = 9,2..16,2 mm`) dan kanan (`X = 40,2..47,2 mm`) pada dinding depan maupun belakang kini **ditutup pipi pengapit masing-masing `7,00 mm`** sehingga bukaan bawah berada presisi di **`24,0 mm` (`X = 16,2 .. 40,2 mm`)** — cukup lega agar muka hex `16 mm` (diagonal `18,48 mm`) tidak terlalu sempit namun tetap menutupi rongga kosong di kedua sisi balok kuningan `28,55 mm`, dengan takik lantai bebas rahang (`X = 17,2..39,2 mm`, `Y = 19,0..22,8 mm` & `65,2..69,0 mm`) sehingga sudut dasar tetap solid `4,50 mm`.
+* **Keuntungan:** Katup solenoid beserta kedua nepel hex turun vertikal masuk ke ruang `U-slot` saat tutup atas dibuka (dan tetap mudah diakses kunci pas saat tutup atas dilepas), sedangkan saat unit dirakit tertutup penampakan depan-belakang terlihat rapat, rapi, dan terlindung penuh.
 
-#### 2. Tutup Visor Arched Ber-Rel C-Channel & Klip Pegas Otomatis (`Slide-Rail Click-Lock`)
-* Bagian depan & belakang penutup koil solenoid pada Tutup Atas dilengkapi *visor* ber-arch `45°` (`Z >= 24,8 mm`, bebas di atas puncak hex `22,29 mm` tanpa perlu support cetak) dengan sepasang lidah rel tipis (`1,85 mm`) berlengan pegas klik.
-* Saat Tutup diturunkan dari atas (`-Z`), lidah kanan-kiri masuk diapit saluran C-channel Base (`2,40 mm`) dan mengklik masuk ke jendela pengunci luar (`Z = 28,4..32,8 mm`) sebelum diperkuat 4 baut M3 sudut.
-* Tinggi bodi bawah disesuaikan ke **`66,5 mm`** dan tutup **`18,5 mm`** (total boks tertutup **`85,0 mm`**, plafon dalam `Z = 82,0 mm`) untuk menjamin *headroom* aman **`3,50 mm`** di atas puncak mur kubah (*acorn nut* + ring `1 mm`) katup solenoid yang memiliki tinggi total aktual **`75,5 mm`**.
+#### 2. Tutup Visor Arch Rapat Ber-Rel C-Channel Halus Tanpa Lock & Celah Interlocking `"Ngetrep"`
+* Bagian atas masing-masing dinding penutup samping `7,00 mm` (`Z = 22,35 .. 24,35 mm`, `X = 12,4..16,2 mm` & `40,2..44,0 mm`) dibentuk **celah alur horizontal `2,00 × 2,00 mm` (*celah ngetrep*)** yang menyambung mulus dengan saluran vertikal C-channel kanan-kiri (`1,40 mm` bibir luar rata muka + `1,50 mm` bibir dalam bertumpuan `45°`, tetap bebas tabrakan terhadap balok kuningan `Y = 25,45` dan koil `Y ≥ 26,23`).
+* Visor depan & belakang pada Tutup Atas diturunkan **`3,45 mm` lebih rapat**: muka luar berhenti di `Z_asm = 24,55 mm` (*reveal seam* `0,20 mm`), menurunkan **lidah `ngetrep` `1,60 mm`** ke dalam celah `Z = 22,35..24,35 mm` (`Z_asm = 22,65 mm`) serta *arch* trapesium `45°` (`24,0 -> 20,4 mm`, puncak rongga `Z_asm = 26,35 mm`, menyisakan jarak aman `~2,56 mm` di atas puncak sudut hex `23,79 mm` dan bebas support), meluncur lewat sepasang **bilah lidah pemandu solid `1,60 mm`** **tanpa kait/jendela lock (*zero lock*)** sebelum dikunci kokoh oleh 4 baut M3 sudut tutup utama.
+* Tinggi bodi bawah tetap **`66,5 mm`** dan tutup **`18,5 mm`** (total boks tertutup **`85,0 mm`**, plafon dalam `Z = 82,0 mm`) dengan lantai khusus solenoid diperkuat menjadi **`4,50 mm`** sehingga puncak mur kubah solenoid (`75,5 + 4,5 = 80,0 mm`) tetap menyisakan *headroom* aman **`2,00 mm`**.
 
-#### 3. Sekat Pemisah Solid 3.0 mm (*Firewall Bulkhead*) & Validasi Dimensi Aktual Solenoid + Nozle `13,5 mm`
-* Ruang boks dibagi dua zona terisolasi (Zona Gas `48,0 mm` vs Zona Elektronik `108,0 mm`) oleh sekat solid **`3,0 mm`** dengan **celah U-slot kabel koil selebar `9,2 mm`** (pas untuk grommet kabel **`Ø 8,5 mm`** yang titik tengahnya berada **`26,5 mm` dari puncak tabung hitam koil** pada `Z = 34,6 mm`, dasar lengkung di `Z = 30,0 mm`), penahan samping balok kuningan disesuaikan dengan tinggi aktual balok **`19,1 mm` (`18,1 mm` bodi + `1,0 mm` kaki *house mur*)**, drat **`G1/4" (12 mm)`** dengan **nozle kuningan `Ø 13,5 mm` sepanjang `23,1 mm`** dari muka hex `16 mm`, serta **2 lubang baut diagonal bawah lantai berjarak as-ke-as `30,8 mm` (`dY = 23,1 mm`, `dX = 20,37 mm`)** *countersunk* rata `Z = 0` untuk *house mur* `Ø 7,85 mm`.
+#### 3. Penguatan Lantai Solenoid `4,50 mm`, Rel Struktur Menerus Depan–Belakang, Ruang Baut L M5 (`2,0 + 1,5 + 1,5 mm`), & Sekat 3.0 mm
+* Ruang boks dibagi dua zona terisolasi (Zona Gas `48,0 mm` berantai **`4,50 mm` solid** vs Zona Elektronik `108,0 mm` berlantai `3,0 mm`) oleh sekat solid **`3,0 mm`** dengan **celah U-slot kabel koil selebar `9,2 mm`** (`Ø 8,5 mm` di `Z = 36,1 mm`), sepasang **rel/plint penahan struktur simetris menerus dari ujung depan ke belakang (`Y = 22..66 mm`, `X = 3..12,8` & `43,6..51 mm`, berundak `45°` setinggi `7,8/12,8 mm` tanpa sekat kotak kecil)** yang menyatukan pelindung kubah bayonet kiri, penguat klep samping, dan pemandu lateral balok kuningan `28,55 mm`, drat `G1/4" (12 mm)` dengan nozle kuningan `Ø 13,5 × 23,1 mm` pada `Z = 14,55 mm`, serta **2 lubang Baut L M5 (`dK 8,5 mm, k 5,0 mm`) diagonal `30,8 mm` (`dY = 23,1 mm`, `dX = 20,37 mm`)** berlubang `Ø 5,40 mm` dan ceruk silindris `Ø 9,40 × 2,00 mm` (menyisakan dinding jepit `2,50 mm` solid pada lantai `4,50 mm`!).
 
-#### 4. Jendela Layar OLED 0.96" Flush & Klem Belakang Snap-Fit (Bebas Lem)
-* **Jendela Tembus Penuh:** Bukaan kaca OLED berukuran presisi **`27,00 mm x 15,55 mm`** menembus rata (*flush*) tanpa saku menjorok yang menimbun debu minyak.
-* **Tumpuan Monolitik & Klem Belakang ([SIGAS_OLED_Back_Clamp.stl](./Model_STL_3D_Siap_Cetak/SIGAS_OLED_Back_Clamp.stl)):** Mengunci PCB OLED dari belakang memakai kancing *snap-fit* samping dan jendela kabel `15,0 x 10,0 mm` untuk konektor DuPont 4-pin tanpa perekat/lem.
+#### 4. Jendela Layar OLED 0.96" Presisi Drawing & Klem Belakang Snap-Fit (Tanpa Baut & Bebas Lem)
+* **Dimensi Sesuai Drawing Teknis OLED 0.96":** Dikalibrasi tepat untuk modul PCB **`27,30 × 27,80 × 1,20 mm`**, panel kaca **`26,70 × 19,27 × 1,50 mm`**, dan area aktif **`21,74 × 10,86 mm`** yang pusatnya bergeser **`+4,20 mm`** menuju tepi 4-pin header (`VCC/GND/SCL/SDA`). Jendela luar **`23,60 × 12,60 mm`** berpusat di `Y = 38,0 mm` (sebaris DHT22 & Encoder), lengkap dengan ceruk relief kaca `27,30 × 20,00 mm` sedalam `1,65 mm` serta alur *relief* tonjolan solder 4-pin (`13,00 × 3,00 mm`) agar PCB rata di plafon tanpa menekan panel kaca.
+* **Klem Belakang Snap-Fit Tanpa Lubang Baut ([SIGAS_OLED_Back_Clamp.stl](./Model_STL_3D_Siap_Cetak/SIGAS_OLED_Back_Clamp.stl)):** Mengunci PCB OLED dalam kantong **`28,20 × 28,70 mm`** (*cradle* tinggi `4,90 mm`) murni menggunakan sepasang kait pegas *snap-fit* elastis ke jendela dinding samping kiri–kanan, rel penekan tepi PCB `0,40 mm` (aman dari komponen SMD belakang), dan celah kabel `15,0 × 10,0 mm` — **tanpa lubang baut M2** pada cradle maupun back clamp.
 
-#### 5. Dudukan Ngetrep Rotary Encoder KY-040 ("TIMER MASAK") + Jendela Sensor Suhu DHT22 di Atas + Relokasi Tombol Override `12.30 mm` ke Samping Kanan + Casing Buzzer SFM-27
-* **Rotary Encoder Switch KY-040 di Atas Tutup (`(X=106,0, Y=64,5)`):** Lubang poros drat `M7` berdiameter **`7,30 mm`** dilengkapi 12 garis skala *dial* melingkar, label *debossed* **`"TIMER MASAK"`**, serta **dudukan ngetrep anti-putar ganda** di plafon dalam (`kerah persegi 13,6 mm` pengunci bodi metal + `penjepit sudut PCB 19,4 mm`) sehingga modul KY-040 mustahil ikut berputar saat kenop diputar.
-* **Jendela & Dudukan Terintegrasi Sensor Suhu/Kelembaban DHT22 di Atas Tutup (`(X=71,5, Y=39,0)`):** Dipasang menghadap ke luar pada permukaan tutup atas di sebelah kiri layar OLED agar sensor AM2302 (`15,30 × 25,20 × 7,80 mm`) membaca suhu/kelembaban aktual udara dapur tanpa bias panas internal (*self-heating*) regulator/ESP32. Dilengkapi jendela tembus **`14,30 × 19,00 mm`** dengan bezel luar `1,80 mm`, kantong presisi **`15,70 × 20,40 mm`**, *shelf* penahan kuping baut + lubang pilot sekrup **`M2,5/M3`**, `4` tonjolan *snap-fit* `45°` bebas *support*, celah `-Y` selebar `11,2 mm` untuk 4 pin ke `GPIO 27`, serta label *debossed* **`"DHT22"`**.
-* **Relokasi Tombol Sakelar Logam `12,30 mm` (`"OVERRIDE"`) ke Dinding Samping Kanan (`X=165,0, Y=44,0, Z=45,0`):** Diposisikan proporsional di tengah tinggi dinding samping (`Z = 45,0 mm`, sejajar dengan soket depan dan bebas `> 14 mm` di atas *terminal block* hijau di atas PCB) dengan puncak *teardrop* $45^\circ$ (cetak 100% bebas *support*), memisahkan interaksi harian (Timer di atas) dari tombol intervensi darurat (Override di samping).
-* **Dudukan Terintegrasi Buzzer SFM-27 (`Ø 22,7 mm`):** Selongsong ngetrep `ID 23,2 mm` $\times$ tinggi `6,5 mm`, 2 tiang baut kuping pitch `29,8 mm`, celah kabel `7,0 mm`, kisi akustik 7 lubang (`6,0 mm` pusat + `6 × 2,8 mm`), serta klem belakang terpisah ([SIGAS_Buzzer_Back_Clamp.stl](./Model_STL_3D_Siap_Cetak/SIGAS_Buzzer_Back_Clamp.stl)).
+#### 5. Tata Letak Baru Tutup Atas V3 (Buzzer Atas; DHT22–OLED–Encoder Sebaris) & Relokasi Port Bodi
+* **DHT22 Flush Rata Permukaan Luar Tutup (`X = 72,0, Y = 38,0 mm`):** Potongan tembus penuh **`15,70 × 20,40 mm`** menembus rata ke permukaan luar tutup (`Z = lid_h = 18,50 mm`) sehingga kisi sensor AM2302 (`15,30 × 20,00 × 7,80 mm`) terpasang **sejajar rata (*flush*) tanpa menjorok ke dalam**. Cradle berbentuk U terbuka penuh (hanya dinding kiri, kanan & atas; sisi bawah `-Y` kosongan blong tanpa sekat tepi untuk keleluasaan 4 pin `GPIO 27`), dikunci memakai bahu *shelf* kuping baut di `Z = 12,70 mm` (`dht_front_step = 5,80 mm` + pilot `M2,5/M3` aman di `Z = 17,0 mm`), `4` *snap-nib* `45°` di `Z = 10,15 mm`, serta label *debossed* **`"DHT22"`**.
+* **Rotary Encoder Bare EC11 Non-PCB Sebaris OLED & DHT22 (`X = 143,0, Y = 38,0 mm`):** Menggantikan KY-040 ber-PCB menjadi encoder bare (`12,25 × 12,25 mm` jangka sorong) dengan **1 kotakan penahan dalam presisi `12,30 × 12,30 mm`, tinggi `4,00 mm`** (dinding penjepit PCB `ky_pcb_w` dihapus total). Lubang drat `M7` berdiameter **`7,30 mm`** (ceruk dalam `Ø 10,5 mm`) dilengkapi label *debossed* universal **`"CONTROL"`** di atas kenop serta ikon panah putar **`"↺  OK  ↻"`** di bawah kenop (sejajar *baseline* `"DHT22"` di `Y = 23,0 mm`) untuk mendukung pengaturan *timer* sekaligus navigasi antarmuka OLED.
+* **Buzzer Sirine Industrial SFM-27 Dipindah ke Atas Tutup (`X = 108,0, Y = 69,5 mm`):** Dipindah ke baris atas (`+Y`) dengan tinggi dinding dalam **`9,50 mm`** (`ID 23,2 mm`), `2` tiang baut kuping sejajar sumbu `±X` berjarak pitch `29,80 mm`, celah jalur kabel `7,0 mm` mengarah `-Y`, kisi akustik `7` lubang (`Ø 6,0 mm` + `6 × Ø 2,8 mm`), dan [SIGAS_Buzzer_Back_Clamp.stl](./Model_STL_3D_Siap_Cetak/SIGAS_Buzzer_Back_Clamp.stl).
+* **Relokasi Tombol Override ke Dinding Belakang (`+Y`) & Soket 12V DC ke Dinding Kanan (`+X`):** Tombol logam `12,30 mm` (`"OVERRIDE"`) dipindah ke dinding belakang **`+Y = 88,0 mm`** (`X = 120,0, Z = 45,0 mm`, berjarak `45,0 mm` dari tepi kanan `+X = 165,0 mm` / ujung kiri tampak belakang, berseberangan dinding soket sensor `GX12-3` serta leluasa bebas dari modul RTC DS3231 & soket JST), sedangkan Soket Barel **12V DC `M8×1`** (`8,35 × 7,45 mm`) dipindah ke dinding samping kanan **`+X = 165,0 mm`** (`Y = 44,0, Z = 45,0 mm`, bekas posisi tombol Override lama, bebas di atas terminal hijau).
 
-#### 6. 1 Braket Tunggal Universal Quick-Release (Anti-Nyangkut, Lantai Datar `5.0 mm`)
+#### 6. 1 Braket Tunggal Universal Quick-Release (Base `3,50 mm` + Ruang Mengambang `1,50 mm` + Ceruk Baut L M5)
 * **Konsolidasi 1 Braket untuk Semua Medan ([SIGAS_Universal_Bracket.stl](./Model_STL_3D_Siap_Cetak/SIGAS_Universal_Bracket.stl)):** Dipakai baik untuk **lantai keramik/marmer** (`4 suction cup Ø 40 mm M4`) maupun **dinding/kayu** (`copot kop & baut suction cup`, lalu sekrup via 4 lubang kuping + 2 lubang countersunk tengah tersembunyi).
-* **Pelat Punggung Datar Solid `5,0 mm` & `8` Rusuk Penguat:** Bebas emboss/cekungan dasar agar kekakuan struktur terjaga penuh; kuping sayap `4,5 mm` diperkuat 8 *buttress gussets* anti-lentur, dinding cradle `4,5 mm`, terbuka total di muka kunci pas depan-belakang & jalur kabel sensor (`21,0 mm`) / USB.
-* **Lepas-Pasang 1 Detik Tanpa Lubang Tembus:** Menggunakan **4 menara pengepas tirus lurus (`Z = 5..10 mm`, soket kubah kedap `X = 7,8 / 156,5 mm`)** + **2 tuas klep klik samping *quick-release* (`21,3 × 2,2 mm`)**.
+* **Arsitektur Baut L M5 Tanpa Tabrak (`2,0 + 1,5 + 1,5 mm`):** Plat dasar braket memiliki ketebalan **`3,50 mm`** dengan **parit ruang mengambang `1,50 mm`** di bawah ruang solenoid (`Z_brk = 3,50 .. 5,00 mm`) serta **2 ceruk silindris `Ø 9,40 mm` sedalam `1,65 mm`** (`1,50 mm + 0,15 mm` toleransi di dalam plat `3,50 mm`, menyisakan alas kedap `1,85 mm`), sedangkan rel tepi kiri & dek zona elektronik menopang boks rata pada elevasi **`5,00 mm`**. Kepala **Baut L M5 (`dK 8,5 mm, k 5,0 mm`)** terbagi tepat `2,0 mm` di dalam boks + `1,5 mm` mengambang + `1,5 mm` ke dalam dasar braket.
+* **Lepas-Pasang 1 Detik Tanpa Lubang Tembus & Klep Anti-Patah:** Kuping sayap `3,50 mm` diperkuat 8 *buttress gussets* rata celah, dinding cradle `4,5 mm`, menggunakan **4 menara pengepas tirus lurus (`Z = 5..10 mm`, soket kubah kedap `X = 7,8 / 156,5 mm`)** + **2 tuas klep tirus anti-patah** (`2,75 → 2,05 mm` dengan *fillet* pangkal elips `R_y = 4,0 mm`, ujung celah bawah `U-radius R 0,8 mm`, dan tuas tarik jempol siku tegas bertalang `45°` bebas *support*).
 * **Pod Satelit MQ-6 Kompak Universal ([SIGAS_Satellite_MQ6_Pod.stl](./Model_STL_3D_Siap_Cetak/SIGAS_Satellite_MQ6_Pod.stl)):** Dikalibrasi kompak pas modul FC-22 `32×22×27 mm` (`40,0 × 55,0 × 36,0 mm`), dilengkapi **1 lubang kabel langsung `Ø 6,5 mm`** ke *Main Box* (tanpa soket panel tambahan + 2 tiang *strain relief* anti-tarik) dan **1 *section* kop karet indentik Braket Utama (`4,5 mm` + 2 rusuk segitiga, `offset 13,5 mm`)** untuk *suction cup* Ø `40 mm` M4 yang dapat dicopot & diganti baut/mur M4 maupun skrup dinding.
 
 ---
@@ -120,19 +120,19 @@ flowchart LR
 | :--- | :---: | :--- |
 | **Lebar Luar Boks Total ($X$)** | **`165.0 mm`** | Ruang Gas (48 mm) + Sekat (3 mm) + Ruang PCB (108 mm) + Dinding |
 | **Kedalaman Luar Boks ($Y$)** | **`88.0 mm` / `50.0 mm` (Zona Gas)** | Bertingkat: Zona PCB `Y=0..88`, Zona Gas Hex-Sejajar `Y=19..69` (balok `37,1 mm` + 2 hex `6,45 mm`; nozle `Ø 13,5 × 23,1 mm`) |
-| **Tinggi Bodi Bawah ($Z$)** | **`66.5 mm`** | Menampung solenoid 2W-025-08 (`tinggi total 75,5 mm`: balok `19,1/18,1 mm` + leher `3 mm` + koil `36 mm` + ring `1 mm` + mur kubah) & PCB; rel visor `Z=24,2..66,5` |
-| **Tinggi Tutup Atas ($Z$)** | **`18.5 mm`** | Total tinggi boks tertutup = **`85.0 mm`** (plafon dalam `Z=82,0 mm`, *headroom* aman `3,5 mm` di atas puncak solenoid `78,5 mm`) |
-| **Ketebalan Seluruh Dinding** | **`3.0 mm`** | Dinding luar, lantai, sekat tengah (`+ U-slot kabel 9,2 mm` untuk grommet `Ø 8,5 mm` di `26,5 mm` dari atas koil), plafon seragam `3.0 mm` |
-| **Lubang Baut & Drain Solenoid** | **`Diagonal 30.8 mm (23.1 × 20.37 mm)`** | 2 slot `5.0 × 6.0 mm` *countersunk* rata `Z=0` (`Ø 8.8 mm`) untuk house mur `Ø 7.85 mm` + 2 drain `Ø 6.5 mm` |
+| **Tinggi Bodi Bawah ($Z$)** | **`66.5 mm`** | Lantai solenoid dipertebal **`4.50 mm`** (`2.00 mm` headroom mur kubah); pipi penutup **`2×7.0 mm`** (bukaan hex **`24.0 mm`**) + **`celah ngetrep`** `Z=22.35..24.35` (visor turun `3.45 mm`, arch `26.35 mm`) & rel tanpa lock (`1.4/2.0/1.5 mm`) |
+| **Tinggi Tutup Atas ($Z$)** | **`18.5 mm`** | Total tinggi boks tertutup = **`85.0 mm`** (plafon dalam `Z=82,0 mm`, *headroom* aman `2,0 mm` di atas puncak solenoid `80,0 mm`) |
+| **Ketebalan Dinding & Lantai** | **`3.0 mm` / `4.5 mm` (Solenoid)** | Dinding luar, sekat tengah (`+ U-slot kabel 9,2 mm` di `Z=36,1 mm`), lantai PCB `3,0 mm`; **lantai zona solenoid `4,50 mm` solid** |
+| **Lubang Baut L M5 & Drain Solenoid** | **`Diagonal 30.8 mm (23.1 × 20.37 mm)`** | 2 slot `Ø 5.40 × 6.4 mm` + ceruk silindris **`dK 9.40 × 2.00 mm`** (sisa dinding jepit `2.50 mm`) + 2 drain `Ø 6.5 mm` |
 | **Radius Sudut Membulat Luar** | **`R 5.0 mm`** | 4 Tiang baut M3 konsentris sudut bertingkat + pin interlocking |
-| **Jendela Layar OLED 0.96"** | **`27.00 x 15.55 mm`** | Through-cut lurus tembus rata tanpa selaput sisa |
-| **Jendela & Dudukan DHT22 (Atas)** | **`14.30 x 19.00 mm`** | Posisi `(X=71,5, Y=39,0)`, kantong `15,70 × 20,40 mm` bezel `1,80 mm`, *shelf* pilot M2.5/M3 + snap `45°` + celah pin `-Y` + teks `"DHT22"` |
-| **Dudukan Rotary Timer KY-040 (Atas)** | **`Lubang M7 Ø 7.30 mm`** | Kerah anti-putar `13.6 x 13.6 mm` + penjepit PCB `19.4 mm` + 12 skala dial |
-| **Lubang Sakelar Override (Samping +X)** | **`Dia 12.30 mm (Z=45.0 mm)`** | Puncak teardrop $45^\circ$ anti-support + chamfer luar + teks `"OVERRIDE"` (bebas di atas terminal hijau) |
-| **Lubang Soket Aviation Sensor (Depan -Y)** | **`GX12-3 M12 D-Flat (12.35 × 11.45 mm)`** | Posisi `X=80, Z=45.0`, konektor logam 3-pin ulir *Plug-and-Play* kabel sensor gas + teks `"SENSOR"` (bebas di atas ESP32) |
-| **Lubang Soket Barel 12V DC (Depan -Y)** | **`M8×1 Double-Flat (8.35 × 7.45 mm)`** | Posisi Area 1 (`X=112, Z=45.0`), anti-putar sesuai spek `7×8 mm` + ceruk `Ø 10.5 mm` + teks `"12V DC"` (bebas di atas JST Relay) |
-| **Tiang Spacer M3 PCB Bolong** | **`4 Tiang × 15.0 mm (1.5 cm)`** | Pertinak `9.2 × 7.0 cm`, pitch **`68.0 × 58.0 mm`** (simetris `6.00 mm` tepi atas-bawah, `3.35 mm` tepi potong kiri $\rightarrow$ `X=62/130`, `Y=15/73`), lubang PCB `Ø 3.0 mm`, pilot M3 `Ø 2.8 mm` |
-| **Dudukan Buzzer Sirine SFM-27** | **`Dia Dalam 23.20 mm`** | 2 Tiang baut kuping pitch `29.80 mm` + celah kabel `7.0 mm` |
+| **Jendela & Cradle OLED 0.96"** | **`23.60 × 12.60 mm`** *(kantong `28.20 × 28.70 mm`)* | Sesuai drawing PCB `27.30 × 27.80`, center aktif `+4.20 mm` di `Y=38.0`, ceruk kaca `27.30 × 20.00` + relief pin + *snap-fit* back clamp **tanpa baut** |
+| **Jendela & Dudukan DHT22 (Flush)** | **`15.70 × 20.40 mm`** *(rata luar `Z=18.50`)* | Posisi `(X=72.0, Y=38.0)` sebaris OLED & Encoder, kisi **rata tutup luar** (cradle U terbuka penuh sisi `-Y` kosongan blong), *shelf* `Z=12.70` + *snap* `45°` + teks `"DHT22"` |
+| **Kotakan Encoder EC11 Bare (Sebaris)** | **`12.30 × 12.30 × 4.00 mm`** | Posisi `(X=143.0, Y=38.0)`, lubang M7 `Ø 7.30 mm` (ceruk `Ø 10.5`), label `"CONTROL"` atas & ikon `"↺  OK  ↻"` bawah (tanpa dinding `ky_pcb_w`) |
+| **Lubang Sakelar Override (Belakang +Y)** | **`Dia 12.30 mm (X=120.0, Y=88.0, Z=45.0)`** | Pindah ke sisi berseberangan dinding GX12-3 (`45.0 mm` dari tepi `+X=165.0`, bebas RTC DS3231); puncak *teardrop* $45^\circ$ + chamfer + teks `"OVERRIDE"` |
+| **Lubang Soket Aviation Sensor (Depan -Y)** | **`GX12-3 M12 D-Flat (12.35 × 11.45 mm)`** | Posisi `X=88.0, Z=45.0` *(geser +8 mm ke kanan)*, konektor logam 3-pin ulir *Plug-and-Play* kabel sensor gas + teks `"SENSOR"` |
+| **Lubang Soket Barel 12V DC (Kanan +X)** | **`M8×1 Double-Flat (8.35 × 7.45 mm)`** | Pindah ke eks lokasi Override lama (`X=165.0, Y=44.0, Z=45.0`), ceruk `Ø 10.5 mm` + teks `"12V DC"` (bebas di atas terminal hijau) |
+| **Tiang Spacer M3 PCB Bolong** | **`4 Tiang × 15.0 mm (1.5 cm)`** | Pertinak `9.2 × 7.0 cm`, pitch as-ke-as **`68.00 × 57.80 mm`** (simetris `6.10 mm` tepi atas-bawah, `3.35 mm` tepi potong kiri $\rightarrow$ `X=62.0/130.0`, `Y=15.10/72.90`), lubang PCB `Ø 3.0 mm`, pilot M3 `Ø 2.8 mm` |
+| **Dudukan Buzzer Sirine SFM-27 (Atas +Y)** | **`ID 23.20 × Tinggi 9.50 mm`** | Posisi `(X=108.0, Y=69.5)`, dinding dalam tinggi **`9.50 mm`**, 2 tiang baut `±X` pitch `29.80 mm` + celah kabel `7.0 mm` |
 | **Kunci Boks–Braket (Quick-Release)** | **`4 Pin Tirus + 2 Tuas Klep`** | 4 soket tirus tertutup (`X=7.8/156.5`, `Y=26..62`) + 2 ceruk klep (`Z=3.5..10.3`) |
-| **Braket Universal Tunggal** | **`213.0 x 93.9 x 16.5 mm`** | Pelat punggung datar solid `5.0 mm`, dinding `4.5 mm`, sayap `4.5 mm` + `8` rusuk |
+| **Braket Universal Tunggal** | **`213.0 x 93.9 x 16.5 mm`** | Plat dasar `3.50 mm` + parit mengambang `1.50 mm` + `2×` ceruk baut L M5 `1.65 mm` (dek tepi/PCB `5.0 mm`), sayap `3.50 mm` + `8` rusuk |
 | **Pod Satelit Sensor MQ-6 (Kompak V3.2)** | **`40.0 x 55.0 x 36.0 mm`** | Kalibrasi FC-22 `32×22×27 mm` (`clear bawah 9.4 mm`, *headroom* atas `3.7 mm`), 1 lubang kabel langsung `Ø 6.5 mm` (+ tiang *strain relief*), 1 kuping `4.5 mm` offset `13.5 mm` + 2 rusuk (*suction cup* Ø `40 mm` / copot $\rightarrow$ mur M4 atau skrup) |

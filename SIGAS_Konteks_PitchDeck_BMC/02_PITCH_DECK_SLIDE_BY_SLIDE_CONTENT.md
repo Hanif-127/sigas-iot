@@ -60,18 +60,18 @@
 
 ### Slide 05: Rekayasa Hardware & Keunggulan Industri (Engineering Innovations)
 * **Elemen Visual:** Gambar close-up hardware V3.0:
-  * Alas boks kedap dengan 4 soket tirus tertutup & *countersink* rata: `04_SIGAS_Base_Underside_Bayonet_Closed.png`
-  * Bagian dalam tutup dengan cradle OLED, buzzer & lidah rel visor: `03_SIGAS_Inside_Lid_Cradles_OLED_Buzzer.png`
-  * Braket tunggal universal datar `5.0 mm` (lantai & dinding): `05_SIGAS_Universal_FloorWall_Bracket.png`
-  * Tutup klik rel C-channel & hex kuningan 16 mm sejajar dinding luar: `09_SIGAS_HexSejajar_SlideRail_Closeup.png`
+  * Alas boks kedap dengan 4 soket tirus tertutup & dudukan baut L M5 `4,5 mm`: `04_SIGAS_Base_Underside_Bayonet_Closed.png`
+  * Bagian dalam tutup dengan cradle OLED, buzzer & bilah slide visor: `03_SIGAS_Inside_Lid_Cradles_OLED_Buzzer.png`
+  * Braket tunggal universal bertingkat (`3,5 mm` base + parit mengambang `1,5 mm`): `05_SIGAS_Universal_FloorWall_Bracket.png`
+  * Tutup rel slide halus & hex kuningan 16 mm sejajar dinding luar: `09_SIGAS_HexSejajar_SlideRail_Closeup.png`
 * **Headline:** **Didesain Kokoh Berstandar Rekayasa Industri Manufaktur (V3.0)**
 * **4 Inovasi Rekayasa Unggulan SIGAS V3.0:**
-  1. **Dual-Zone Firewall Bulkhead (3.0 mm):** Sekat pemisah solid dengan U-notch kabel koil `16×16 mm` yang mengisolasi panas koil solenoid ($55^\circ\text{C}$) dari komponen elektronik sensitif (ESP32 & OLED).
-  2. **Hex-Sejajar Open Wrench Bay & Rel Visor Klip-Pegas:** Dinding ruang gas bertingkat (`Y=19..69 mm`) sejajar muka hex kuningan `16 mm` dengan zona kunci pas terbuka `38,0 mm` untuk putaran kunci pas bebas hambatan, dikunci visor tutup atas ber-rel C-channel (*click-lock*).
-  3. **Monolithic OLED & Piezo Cradle (Tanpa Lem):** Layar OLED 0.96'' dan buzzer piezo SFM-27 Ø 22.7 mm terpasang "ngetrep" presisi dengan klem mekanis anti-getar.
-  4. **1 Braket Universal Quick-Release (Anti-Nyangkut):** Satu braket tebal datar solid (`punggung 5.0 mm`, `dinding 4.5 mm`, `8 rusuk penopang`) untuk lantai (*4 suction cup Ø 40 mm M4*) sekaligus dinding (tinggal copot kop baut *suction*-nya!). Boks mengunci rapat tanpa melubangi interior lewat **4 menara pengepas tirus tertutup** + **2 tuas klep samping cepat-lepas**.
+  1. **Dual-Zone Firewall Bulkhead (3.0 mm) & Lantai Solenoid `4.5 mm`:** Sekat pemisah solid dengan U-notch kabel koil yang mengisolasi panas koil solenoid ($55^\circ\text{C}$) dari komponen elektronik sensitif (ESP32 & OLED), ditopang lantai khusus solenoid **`4,50 mm`** dengan ceruk baut L M5 bertingkat (`2,0 + 1,5 + 1,5 mm`).
+  2. **Hex-Sejajar Fit Window (`24,0 mm`) + Pipi `2×7 mm` & Visor Ngetrep Tanpa Lock:** Dinding ruang gas bertingkat (`Y=19..69 mm`) sejajar muka hex kuningan `16 mm` diperkuat pipi penutup kiri-kanan `7,00 mm` dengan bukaan pas **`24,0 mm`** dan rongga visor *arch* rapat (`~2,56 mm` di atas hex), dilengkapi *celah ngetrep* `2,00 × 2,00 mm` untuk lidah visor tutup atas solid `1,60 mm` di dalam saluran C-channel halus tanpa kait rapuh.
+  3. **Monolithic Snap-Fit & Recessed Hardware Cradles (Tanpa Lem & Tanpa Baut Tambahan):** Layar OLED 0.96" (terpasang via *snap-fit* `SIGAS_OLED_Back_Clamp` tanpa baut), sensor DHT22 terpasang *flush* rata permukaan luar tutup, rotary encoder *bare* EC11 terkunci presisi di kotakan `12.30 × 12.30 × 4.00 mm` sebaris dengan OLED & DHT22, serta buzzer piezo SFM-27 Ø 22.7 mm di baris atas berkerah dinding dalam `9.50 mm`.
+  4. **1 Braket Universal Quick-Release (Anti-Nyangkut):** Satu braket berplat dasar `3,50 mm` + dek penopang mengambang `1,50 mm` + `8` rusuk penopang untuk lantai (*4 suction cup Ø 40 mm M4*) sekaligus dinding (tinggal copot kop baut *suction*-nya!). Boks mengunci rapat tanpa melubangi interior lewat **4 menara pengepas tirus tertutup** + **2 tuas klep samping cepat-lepas**.
 * **Script Presenter:**  
-  > *"Kami tidak sekadar membuat prototipe plastik biasa. Boks SIGAS V3.0 dirancang melalui iterasi rekayasa terukur: ruang gas bertingkat sejajar hex untuk akses kunci pas 16 mm yang leluasa, rel visor klip-pegas, sekat tahan panas 3 mm, dudukan klem monolitik OLED serta buzzer industrial SFM-27 tanpa lem, hingga satu braket universal quick-release untuk lantai maupun dinding."*
+  > *"Kami tidak sekadar membuat prototipe plastik biasa. Boks SIGAS V3.0 dirancang melalui iterasi rekayasa terukur: ruang gas bertingkat sejajar hex di atas lantai 4,5 mm bertulang baut L M5 untuk akses kunci pas 16 mm yang leluasa, rel slide visor mulus tanpa klip rapuh, sekat tahan panas 3 mm, dudukan snap-fit OLED serta buzzer industrial SFM-27 tanpa lem, hingga satu braket universal quick-release untuk lantai maupun dinding."*
 
 ---
 
@@ -130,14 +130,14 @@
 * **Headline:** **Unit Economics Sehat dengan Margin Kotor ~40% pada Skala Produksi**
 * **Struktur Biaya per Unit (Skala Grosir $\ge 50$ Unit):**
   * Solenoid Valve Kuningan 1/4'' 2W-025-08, 2 Nepel Hex & 2 Klem: **Rp 80.000** *(Ritel: Rp 95.000)*
-  * Elektronik, Sensor & Antarmuka (ESP32, MQ-6, DHT22, OLED, RTC, Relay, Buzzer SFM-27, KY-040, Tombol 12mm, Buck, DC Jack M8×1, GX12-3, PCB Pertinak `9,2×7,0 cm`): **Rp 144.500** *(Ritel: Rp 180.500)*
+  * Elektronik, Sensor & Antarmuka (ESP32, MQ-6, DHT22, OLED, RTC, Relay, Buzzer SFM-27, Rotary Encoder EC11 Bare + Knob, Tombol 12mm, Buck, DC Jack M8×1, GX12-3, PCB Pertinak `9,2×7,0 cm`): **Rp 144.500** *(Ritel: Rp 180.500)*
   * Casing 3D Print PETG (`350g`), 5× Suction Cup Ø 40 mm M4, Baut M3/M4/M5 & Kabel Harness: **Rp 50.000** *(Ritel: Rp 62.500)*
   * Adaptor Daya 12V 2A + Kardus Kemasan, Panduan & Stiker QR: **Rp 24.000** *(Ritel: Rp 30.000)*
   * **Total HPP Grosir ($\ge 50$ unit): `Rp 298.500,-`** *(HPP Prototipe Eceran 1 unit: `Rp 368.000,-`)*
   * **Harga Jual Ritel: `Rp 499.000,-`** $\rightarrow$ **Margin Kotor: `Rp 200.500,-` (`40,2%`)**
   * **Titik Impas (BEP):** **6 Unit/bulan** (operasional) & **125 Unit** (pengembalian modal awal Rp 25 juta).
 * **Script Presenter:**  
-  > *"Walaupun V3.0 kini sudah dilengkapi fitur penuh mulai dari sensor gas GX12-3 lepas-pasang ke Pod kompak 40×55 mm, sensor suhu DHT22, rotary cooking timer KY-040, hingga 5 kop suction cup tanpa bor, struktur HPP grosir kami tetap sangat kompetitif di Rp 298.500 per unit. Dengan harga jual Rp 499.000, SIGAS mempertahankan margin kotor 40,2%, sehingga biaya operasional bulanan langsung impas hanya dengan 6 unit per bulan dan BEP investasi awal di 125 unit."*
+  > *"Walaupun V3.0 kini sudah dilengkapi fitur penuh mulai dari sensor gas GX12-3 lepas-pasang ke Pod kompak 40×55 mm, sensor suhu DHT22 flush rata permukaan, rotary cooking timer EC11 sebaris OLED, hingga 5 kop suction cup tanpa bor, struktur HPP grosir kami tetap sangat kompetitif di Rp 298.500 per unit. Dengan harga jual Rp 499.000, SIGAS mempertahankan margin kotor 40,2%, sehingga biaya operasional bulanan langsung impas hanya dengan 6 unit per bulan dan BEP investasi awal di 125 unit."*
 
 ---
 
@@ -184,7 +184,7 @@
 ---
 
 ## Lampiran Strategis Pitch Deck (Lihat Berkas Terpisah)
-* Untuk **Analisa Permasalahan *Unattended Cooking* (NFPA), Fitur Baru Interactive Rotary Cooking Timer (KY-040 di Atas + Tombol Override di Samping), serta Tameng Ilmiah Q&A Juri (Kasus Kebocoran di Bawah Regulator / Hukum Segitiga Api & Lock-Up Pressure SNI 7369:2012)**, baca selengkapnya di:
+* Untuk **Analisa Permasalahan *Unattended Cooking* (NFPA), Fitur Baru Interactive Rotary Cooking Timer (EC11 Bare sebaris OLED–DHT22 + Tombol Override di Dinding Belakang seberang GX12-3), serta Tameng Ilmiah Q&A Juri (Kasus Kebocoran di Bawah Regulator / Hukum Segitiga Api & Lock-Up Pressure SNI 7369:2012)**, baca selengkapnya di:
   👉 [`06_MATERI_PITCHDECK_PERMASALAHAN_TIMER_DAN_QA_JURI.md`](./06_MATERI_PITCHDECK_PERMASALAHAN_TIMER_DAN_QA_JURI.md)
 * Untuk **Analisa Ekspansi BMC 3-Tier, Penerapan di Dapur MBG (2.500–3.000 porsi/hari), UMKM Olahan Pangan (Selai, Dodol, Pasteurisasi Susu, Pabrik Tahu-Tempe, Bakery), & Skalabilitas Katup Pipa Industri**, baca selengkapnya di:
   👉 [`07_ANALISA_BMC_SKALABILITAS_UMKM_KOMPLEKS_DAN_INDUSTRI.md`](./07_ANALISA_BMC_SKALABILITAS_UMKM_KOMPLEKS_DAN_INDUSTRI.md)

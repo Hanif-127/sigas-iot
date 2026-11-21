@@ -909,24 +909,27 @@ class _ScheduleTabState extends State<ScheduleTab> {
                 const SizedBox(height: 16),
 
                 // Baris Time Picker
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildTimePickerBox(
-                        label: lang.t('Jam Buka Dapur', 'Kitchen Open Time'),
-                        timeValue: _openTime,
-                        onTap: () => _pickTime(isOpenTime: true),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _buildTimePickerBox(
+                          label: lang.t('Jam Buka Dapur', 'Kitchen Open Time'),
+                          timeValue: _openTime,
+                          onTap: () => _pickTime(isOpenTime: true),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildTimePickerBox(
-                        label: lang.t('Jam Tutup (Kunci Gas)', 'Closing Time (Lock Gas)'),
-                        timeValue: _closeTime,
-                        onTap: () => _pickTime(isOpenTime: false),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildTimePickerBox(
+                          label: lang.t('Jam Tutup (Kunci Gas)', 'Closing Time (Lock Gas)'),
+                          timeValue: _closeTime,
+                          onTap: () => _pickTime(isOpenTime: false),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
 
                 const SizedBox(height: 16),
@@ -1186,6 +1189,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
               label,

@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sigas_mobile/constants/app_colors.dart';
 import 'package:sigas_mobile/constants/app_config.dart';
 import 'package:sigas_mobile/models/incident_log.dart';
 import 'package:sigas_mobile/models/kitchen_unit.dart';
@@ -1253,10 +1254,29 @@ void main() {
       // Pastikan '15 mins' tidak rusak oleh kata 'Min'
       expect(lang.translateDaysInText('15 mins'), '15 mins');
 
-      // 2. Uji ToastTranslator untuk jadwal pakai AM/PM saat EN
+      // 2. Uji ToastTranslator untuk jadwal pakai AM/PM saat EN (aktif & sinkron cloud)
       expect(
         ToastTranslator.translateMessage('Jadwal jam operasional 07:10–20:00 berhasil disimpan & diaktifkan.', lang),
         'Operating schedule (7:10 AM–8:00 PM) saved & activated.',
+      );
+      expect(
+        ToastTranslator.translateMessage('Jadwal jam operasional 12:10 - 18:30 berhasil disimpan & disinkronkan.', lang),
+        'Operating schedule (12:10 PM - 6:30 PM) saved & synced.',
+      );
+      expect(ToastTranslator.translateTitle('Akses Dibatasi', lang), 'Access Restricted');
+      expect(
+        ToastTranslator.translateMessage('Hanya Pemilik unit yang dapat mengubah nama dan ikon perangkat.', lang),
+        'Only the unit Owner can rename or change the device icon.',
+      );
+      expect(ToastTranslator.translateTitle('Kepemilikan Dipindahkan', lang), 'Ownership Transferred');
+      expect(ToastTranslator.translateTitle('Akses Unit Dicabut', lang), 'Unit Access Revoked');
+      expect(
+        ToastTranslator.translateTitle('Gagal Sinkronisasi Jadwal ke Cloud', lang),
+        'Schedule Sync Failed',
+      );
+      expect(
+        ToastTranslator.translateTitle('Gagal Menonaktifkan Jadwal di Cloud', lang),
+        'Failed to Disable Schedule',
       );
 
       // 3. Uji HistoryTab & ScheduleTab terjemahan hari + jam AM/PM secara langsung pada UI
@@ -2021,6 +2041,52 @@ void main() {
       }
 
       emptyService.dispose();
+      service.dispose();
+      auth.dispose();
+    });
+
+    testWidgets('MainNavigationScreen renders light-surface EN toast for synced schedule without dark card styling', (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final lang = LanguageService.instance;
+      lang.setEnglish(true);
+      addTearDown(() => lang.setEnglish(false));
+
+      final service = SigasService(enableFirebase: false);
+      service.attachUser(null, isGuest: true);
+      final auth = AuthService(enableFirebase: false);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MainNavigationScreen(service: service, authService: auth),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      service.showToast(
+        'Jadwal Operasional Aktif',
+        'Jadwal jam operasional 12:10 - 18:30 berhasil disimpan & disinkronkan.',
+        type: 'success',
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(find.text('Operating Schedule Active'), findsOneWidget);
+      expect(find.text('Operating schedule (12:10 PM - 6:30 PM) saved & synced.'), findsOneWidget);
+      expect(find.textContaining('disinkronkan'), findsNothing);
+
+      final dismissFinder = find.byType(Dismissible);
+      expect(dismissFinder, findsOneWidget);
+      final toastCard = tester.widget<Container>(
+        find.descendant(of: dismissFinder, matching: find.byType(Container)).first,
+      );
+      final boxDec = toastCard.decoration as BoxDecoration;
+      expect(boxDec.color, Colors.white);
+      expect(boxDec.border, Border.all(color: AppColors.accentLight, width: 1));
+
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+      expect(service.activeToast, isNull);
+
       service.dispose();
       auth.dispose();
     });

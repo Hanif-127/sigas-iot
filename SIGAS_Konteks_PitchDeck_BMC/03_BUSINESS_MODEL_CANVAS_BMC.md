@@ -55,7 +55,7 @@ Mengapa konsumen harus memilih SIGAS dibandingkan solusi lain?
 
 1. **Physical Auto-Cutoff $< 0,2\text{ Detik}$ & Pemutus Segitiga Api ($1.400^\circ\text{C}$):**
    Katup solenoid kuningan padat 2W-025-08 memutus suplai gas secara fisik seketika saat bocor atau *flameout*, sekaligus langsung memadamkan api kompor aktif ($1.400^\circ\text{C}$) dan mengunci *lock-up pressure* ($\le 41\text{ mbar}$ SNI 7369:2012) bahkan ketika rembesan berasal dari karet seal bawah regulator.
-2. **Interactive Rotary Batch Cooking Timer (KY-040 — *Safety + Daily Productivity*):**
+2. **Interactive Rotary Batch Cooking Timer (EC11 Bare — *Safety + Daily Productivity*):**
    Kenop putar interaktif di permukaan atas boks untuk menyetel timer masakan (1 menit – 8 jam) yang otomatis mematikan kompor saat waktu habis (`00:00`), mencegah lupa mematikan kompor (*unattended cooking / boil-dry*) dan mencegah adonan selai/dodol/susu/roti hangus.
 3. **Floor-Level Satellite Sensing (Akurat Sesuai Sains Gas):**
    Sensor satelit MQ-6 ditempatkan di dekat lantai (ketinggian 10–15 cm) karena gas LPG lebih berat daripada udara, mendeteksi akumulasi kebocoran jauh sebelum gas naik ke permukaan sumber api.
@@ -161,7 +161,7 @@ Biaya diklasifikasikan menjadi Biaya Tetap (*Fixed Costs*) dan Biaya Variabel (*
 ### A. Biaya Variabel per Unit Produk (HPP Ritel = Rp 368.000 | Skala Grosir ≥50 Unit = Rp 298.500)
 * **Aktuasi & Gas (`Rp 95.000` ritel / `Rp 80.000` grosir):** Katup Solenoid Kuningan 1/4'' 2W-025-08 (`Rp 75.000`) + 2 Nepel Hex `16 mm` (`Rp 15.000`) + 2 Klem Selang 5/8'' (`Rp 5.000`).
 * **Mikrokontroler, Sensor & Antarmuka (`Rp 180.500` ritel / `Rp 144.500` grosir):**
-  * ESP32 DevKit V1 30-Pin (`Rp 45.000`), Relay 2-Ch 5V (`Rp 12.000`), Sensor Gas MQ-6 (`Rp 18.000`), **Sensor Suhu DHT22** (`Rp 22.000`), OLED 0.96'' (`Rp 20.000`), RTC DS3231 + CR2032 (`Rp 15.000`), Sirine SFM-27 12V (`Rp 10.000`), **Rotary Encoder KY-040 + Knob** (`Rp 8.000`), **Push Button Logam 12mm** (`Rp 7.000`), Buck Converter (`Rp 8.000`), **Socket DC Barrel M8×1** (`Rp 3.500`), **Konektor Aviation Plug GX12-3 Set** (`Rp 8.000`), **PCB Bolong Pertinak 9,2×7,0 cm** (`Rp 4.000`).
+  * ESP32 DevKit V1 30-Pin (`Rp 45.000`), Relay 2-Ch 5V (`Rp 12.000`), Sensor Gas MQ-6 (`Rp 18.000`), **Sensor Suhu DHT22** (`Rp 22.000`), OLED 0.96'' (`Rp 20.000`), RTC DS3231 + CR2032 (`Rp 15.000`), Sirine SFM-27 12V (`Rp 10.000`), **Rotary Encoder EC11 Bare + Knob** (`Rp 8.000`), **Push Button Logam 12mm** (`Rp 7.000`), Buck Converter (`Rp 8.000`), **Socket DC Barrel M8×1** (`Rp 3.500`), **Konektor Aviation Plug GX12-3 Set** (`Rp 8.000`), **PCB Bolong Pertinak 9,2×7,0 cm** (`Rp 4.000`).
 * **Casing 3D Print, Suction Cup & Fastener (`Rp 62.500` ritel / `Rp 50.000` grosir):** Filamen PETG Solid `350 gram` (`Rp 35.000`), **5× Suction Cup Ø 40 mm M4 + Mur Knurling** (`Rp 12.500`), Paket Baut M3/M4/M5/M2.5 + Sekrup/Fischer Dinding (`Rp 7.000`), Kabel 3-jalur sensor 1.5m & Timah (`Rp 8.000`).
 * **Adaptor & Kemasan (`Rp 30.000` ritel / `Rp 24.000` grosir):** Adaptor Daya 12V 2A SNI (`Rp 20.000`), Kardus Kemasan Sablon + Buku Panduan + Stiker QR (`Rp 10.000`).
 

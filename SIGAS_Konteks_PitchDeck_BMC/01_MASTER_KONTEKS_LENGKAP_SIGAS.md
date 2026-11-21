@@ -85,7 +85,7 @@ flowchart TD
 1. **Edge-Autonomous Safety (Aman Tanpa Internet):**
    Keputusan keselamatan dan penutupan katup 100% diproses di mikroprosesor lokal ESP32. Jika koneksi internet mati atau WiFi kios putus, katup solenoid tetap **pasti menutup dalam $< 1.2\text{ detik}$** saat gas terdeteksi.
 2. **Dual-Zone Physical Isolation & Hex-Sejajar Wrench Bay (V3.0):**
-   Boks bertingkat dengan firewall bulkhead `3,0 mm` (+ U-notch kabel `16×16 mm`) mengisolasi koil solenoid ($50-55^\circ\text{C}$) dari ESP32. Dinding ruang gas dibuat sejajar muka hex kuningan `16 mm` dengan zona kunci pas terbuka `38,0 mm` & tutup ber-rel C-channel klip-pegas (*headroom* koil `3,6 mm`).
+   Boks bertingkat dengan firewall bulkhead `3,0 mm` (+ U-notch kabel `16×16 mm`) mengisolasi koil solenoid ($50-55^\circ\text{C}$) dari ESP32. Dinding ruang gas sejajar muka hex kuningan `16 mm` dengan pipi pengapit `7,00 mm` kiri-kanan (jendela hex pas **`24,0 mm`**) & **celah *ngetrep*** horizontal di puncak pipi `Z = 22,35..24,35 mm` (visor turun rapat di `Z_asm = 24,55..26,35 mm` bebas *lock*) di atas lantai `4,50 mm` serta sepasang rel penahan struktur menerus depan–belakang (`Y = 22..66 mm`).
 3. **Pemasangan Plug-and-Play Tanpa Modifikasi Pipa:**
    Menggunakan nepel selang gas standar kuningan $1/4'' \times 3/8''$ yang cocok langsung dengan selang karet LPG SNI kompor gas rumah tangga.
 4. **1 Braket Tunggal Universal Quick-Release (Anti-Nyangkut, Tanpa Lubang Tembus):**
@@ -126,7 +126,7 @@ flowchart TD
 
 ## 8. Ringkasan Finansial Unit (Unit Economics V3.0)
 
-* **Harga Pokok Produksi (HPP / COGS):** **`Rp 298.500,-`** per unit *(skala produksi grosir $\ge 50$ unit; pembelian eceran prototipe ritel **`Rp 368.000,-`** sudah termasuk KY-040, DHT22, GX12-3, DC Barrel M8×1, PCB Pertinak `9,2×7,0 cm`, Pod MQ-6 kompak `40×55×36 mm` kabel langsung, dan 5 suction cup Ø 40 mm).*
+* **Harga Pokok Produksi (HPP / COGS):** **`Rp 298.500,-`** per unit *(skala produksi grosir $\ge 50$ unit; pembelian eceran prototipe ritel **`Rp 368.000,-`** sudah termasuk Rotary Encoder EC11 Bare, DHT22, GX12-3, DC Barrel M8×1, PCB Pertinak `9,2×7,0 cm` pitch `68,0×57,8 mm`, Pod MQ-6 kompak `40×55×36 mm` kabel langsung, dan 5 suction cup Ø 40 mm).*
 * **Harga Jual Ritel (Selling Price):** **`Rp 499.000,-`** per unit *(B2B Klaster 10+ unit: `Rp 450.000,-`)*.
 * **Margin Kotor per Unit (Skala Produksi):** **`Rp 200.500,-` (40,2% Gross Margin)** *(margin ritel eceran: `Rp 131.000,-` / `26,3%`)*.
 * **Break-Even Point (BEP):** Operasional bulanan impas pada **7 unit/bulan** (biaya tetap `Rp 1.200.000/bln`), dan pengembalian modal investasi awal farm 3D printer + ruang kalibrasi ($\approx \text{Rp 25 juta}$) tercapai pada penjualan **127 unit**.
