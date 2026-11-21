@@ -451,6 +451,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
@@ -649,12 +650,12 @@ class _ScheduleTabState extends State<ScheduleTab> {
                 if (!unit.timerActive)
                   SizedBox(
                     width: double.infinity,
-                    child: ElevatedButton.icon(
+                    child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
                       ),
                       onPressed: () {
                         final startSec = unit.timerRemainingSec > 0
@@ -662,12 +663,18 @@ class _ScheduleTabState extends State<ScheduleTab> {
                             : _draftTimerSeconds;
                         widget.service.startCookingTimer(startSec);
                       },
-                      icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                      label: FittedBox(
+                      child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(
-                          '${lang.t("Mulai Timer", "Start Timer")} (${_formatDurationMMSS(displayedSec)}) & ${lang.t("Buka Katup", "Open Valve")}',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.play_arrow_rounded, size: 20),
+                            const SizedBox(width: 6),
+                            Text(
+                              '${lang.t("Mulai Timer", "Start Timer")} (${_formatDurationMMSS(displayedSec)}) & ${lang.t("Buka Katup", "Open Valve")}',
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -676,38 +683,56 @@ class _ScheduleTabState extends State<ScheduleTab> {
                   Row(
                     children: [
                       Expanded(
-                        child: ElevatedButton.icon(
+                        child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: unit.timerPaused ? AppColors.primary : AppColors.warning,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
                           ),
                           onPressed: () => widget.service.pauseOrResumeCookingTimer(),
-                          icon: Icon(
-                            unit.timerPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                            size: 18,
-                          ),
-                          label: Text(
-                            unit.timerPaused ? lang.t('Lanjutkan', 'Resume') : lang.t('Jeda Timer', 'Pause Timer'),
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  unit.timerPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  unit.timerPaused ? lang.t('Lanjutkan', 'Resume') : lang.t('Jeda Timer', 'Pause Timer'),
+                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: OutlinedButton.icon(
+                        child: OutlinedButton(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.danger,
                             side: const BorderSide(color: AppColors.danger),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
                           ),
                           onPressed: () => widget.service.cancelCookingTimer(),
-                          icon: const Icon(Icons.stop_circle_outlined, size: 18),
-                          label: const Text(
-                            'Reset 00:00',
-                            style: TextStyle(fontWeight: FontWeight.bold),
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.stop_circle_outlined, size: 18),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Reset 00:00',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -727,40 +752,47 @@ class _ScheduleTabState extends State<ScheduleTab> {
               Expanded(
                 child: Text(
                   LanguageService.instance.t('JADWAL BUKA & TUTUP DAPUR', 'KITCHEN OPERATING SCHEDULE'),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 0.5,
+                    letterSpacing: 0.4,
                     color: AppColors.textMuted,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    unit.scheduleEnabled
-                        ? LanguageService.instance.t('Auto-Lock Aktif', 'Auto-Lock Active')
-                        : LanguageService.instance.t('Nonaktif', 'Disabled'),
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: unit.scheduleEnabled ? AppColors.primaryAccent : AppColors.textMuted,
+              Flexible(
+                fit: FlexFit.loose,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        unit.scheduleEnabled
+                            ? LanguageService.instance.t('Auto-Lock Aktif', 'Auto-Lock Active')
+                            : LanguageService.instance.t('Nonaktif', 'Disabled'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: unit.scheduleEnabled ? AppColors.primaryAccent : AppColors.textMuted,
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  Transform.scale(
-                    scale: 0.8,
-                    child: Switch(
-                      value: unit.scheduleEnabled,
-                      activeThumbColor: AppColors.primaryAccent,
-                      onChanged: (val) => widget.service.toggleScheduleEnabled(val),
+                    const SizedBox(width: 2),
+                    Transform.scale(
+                      scale: 0.8,
+                      child: Switch(
+                        value: unit.scheduleEnabled,
+                        activeThumbColor: AppColors.primaryAccent,
+                        onChanged: (val) => widget.service.toggleScheduleEnabled(val),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -964,20 +996,26 @@ class _ScheduleTabState extends State<ScheduleTab> {
                 // Tombol Aksi
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton.icon(
+                  child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
                     ),
                     onPressed: _saveSchedule,
-                    icon: const Icon(Icons.save_rounded, size: 18),
-                    label: FittedBox(
+                    child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(
-                        lang.t('Simpan & Aktifkan Jadwal', 'Save & Activate Schedule'),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.save_rounded, size: 18),
+                          const SizedBox(width: 6),
+                          Text(
+                            lang.t('Simpan & Aktifkan Jadwal', 'Save & Activate Schedule'),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ],
                       ),
                     ),
                   ),

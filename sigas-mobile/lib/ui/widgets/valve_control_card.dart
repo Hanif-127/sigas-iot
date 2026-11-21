@@ -76,9 +76,11 @@ class ValveControlCard extends StatelessWidget {
               size: 26,
             ),
             const SizedBox(width: 8),
-            Text(
-              willClose ? lang.t('Putus Aliran Gas?', 'Cut Off Gas Supply?') : lang.t('Buka Aliran Gas?', 'Open Gas Supply?'),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            Expanded(
+              child: Text(
+                willClose ? lang.t('Putus Aliran Gas?', 'Cut Off Gas Supply?') : lang.t('Buka Aliran Gas?', 'Open Gas Supply?'),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
             ),
           ],
         ),

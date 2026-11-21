@@ -153,12 +153,14 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                       children: [
                         const Icon(Icons.mark_email_read_rounded, size: 16, color: AppColors.primary),
                         const SizedBox(width: 6),
-                        Text(
-                          lang.t('Verifikasi Akun Pengelola Usaha', 'Business Account Verification'),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primaryDark,
+                        Flexible(
+                          child: Text(
+                            lang.t('Verifikasi Akun Pengelola Usaha', 'Business Account Verification'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryDark,
+                            ),
                           ),
                         ),
                       ],
@@ -304,12 +306,14 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                           children: [
                             const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.infoDark),
                             const SizedBox(width: 8),
-                            Text(
-                              lang.t('Panduan Verifikasi:', 'Verification Guide:'),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
+                            Expanded(
+                              child: Text(
+                                lang.t('Panduan Verifikasi:', 'Verification Guide:'),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary,
+                                ),
                               ),
                             ),
                           ],
@@ -355,11 +359,14 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                             )
                           : const Icon(Icons.refresh_rounded, size: 20),
-                      label: Text(
-                        _isChecking
-                            ? lang.t('Memeriksa Verifikasi...', 'Checking Verification...')
-                            : lang.t('Saya Sudah Klik Link di Email', 'I Have Clicked the Link in Email'),
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _isChecking
+                              ? lang.t('Memeriksa Verifikasi...', 'Checking Verification...')
+                              : lang.t('Saya Sudah Klik Link di Email', 'I Have Clicked the Link in Email'),
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                        ),
                       ),
                     ),
                   ),
@@ -388,14 +395,17 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
                             )
                           : const Icon(Icons.send_rounded, size: 16, color: AppColors.primaryDark),
-                      label: Text(
-                        _cooldownSeconds > 0
-                            ? lang.t('Kirim Ulang Email ($_cooldownSeconds dtk)', 'Resend Email (${_cooldownSeconds}s)')
-                            : lang.t('Kirim Ulang Email Verifikasi', 'Resend Verification Email'),
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: _cooldownSeconds > 0 ? AppColors.textMuted : AppColors.textPrimary,
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _cooldownSeconds > 0
+                              ? lang.t('Kirim Ulang Email ($_cooldownSeconds dtk)', 'Resend Email (${_cooldownSeconds}s)')
+                              : lang.t('Kirim Ulang Email Verifikasi', 'Resend Verification Email'),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: _cooldownSeconds > 0 ? AppColors.textMuted : AppColors.textPrimary,
+                          ),
                         ),
                       ),
                     ),
@@ -414,6 +424,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                     icon: const Icon(Icons.arrow_back_rounded, size: 16),
                     label: Text(
                       lang.t('Kembali ke Halaman Masuk / Ganti Akun', 'Back to Sign In / Change Account'),
+                      textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ),

@@ -124,21 +124,28 @@ class SettingsTab extends StatelessWidget {
                     children: [
                       const Icon(Icons.verified_rounded, color: AppColors.accent),
                       const SizedBox(width: 8),
-                      Text(lang.t('Garansi & Pemeliharaan', 'Warranty & Maintenance'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                      Expanded(
+                        child: Text(
+                          lang.t('Garansi & Pemeliharaan', 'Warranty & Maintenance'),
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                        ),
+                      ),
                     ],
                   ),
-                  content: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(lang.t('Status Garansi: AKTIF (1 Tahun)', 'Warranty Status: ACTIVE (1 Year)'), style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.accentDark)),
-                      const SizedBox(height: 8),
-                      Text(lang.t('• Bersihkan kisi ventilasi sensor gas menggunakan kuas kering lembut sebulan sekali.', '• Clean gas sensor ventilation grill with soft dry brush monthly.')),
-                      const SizedBox(height: 4),
-                      Text(lang.t('• Hindarkan sensor dari cipratan kuah minyak panas langsung.', '• Keep sensor away from direct hot oil and liquid splatters.')),
-                      const SizedBox(height: 4),
-                      Text(lang.t('• Periksa sambungan klem selang dan kinerja katup pengaman secara berkala setiap pergantian tabung LPG baru.', '• Inspect hose clamp fittings and safety valve operation during each LPG replacement.')),
-                    ],
+                  content: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(lang.t('Status Garansi: AKTIF (1 Tahun)', 'Warranty Status: ACTIVE (1 Year)'), style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.accentDark)),
+                        const SizedBox(height: 8),
+                        Text(lang.t('• Bersihkan kisi ventilasi sensor gas menggunakan kuas kering lembut sebulan sekali.', '• Clean gas sensor ventilation grill with soft dry brush monthly.')),
+                        const SizedBox(height: 4),
+                        Text(lang.t('• Hindarkan sensor dari cipratan kuah minyak panas langsung.', '• Keep sensor away from direct hot oil and liquid splatters.')),
+                        const SizedBox(height: 4),
+                        Text(lang.t('• Periksa sambungan klem selang dan kinerja katup pengaman secara berkala setiap pergantian tabung LPG baru.', '• Inspect hose clamp fittings and safety valve operation during each LPG replacement.')),
+                      ],
+                    ),
                   ),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(ctx), child: Text(lang.t('Tutup', 'Close'))),
@@ -205,36 +212,45 @@ class SettingsTab extends StatelessWidget {
         ],
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.primarySubtle,
-                  borderRadius: BorderRadius.circular(12),
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySubtle,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.translate_rounded, color: AppColors.primary, size: 22),
                 ),
-                child: const Icon(Icons.translate_rounded, color: AppColors.primary, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    lang.t('Bahasa Aplikasi', 'App Language'),
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        lang.t('Bahasa Aplikasi', 'App Language'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        lang.isEnglish ? 'English (EN)' : 'Bahasa Indonesia (ID)',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    lang.isEnglish ? 'English (EN)' : 'Bahasa Indonesia (ID)',
-                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-                  ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
+          const SizedBox(width: 10),
           SegmentedButton<bool>(
+            showSelectedIcon: false,
             segments: const [
               ButtonSegment<bool>(value: false, label: Text('ID', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
               ButtonSegment<bool>(value: true, label: Text('EN', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
@@ -243,9 +259,10 @@ class SettingsTab extends StatelessWidget {
             onSelectionChanged: (Set<bool> newSelection) {
               lang.setEnglish(newSelection.first);
             },
-            style: const ButtonStyle(
+            style: ButtonStyle(
               visualDensity: VisualDensity.compact,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: 10, vertical: 0)),
             ),
           ),
         ],
@@ -275,17 +292,21 @@ class SettingsTab extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  lang.t('STATUS PENGAMAN GAS', 'GAS SAFETY STATUS'),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.5,
-                    color: AppColors.textMuted,
+                Expanded(
+                  child: Text(
+                    lang.t('STATUS PENGAMAN GAS', 'GAS SAFETY STATUS'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
@@ -360,17 +381,21 @@ class SettingsTab extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                lang.t('STATUS PENGAMAN GAS', 'GAS SAFETY STATUS'),
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.5,
-                  color: AppColors.primaryDark,
+              Expanded(
+                child: Text(
+                  lang.t('STATUS PENGAMAN GAS', 'GAS SAFETY STATUS'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                    color: AppColors.primaryDark,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -395,7 +420,7 @@ class SettingsTab extends StatelessWidget {
 
           _buildSpecRow(
             lang.t('Unit Pengaman', 'Safety Unit'),
-            '${unit.name} (${unit.id})',
+            unit.name.contains(unit.id) ? unit.name : '${unit.name} (${unit.id})',
           ),
           _buildSpecRow(
             lang.t('Koneksi Cloud', 'Cloud Connection'),
@@ -513,15 +538,23 @@ class SettingsTab extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: valColor ?? AppColors.textPrimary,
+          Expanded(
+            flex: 4,
+            child: Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 5,
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: valColor ?? AppColors.textPrimary,
+              ),
             ),
           ),
         ],
@@ -1427,11 +1460,16 @@ class SettingsTab extends StatelessWidget {
                 ),
               ),
               if (profile?.phoneNumber.isNotEmpty ?? false) ...[
+                const SizedBox(width: 8),
                 const Icon(Icons.phone_outlined, size: 14, color: AppColors.textMuted),
                 const SizedBox(width: 4),
-                Text(
-                  profile!.phoneNumber,
-                  style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                Flexible(
+                  child: Text(
+                    profile!.phoneNumber,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                  ),
                 ),
               ],
             ],

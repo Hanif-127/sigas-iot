@@ -144,7 +144,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         elevation: 0,
         title: Text(
           lang.t('Lengkapi Profil Usaha', 'Complete Business Profile'),
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
         actions: [
           IconButton(
@@ -325,6 +327,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                           const SizedBox(height: 6),
                           DropdownButtonFormField<String>(
                             initialValue: _selectedCategory,
+                            isExpanded: true,
                             decoration: _inputDecoration(icon: Icons.restaurant_menu_rounded),
                             items: BusinessProfileOptions.categories
                                 .map(
@@ -332,6 +335,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                                     value: c,
                                     child: Text(
                                       BusinessProfileOptions.categoryLabel(c, lang),
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(fontSize: 13),
                                     ),
                                   ),

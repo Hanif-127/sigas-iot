@@ -194,6 +194,7 @@ class HomeTab extends StatelessWidget {
   /// Kartu Profil Kios & Header Perangkat Aktif
   Widget _buildKitchenProfileCard(BuildContext context, KitchenUnit unit) {
     final hasMultiple = service.allUnits.length > 1;
+    final lang = LanguageService.instance;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -209,174 +210,218 @@ class HomeTab extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Avatar Ikon Perangkat
-          GestureDetector(
-            onTap: () => _showRenameDialog(context, unit, service.selectedUnitIndex),
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(14),
+          Row(
+            children: [
+              // Avatar Ikon Perangkat
+              GestureDetector(
+                onTap: () => _showRenameDialog(context, unit, service.selectedUnitIndex),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    unit.iconData,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                ),
               ),
-              child: Icon(
-                unit.iconData,
-                color: Colors.white,
-                size: 24,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
+              const SizedBox(width: 12),
 
-          // Info Nama & ID Unit
-          Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: () => _showDeviceManagementSheet(context),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+              // Info Nama & ID Unit (lebar penuh agar nama kompor terbaca utuh)
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => _showDeviceManagementSheet(context),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Flexible(
-                        child: Text(
-                          unit.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              unit.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          if (hasMultiple) ...[
+                            const SizedBox(width: 2),
+                            const Icon(
+                              Icons.arrow_drop_down_rounded,
+                              color: AppColors.textSecondary,
+                              size: 20,
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(5),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Text(
+                              unit.id,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.accent,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              lang.t(
+                                unit.category,
+                                unit.category == 'Tabung LPG 3 kg • Dapur Masak Utama'
+                                    ? '3 kg LPG Tank • Main Cooking Kitchen'
+                                    : unit.category,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+
+              // Badge Status Aktif / Offline
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: unit.isConnected ? AppColors.accentLight : AppColors.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.circle,
+                      color: unit.isConnected ? AppColors.accent : AppColors.textMuted,
+                      size: 7,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      unit.isConnected ? lang.t('Aktif', 'Online') : 'Offline',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: unit.isConnected ? AppColors.accentDark : AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Divider(height: 1, color: AppColors.border),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => _showDeviceManagementSheet(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: unit.isStaff ? AppColors.warningLight : AppColors.accentLight,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            unit.isStaff ? lang.t('Karyawan', 'Staff') : lang.t('Pemilik', 'Owner'),
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: unit.isStaff ? AppColors.warningDark : AppColors.accentDark,
+                            ),
                           ),
                         ),
-                      ),
-                      if (hasMultiple) ...[
-                        const SizedBox(width: 2),
-                        const Icon(
-                          Icons.arrow_drop_down_rounded,
-                          color: AppColors.textSecondary,
-                          size: 20,
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            lang.t('Ketuk untuk kelola & pindah unit', 'Tap to manage & switch units'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted, fontWeight: FontWeight.w500),
+                          ),
                         ),
                       ],
-                    ],
+                    ),
                   ),
-                  const SizedBox(height: 3),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceSubtle,
-                          borderRadius: BorderRadius.circular(5),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Text(
-                          unit.id,
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.accent,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          LanguageService.instance.t(
-                            unit.category,
-                            unit.category == 'Tabung LPG 3 kg • Dapur Masak Utama'
-                                ? '3 kg LPG Tank • Main Cooking Kitchen'
-                                : unit.category,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-
-          // Tombol Edit / Ganti Nama (Khusus Pemilik)
-          if (!unit.isStaff) ...[
-            IconButton(
-              tooltip: LanguageService.instance.t('Ganti Nama & Ikon', 'Rename & Change Icon'),
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              icon: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceSubtle,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: const Icon(
-                  Icons.edit_outlined,
-                  color: AppColors.textSecondary,
-                  size: 15,
                 ),
               ),
-              onPressed: () => _showRenameDialog(context, unit, service.selectedUnitIndex),
-            ),
-            const SizedBox(width: 4),
-          ],
-
-          // Tombol Tambah Perangkat Cepat
-          IconButton(
-            tooltip: LanguageService.instance.t('Tambah Perangkat', 'Add Device'),
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            icon: Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceSubtle,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.transparent),
-              ),
-              child: const Icon(
-                Icons.add_rounded,
-                color: AppColors.primary,
-                size: 16,
-              ),
-            ),
-            onPressed: () => _showAddDeviceChoiceModal(context),
-          ),
-
-          const SizedBox(width: 6),
-
-          // Badge Status Aktif / Offline
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: unit.isConnected ? AppColors.accentLight : AppColors.surfaceSubtle,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.circle,
-                  color: unit.isConnected ? AppColors.accent : AppColors.textMuted,
-                  size: 7,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  unit.isConnected ? LanguageService.instance.t('Aktif', 'Online') : 'Offline',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: unit.isConnected ? AppColors.accentDark : AppColors.textMuted,
+              if (!unit.isStaff) ...[
+                const SizedBox(width: 6),
+                IconButton(
+                  tooltip: lang.t('Ganti Nama & Ikon', 'Rename & Change Icon'),
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  icon: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSubtle,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: const Icon(
+                      Icons.edit_outlined,
+                      color: AppColors.textSecondary,
+                      size: 15,
+                    ),
                   ),
+                  onPressed: () => _showRenameDialog(context, unit, service.selectedUnitIndex),
                 ),
               ],
-            ),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: lang.t('Tambah Perangkat', 'Add Device'),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                icon: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceSubtle,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: const Icon(
+                    Icons.add_rounded,
+                    color: AppColors.primary,
+                    size: 16,
+                  ),
+                ),
+                onPressed: () => _showAddDeviceChoiceModal(context),
+              ),
+            ],
           ),
         ],
       ),
@@ -495,39 +540,43 @@ class HomeTab extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white70),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white70),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    ),
+                    onPressed: () => service.muteBuzzer(),
+                    icon: Icon(
+                      unit.isBuzzerMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                      size: 16,
+                    ),
+                    label: Text(
+                      unit.isBuzzerMuted ? lang.t('Dibisukan', 'Muted') : lang.t('Bisukan', 'Mute'),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
                   ),
-                  onPressed: () => service.muteBuzzer(),
-                  icon: Icon(
-                    unit.isBuzzerMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                    size: 16,
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.danger,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    ),
+                    onPressed: () => service.resetSystemAfterEmergency(),
+                    icon: const Icon(Icons.restart_alt_rounded, size: 16),
+                    label: Text(lang.t('Reset Normal', 'Reset Normal'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   ),
-                  label: Text(
-                    unit.isBuzzerMuted ? lang.t('Dibisukan', 'Muted') : lang.t('Bisukan', 'Mute'),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: AppColors.danger,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  ),
-                  onPressed: () => service.resetSystemAfterEmergency(),
-                  icon: const Icon(Icons.restart_alt_rounded, size: 16),
-                  label: Text(lang.t('Reset Normal', 'Reset Normal'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

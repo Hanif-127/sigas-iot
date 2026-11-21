@@ -16,10 +16,13 @@ import 'package:sigas_mobile/ui/screens/edit_business_profile_dialog.dart';
 import 'package:sigas_mobile/ui/screens/history_tab.dart';
 import 'package:sigas_mobile/ui/screens/home_tab.dart';
 import 'package:sigas_mobile/ui/screens/login_screen.dart';
+import 'package:sigas_mobile/ui/screens/main_navigation_screen.dart';
 import 'package:sigas_mobile/ui/screens/qr_scanner_screen.dart';
 import 'package:sigas_mobile/ui/screens/schedule_tab.dart';
 import 'package:sigas_mobile/ui/screens/settings_tab.dart';
+import 'package:sigas_mobile/ui/screens/verify_email_screen.dart';
 import 'package:sigas_mobile/ui/widgets/emergency_contacts_dialog.dart';
+import 'package:sigas_mobile/ui/widgets/emergency_sop_dialog.dart';
 import 'package:sigas_mobile/ui/widgets/sensor_metrics_row.dart';
 import 'package:sigas_mobile/ui/widgets/telemetry_chart_widget.dart';
 import 'package:sigas_mobile/ui/widgets/wifi_setup_wizard_dialog.dart';
@@ -1888,6 +1891,138 @@ void main() {
       expect(service.currentUnit.timerRemainingSec, 5);
 
       service.dispose();
+    });
+
+    testWidgets('Cross-app responsive sweep: no overflows at 320px width and 1.25x text scale in ID & EN', (tester) async {
+      final lang = LanguageService.instance;
+      addTearDown(() => lang.setEnglish(false));
+
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final service = SigasService(enableFirebase: false);
+      service.attachUser(null, isGuest: true);
+      final auth = AuthService(enableFirebase: false);
+      auth.signInAsGuest();
+
+      Widget wrapScaled(Widget child) => MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.25),
+            ),
+            child: MaterialApp(home: Scaffold(body: child)),
+          );
+
+      for (final isEn in [false, true]) {
+        lang.setEnglish(isEn);
+
+        await tester.pumpWidget(wrapScaled(HomeTab(service: service)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'HomeTab overflow (en=$isEn)');
+
+        await tester.pumpWidget(wrapScaled(ScheduleTab(service: service)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'ScheduleTab overflow (en=$isEn)');
+
+        await tester.pumpWidget(wrapScaled(HistoryTab(service: service)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'HistoryTab overflow (en=$isEn)');
+
+        await tester.pumpWidget(wrapScaled(SettingsTab(service: service, authService: auth)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'SettingsTab overflow (en=$isEn)');
+
+        await tester.pumpWidget(wrapScaled(const EmergencySopDialog()));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'EmergencySopDialog overflow (en=$isEn)');
+
+        await tester.pumpWidget(wrapScaled(EmergencyContactsDialog(authService: auth)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'EmergencyContactsDialog overflow (en=$isEn)');
+
+        await tester.pumpWidget(wrapScaled(const WifiSetupWizardDialog()));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'WifiSetupWizardDialog overflow (en=$isEn)');
+
+        await tester.pumpWidget(wrapScaled(LoginScreen(authService: auth, onLoginSuccess: () {})));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'LoginScreen overflow (en=$isEn)');
+
+        await tester.pumpWidget(wrapScaled(CompleteProfileScreen(authService: auth)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'CompleteProfileScreen overflow (en=$isEn)');
+
+        await tester.pumpWidget(wrapScaled(VerifyEmailScreen(authService: auth, onVerified: () {})));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'VerifyEmailScreen overflow (en=$isEn)');
+
+        await tester.pumpWidget(wrapScaled(EditBusinessProfileDialog(authService: auth)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'EditBusinessProfileDialog overflow (en=$isEn)');
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.25),
+            ),
+            child: MaterialApp(home: MainNavigationScreen(service: service, authService: auth)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'MainNavigationScreen overflow (en=$isEn)');
+      }
+
+      // Cek state Timer Aktif + State Darurat pada HomeTab & ScheduleTab di layar 320px + 1.25x
+      lang.setEnglish(true);
+      service.setUnitsForTest([
+        service.currentUnit.copyWith(
+          gasPpm: 1120,
+          valveStatus: ValveStatus.closed,
+          safetyState: SystemSafetyState.emergency,
+          timerActive: true,
+          timerRemainingSec: 120,
+          timerTargetSec: 300,
+        ),
+      ]);
+      await tester.pumpWidget(wrapScaled(HomeTab(service: service)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'Emergency HomeTab EN overflow');
+
+      await tester.pumpWidget(wrapScaled(ScheduleTab(service: service)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'Active Timer ScheduleTab EN overflow');
+
+      // Cek juga Zero Devices View pada setiap tab di layar 320px + 1.25x
+      final emptyService = SigasService(enableFirebase: false);
+      emptyService.attachUser('empty-user', isGuest: false);
+      await tester.pump(const Duration(milliseconds: 50));
+
+      for (final isEn in [false, true]) {
+        lang.setEnglish(isEn);
+
+        await tester.pumpWidget(wrapScaled(HomeTab(service: emptyService)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'Empty HomeTab overflow (en=$isEn)');
+
+        await tester.pumpWidget(wrapScaled(ScheduleTab(service: emptyService)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'Empty ScheduleTab overflow (en=$isEn)');
+
+        await tester.pumpWidget(wrapScaled(HistoryTab(service: emptyService)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'Empty HistoryTab overflow (en=$isEn)');
+
+        await tester.pumpWidget(wrapScaled(SettingsTab(service: emptyService, authService: auth)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'Empty SettingsTab overflow (en=$isEn)');
+      }
+
+      emptyService.dispose();
+      service.dispose();
+      auth.dispose();
     });
   });
 }

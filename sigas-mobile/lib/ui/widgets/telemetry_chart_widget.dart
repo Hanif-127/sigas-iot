@@ -155,13 +155,17 @@ class TelemetryChartWidget extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          // Legend & Timestamps (Responsive Wrap to prevent overflow)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: 12,
+          // Legend & Timestamps (Full-width Responsive Wrap to prevent overflow)
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 6,
+              children: [
+                Wrap(
+                  spacing: 10,
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
@@ -178,20 +182,24 @@ class TelemetryChartWidget extends StatelessWidget {
                       children: [
                         Container(width: 8, height: 2, color: AppColors.danger),
                         const SizedBox(width: 4),
-                        Text(lang.t('Ambang (1000 ppm)', 'Threshold (1000 ppm)'), style: const TextStyle(fontSize: 10, color: AppColors.danger)),
+                        Flexible(
+                          child: Text(
+                            lang.t('Ambang (1000 ppm)', 'Threshold (1000 ppm)'),
+                            style: const TextStyle(fontSize: 10, color: AppColors.danger),
+                          ),
+                        ),
                       ],
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                historyStartTime != null
-                    ? '${_formatStartClock(historyStartTime!, lang)} → ${lang.t('sekarang', 'now')}'
-                    : lang.t('sekarang', 'now'),
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
-              ),
-            ],
+                Text(
+                  historyStartTime != null
+                      ? '${_formatStartClock(historyStartTime!, lang)} → ${lang.t('sekarang', 'now')}'
+                      : lang.t('sekarang', 'now'),
+                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.primaryDark),
+                ),
+              ],
+            ),
           ),
         ],
       ),

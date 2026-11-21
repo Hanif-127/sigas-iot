@@ -748,9 +748,10 @@ class _HistoryTabState extends State<HistoryTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
+                          flex: 3,
                           child: Text(
                             _formatLogTitle(settingLog.title, lang),
                             style: const TextStyle(
@@ -760,9 +761,16 @@ class _HistoryTabState extends State<HistoryTab> {
                             ),
                           ),
                         ),
-                        Text(
-                          _formatLogTime(settingLog.timeStr, lang),
-                          style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          flex: 2,
+                          child: Text(
+                            _formatLogTime(settingLog.timeStr, lang),
+                            textAlign: TextAlign.right,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                          ),
                         ),
                       ],
                     ),
@@ -889,24 +897,18 @@ class _HistoryTabState extends State<HistoryTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _formatLogTitle(sub.title, lang),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      _formatLogTime(sub.timeStr, lang),
-                      style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted),
-                    ),
-                  ],
+                Text(
+                  _formatLogTitle(sub.title, lang),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _formatLogTime(sub.timeStr, lang),
+                  style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -1041,9 +1043,10 @@ class _HistoryTabState extends State<HistoryTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
+                      flex: 3,
                       child: Text(
                         _formatLogTitle(log.title, lang),
                         style: TextStyle(
@@ -1053,9 +1056,16 @@ class _HistoryTabState extends State<HistoryTab> {
                         ),
                       ),
                     ),
-                    Text(
-                      _formatLogTime(log.timeStr, lang),
-                      style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      flex: 2,
+                      child: Text(
+                        _formatLogTime(log.timeStr, lang),
+                        textAlign: TextAlign.right,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                      ),
                     ),
                   ],
                 ),

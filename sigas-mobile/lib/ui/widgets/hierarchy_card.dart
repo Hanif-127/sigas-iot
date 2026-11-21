@@ -202,7 +202,8 @@ class _HierarchyLevelCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (isActive)
+                    if (isActive) ...[
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
@@ -219,6 +220,7 @@ class _HierarchyLevelCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 2),

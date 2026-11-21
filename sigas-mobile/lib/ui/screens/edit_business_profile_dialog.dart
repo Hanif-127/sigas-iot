@@ -269,6 +269,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                         const SizedBox(height: 6),
                         DropdownButtonFormField<String>(
                           initialValue: _selectedCategory,
+                          isExpanded: true,
                           decoration: InputDecoration(
                             prefixIcon:
                                 const Icon(Icons.restaurant_menu_rounded, size: 18),
@@ -286,6 +287,7 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                                     value: c,
                                     child: Text(
                                       BusinessProfileOptions.categoryLabel(c, lang),
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(fontSize: 13),
                                     ),
                                   ))
@@ -437,23 +439,26 @@ class _EditBusinessProfileDialogState extends State<EditBusinessProfileDialog> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    lang.t('Jumlah Tabung Terpasang', 'Installed Cylinders Count'),
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.textPrimary,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      lang.t('Jumlah Tabung Terpasang', 'Installed Cylinders Count'),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.textPrimary,
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    lang.t('Total unit tabung aktif', 'Total active cylinder units'),
-                                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                                  ),
-                                ],
+                                    Text(
+                                      lang.t('Total unit tabung aktif', 'Total active cylinder units'),
+                                      style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                                    ),
+                                  ],
+                                ),
                               ),
+                              const SizedBox(width: 8),
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [

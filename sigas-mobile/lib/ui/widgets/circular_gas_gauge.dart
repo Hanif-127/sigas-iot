@@ -148,19 +148,29 @@ class _CircularGasGaugeState extends State<CircularGasGauge>
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  lang.t('KONSENTRASI GAS LPG', 'LPG GAS CONCENTRATION'),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: AppColors.textSecondary,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      lang.t('KONSENTRASI GAS LPG', 'LPG GAS CONCENTRATION'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      '${lang.t("Ambang:", "Threshold:")} ${AppConfig.gasEmergencyPpm.toInt()} PPM',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w500, color: AppColors.textMuted),
+                    ),
+                  ],
                 ),
-              ),
-              Text(
-                '${lang.t("Ambang:", "Threshold:")} ${AppConfig.gasEmergencyPpm.toInt()} PPM',
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w500, color: AppColors.textMuted),
               ),
             ],
           ),
