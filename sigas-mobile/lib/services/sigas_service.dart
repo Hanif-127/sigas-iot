@@ -3149,7 +3149,7 @@ class SigasService extends ChangeNotifier {
       return;
     }
 
-    final clampedSec = durationSeconds.clamp(15, 10800);
+    final clampedSec = max(1, durationSeconds);
     final now = DateTime.now();
     final seq = ++_commandSeq;
     _lastAppValveActionAt[unit.id] = now;
@@ -3365,7 +3365,7 @@ class SigasService extends ChangeNotifier {
   void adjustCookingTimerSeconds(int deltaSeconds) {
     if (_units.isEmpty) return;
     final unit = currentUnit;
-    final newSec = (unit.timerRemainingSec + deltaSeconds).clamp(0, 10800);
+    final newSec = max(0, unit.timerRemainingSec + deltaSeconds);
     final newTarget = (!unit.timerActive || newSec > unit.timerTargetSec)
         ? newSec
         : unit.timerTargetSec;
@@ -3413,7 +3413,7 @@ class SigasService extends ChangeNotifier {
   void setCookingTimerDraftSeconds(int durationSeconds) {
     if (_units.isEmpty) return;
     final unit = currentUnit;
-    final clampedSec = durationSeconds.clamp(15, 10800);
+    final clampedSec = max(1, durationSeconds);
     final now = DateTime.now();
     final seq = ++_commandSeq;
     _pendingTimerCommands[unit.id] = _PendingTimerCommand(

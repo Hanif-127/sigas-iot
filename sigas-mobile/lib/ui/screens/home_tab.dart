@@ -840,17 +840,21 @@ class HomeTab extends StatelessWidget {
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      builder: (ctx) => Material(
+        color: Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
             Center(
               child: Container(
                 width: 40,
@@ -965,7 +969,7 @@ class HomeTab extends StatelessWidget {
               ),
               subtitle: Text(
                 lang.t(
-                  'Panduan sambungkan unit SIGAS ke Wi-Fi dapur (SIGAS-Setup / sigasiot)',
+                  'Panduan sambungkan unit SIGAS ke Wi-Fi dapur (SIGAS-Setup)',
                   'Step-by-step guide to connect SIGAS unit to kitchen Wi-Fi',
                 ),
                 style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
@@ -979,8 +983,11 @@ class HomeTab extends StatelessWidget {
                 }
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
           ],
+              ),
+            ),
+          ),
         ),
       ),
     );

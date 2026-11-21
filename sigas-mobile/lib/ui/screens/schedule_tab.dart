@@ -118,8 +118,8 @@ class _ScheduleTabState extends State<ScheduleTab> {
               children: [
                 Text(
                   lang.t(
-                    'Masukkan durasi timer pemutusan kompor (hingga 180 menit):',
-                    'Enter stove cut-off timer duration (up to 180 minutes):',
+                    'Masukkan durasi timer pemutusan kompor:',
+                    'Enter stove cut-off timer duration:',
                   ),
                   style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
                 ),
@@ -200,13 +200,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Center(
-                  child: Text(
-                    lang.t('Rentang: 15 detik s/d 180 menit', 'Range: 15 seconds up to 180 minutes'),
-                    style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
-                  ),
-                ),
+                const SizedBox(height: 6),
               ],
             ),
           ),
@@ -228,7 +222,8 @@ class _ScheduleTabState extends State<ScheduleTab> {
               onPressed: () {
                 final int m = int.tryParse(minController.text.trim()) ?? 0;
                 final int s = int.tryParse(secController.text.trim()) ?? 0;
-                final total = (m * 60 + s).clamp(15, 10800);
+                final int rawTotal = (m < 0 ? 0 : m) * 60 + (s < 0 ? 0 : s);
+                final int total = rawTotal < 1 ? 1 : rawTotal;
                 Navigator.of(ctx).pop(total);
               },
               child: Text(
@@ -500,7 +495,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                               if (unit.timerActive) {
                                 widget.service.adjustCookingTimerSeconds(-60);
                               } else {
-                                final nextSec = (displayedSec - 60).clamp(15, 10800);
+                                final nextSec = (displayedSec - 60) < 1 ? 1 : (displayedSec - 60);
                                 setState(() {
                                   _draftTimerSeconds = nextSec;
                                 });
@@ -568,7 +563,7 @@ class _ScheduleTabState extends State<ScheduleTab> {
                               if (unit.timerActive) {
                                 widget.service.adjustCookingTimerSeconds(60);
                               } else {
-                                final nextSec = (displayedSec + 60).clamp(15, 10800);
+                                final nextSec = displayedSec + 60;
                                 setState(() {
                                   _draftTimerSeconds = nextSec;
                                 });

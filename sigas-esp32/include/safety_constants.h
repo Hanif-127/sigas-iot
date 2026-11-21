@@ -38,7 +38,7 @@
 // ============================================================================
 // KONSTANTA SMART TIMER MASAK (ROTARY ENCODER KY-040 & APLIKASI MOBILE)
 // ============================================================================
-#define TIMER_MAX_SECONDS        10800  // Maksimal 180 menit (3 jam)
+#define TIMER_MAX_SECONDS        86400  // Maksimal 24 jam agar fleksibel
 #define TIMER_ALARM_DURATION_MS  10000  // Durasi bunyi penanda selesai masak (10 detik)
 #define TIMER_OVERLAY_SHOW_MS    2500   // Tampilkan overlay setel timer di OLED selama 2.5 detik
 

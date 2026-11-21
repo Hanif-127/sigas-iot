@@ -1828,5 +1828,66 @@ void main() {
 
       staffService.dispose();
     });
+
+    testWidgets('Add device sheet renders without overflow and custom timer accepts flexible durations without range limits', (tester) async {
+      LanguageService.instance.setEnglish(false);
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final service = SigasService(enableFirebase: false);
+      service.attachUser(null, isGuest: true);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HomeTab(service: service),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Buka modal Tambah Perangkat Pengaman di layar 360x640 yang sempit -> bebas overflow & tanpa sigasiot
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Tambah Perangkat Pengaman'), findsOneWidget);
+      expect(find.textContaining('sigasiot'), findsNothing);
+
+      Navigator.of(tester.element(find.text('Tambah Perangkat Pengaman'))).pop();
+      await tester.pumpAndSettle();
+
+      // Buka ScheduleTab dan cek dialog Atur Durasi Timer tanpa rentang tetap
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ScheduleTab(service: service),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.edit_outlined).first);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Atur Durasi Timer'), findsOneWidget);
+      expect(find.textContaining('15 detik s/d 180 menit'), findsNothing);
+      expect(find.textContaining('hingga 180 menit'), findsNothing);
+
+      // Isi fleksibel: 0 menit 5 detik
+      final textFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(textFields.at(0), '0');
+      await tester.enterText(textFields.at(1), '5');
+      await tester.tap(find.text('Terapkan'));
+      await tester.pumpAndSettle();
+
+      expect(service.currentUnit.timerRemainingSec, 5);
+
+      service.dispose();
+    });
   });
 }
