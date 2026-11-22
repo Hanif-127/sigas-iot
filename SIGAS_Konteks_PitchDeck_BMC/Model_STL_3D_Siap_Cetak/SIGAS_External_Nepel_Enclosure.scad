@@ -845,14 +845,9 @@ module sigas_lid_y_nepel() {
             }
         }
         
-        // 5. Lubang Poros Drat M7 Modul Rotary Encoder Bare EC11 (Ø 7.30 mm)
-        translate([ky_cx, ky_cy, 0]) {
-            translate([0, 0, -2])
-                cylinder(d=ky_bush_dia, h=lid_h + 10);
-            // Ceruk tipis 0.5 mm di plafon dalam (Ø 10.5 mm -> aman di dalam kotakan 12.30 x 12.30 mm!)
-            translate([0, 0, ceiling_z - 0.5])
-                cylinder(d=10.5, h=1.0);
-        }
+        // 5. Lubang Poros Drat M7 Modul Rotary Encoder Bare EC11 (Ø 7.30 mm, Plafon Dalam Datar Tanpa Ceruk Lingkaran!)
+        translate([ky_cx, ky_cy, -2])
+            cylinder(d=ky_bush_dia, h=lid_h + 10);
         
         // 6. Kisi Akustik Buzzer Sirine Industri (Ø 22.7 mm pada X = buzzer_cx, Y = buzzer_cy)
         translate([buzzer_cx, buzzer_cy, -2]) {
