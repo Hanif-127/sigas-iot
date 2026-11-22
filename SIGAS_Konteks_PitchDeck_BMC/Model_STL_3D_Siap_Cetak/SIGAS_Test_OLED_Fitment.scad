@@ -34,8 +34,8 @@ oled_pocket_w     = 29.70;  // Lebar rongga kantong PCB OLED (28.80 + 0.90 mm ->
 oled_pocket_h     = 27.90;  // Tinggi rongga kantong PCB OLED (27.00 + 0.90 mm -> muat +0.40 walau maks 27.50!)
 oled_glass_pkt_w  = 27.30;  // Lebar ceruk relief kaca (bebas 0.30/sisi dari 26.70 mm)
 oled_glass_pkt_h  = 19.90;  // Tinggi ceruk relief kaca+COF (19.26 + 0.64 mm)
-oled_glass_rel_z  = 1.75;   // Kedalaman ceruk relief kaca masuk ke plafon atas (1.60 MAX + 0.15 mm)
-oled_cradle_h     = 4.90;   // Tinggi dinding cradle bawah OLED
+oled_glass_rel_z  = 1.25;   // Kedalaman ceruk relief kaca masuk ke plafon atas (1.25 mm -> bibir jendela depan 1.75 mm)
+oled_cradle_h     = 5.90;   // Tinggi dinding cradle bawah OLED (+1.0 mm ruang aman resistor SMD belakang!)
 
 // Ukuran Plat Kupon Uji (mengelilingi cradle 33.3 x 31.5 mm dengan margin pegang + label PIN +Y)
 test_plate_w      = 44.0;   // X: -22.0 .. +22.0 mm
@@ -87,11 +87,11 @@ module sigas_oled_fitment_test_upright() {
         translate([0, -oled_pcb_h/2 + 2.00, ceiling_z + 0.55])
             cube([15.00, 3.20, 1.30], center=true);
 
-        // 4. Jendela Snap-Fit Tembus di Dinding Kiri & Kanan Cradle untuk Back Clamp OLED
-        translate([0, 0, ceiling_z - 4.00]) {
+        // 4. Jendela Snap-Fit Tembus di Dinding Kiri & Kanan Cradle (+1.0 mm jauh dari PCB -> aman SMD 0.5-1.0 mm!)
+        translate([0, 0, ceiling_z - 5.00]) {
             for (sx = [-oled_pocket_w/2 - cradle_wall_t/2, oled_pocket_w/2 + cradle_wall_t/2]) {
-                translate([sx, 0, 1.15])
-                    cube([cradle_wall_t + 1.2, 15.0, 2.30], center=true);
+                translate([sx, 0, 0.95])
+                    cube([cradle_wall_t + 1.2, 15.0, 1.90], center=true);
             }
         }
 
@@ -104,21 +104,14 @@ module sigas_oled_fitment_test_upright() {
     }
 }
 
-// Opsional: modul Back Clamp identik 1:1 dengan GME12864-10 (29.20 x 27.40 mm)
+// Opsional: modul Back Clamp identik 1:1 dengan GME12864-10 (29.20 x 27.40 x 2.80 mm, datar rata di sisi dalam!)
 module sigas_oled_back_cover_ref() {
     clamp_w = oled_pocket_w - 0.50;
     clamp_h = oled_pocket_h - 0.50;
-    clamp_t = 2.20;
-    pad_h   = 0.40;
+    clamp_t = 2.80;
     difference() {
         union() {
             rounded_box(clamp_w, clamp_h, clamp_t, 1.5);
-            translate([3.2, 0.8, clamp_t - 0.1]) cube([5.5, 2.4, pad_h + 0.1]);
-            translate([clamp_w - 8.7, 0.8, clamp_t - 0.1]) cube([5.5, 2.4, pad_h + 0.1]);
-            translate([3.2, 3.0, clamp_t - 0.1]) cube([2.2, clamp_h - 4.2, pad_h + 0.1]);
-            translate([clamp_w - 5.4, 3.0, clamp_t - 0.1]) cube([2.2, clamp_h - 4.2, pad_h + 0.1]);
-            translate([3.2, clamp_h - 3.0, clamp_t - 0.1]) cube([3.0, 2.2, pad_h + 0.1]);
-            translate([clamp_w - 6.2, clamp_h - 3.0, clamp_t - 0.1]) cube([3.0, 2.2, pad_h + 0.1]);
             for (side = [-1, 1]) {
                 x_in  = (side == -1) ? 0.0 : (clamp_w - 0.30);
                 x_tip = (side == -1) ? -0.75 : (clamp_w + 0.10);
@@ -129,9 +122,9 @@ module sigas_oled_back_cover_ref() {
                     }
             }
         }
-        translate([clamp_w/2 - 7.5, clamp_h - 8.5, -1]) cube([15.0, 10.0, clamp_t + pad_h + 3]);
+        translate([clamp_w/2 - 7.5, clamp_h - 8.5, -1]) cube([15.0, 10.0, clamp_t + 3]);
         for (sx = [1.25, clamp_w - 2.40]) {
-            translate([sx, clamp_h/2 - 8.0, -1]) cube([1.15, 16.0, clamp_t + pad_h + 3]);
+            translate([sx, clamp_h/2 - 8.0, -1]) cube([1.15, 16.0, clamp_t + 3]);
         }
         for (gy = [5.5 : 3.5 : clamp_h - 11.5]) {
             translate([5.0, gy, -0.2]) cube([clamp_w - 10.0, 1.2, 0.6]);

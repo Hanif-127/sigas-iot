@@ -175,8 +175,8 @@ oled_pocket_w  = 29.70;  // Lebar rongga kantong PCB OLED (28.80 + 0.90 mm -> te
 oled_pocket_h  = 27.90;  // Tinggi rongga kantong PCB OLED (27.00 + 0.90 mm -> tetap muat +0.40 mm walau PCB maks 27.50 mm!)
 oled_glass_pkt_w = 27.30; // Lebar ceruk relief kaca (bebas 0.30mm/sisi dari 26.70 mm, tepi kiri-kanan PCB 28.80 mm tetap tertumpu!)
 oled_glass_pkt_h = 19.90; // Tinggi ceruk relief kaca+COF (19.26 + 0.64 mm, menyisakan rak FR4 atas-bawah)
-oled_glass_rel_z = 1.75;  // Kedalaman ceruk relief kaca masuk ke plafon (1.60 mm MAX kaca + 0.15 mm gap aman!)
-oled_cradle_h  = 4.90;   // Tinggi dinding cradle bawah OLED (mencakup PCB 1.2mm + Back Clamp 2.6mm + kait 0.9mm)
+oled_glass_rel_z = 1.25;  // Kedalaman ceruk relief kaca masuk ke plafon (1.25 mm -> bibir jendela depan 1.75 mm)
+oled_cradle_h  = 5.90;   // Tinggi dinding cradle OLED (+1.0 mm ruang SMD belakang -> PCB 1.2 + SMD <=1.0 + clamp datar 2.8 mm)
 
 // Sensor Suhu/Kelembaban DHT22 (AM2302: 15.30 x 25.20 x 7.80 mm) - Pemasangan RATA / FLUSH Tutup Atas (Z = lid_h)!
 dht_cx         = 72.0;   // Tengah X di kiri OLED (celah >10 mm ke OLED & 8.3 mm ke sekat)
@@ -836,11 +836,12 @@ module sigas_lid_y_nepel() {
         translate([oled_cx, oled_cy - oled_pcb_h/2 + 2.00, ceiling_z + 0.55])
             cube([15.00, 3.20, 1.30], center=true);
             
-        // 4. Jendela Snap-Fit Tembus di Dinding Kiri & Kanan Cradle untuk Mengunci Back Clamp OLED (Tanpa Baut!)
-        translate([oled_cx, oled_cy, ceiling_z - 4.00]) {
+        // 4. Jendela Snap-Fit Tembus di Dinding Kiri & Kanan Cradle untuk Back Clamp OLED (Digeser +1.0 mm jauh dari PCB -> aman SMD!)
+        // Rentang Z = ceiling_z - 5.00 .. ceiling_z - 3.10 mm (sisa bibir mulut cradle 0.90 mm; posisi clamp datar 2.80 mm tepat menyisakan 1.30 mm di belakang PCB!)
+        translate([oled_cx, oled_cy, ceiling_z - 5.00]) {
             for (sx = [-oled_pocket_w/2 - cradle_wall_t/2, oled_pocket_w/2 + cradle_wall_t/2]) {
-                translate([sx, 0, 1.15])
-                    cube([cradle_wall_t + 1.2, 15.0, 2.30], center=true);
+                translate([sx, 0, 0.95])
+                    cube([cradle_wall_t + 1.2, 15.0, 1.90], center=true);
             }
         }
         
@@ -917,34 +918,16 @@ module sigas_lid_y_nepel() {
 // 9. MODUL: TUTUP BELAKANG PENAHAN OLED (OLED BACK CLAMP COVER - SNAP-FIT NO SCREWS)
 // ==============================================================================
 module sigas_oled_back_cover() {
-    clamp_w = oled_pocket_w - 0.50; // 27.70 mm (clearance 0.25mm per sisi)
-    clamp_h = oled_pocket_h - 0.50; // 28.20 mm
-    clamp_t = 2.20;                 // Tebal plat utama penutup
-    pad_h   = 0.40;                 // Bantalan penekan bingkai tepi FR4 PCB (aman bebas komponen SMD belakang!)
+    clamp_w = oled_pocket_w - 0.50; // 29.20 mm (clearance 0.25mm per sisi)
+    clamp_h = oled_pocket_h - 0.50; // 27.40 mm
+    clamp_t = 2.80;                 // Tebal plat utama penutup datar (aman bebas menekan resistor SMD 0.5-1.0 mm!)
     
     difference() {
         union() {
-            // 1. Plat Utama Penekan PCB OLED (halus rata pada alas cetak Z = 0)
+            // 1. Plat Utama Penekan PCB OLED (Sisi luar Z=0 dan sisi dalam Z=2.80 mm keduanya 100% DATAR RATA bebas tonjolan!)
             rounded_box(clamp_w, clamp_h, clamp_t, 1.5);
-            
-            // 2. Rel Bantalan Tepi Penekan (+Z = clamp_t .. clamp_t + pad_h) — Hanya menekan bingkai sudut/tepi FR4 PCB!
-            // Bantalan sudut bawah (-Y) kiri & kanan (bebas area solder pita flex FPC bawah tengah!)
-            translate([3.2, 0.8, clamp_t - 0.1])
-                cube([5.5, 2.4, pad_h + 0.1]);
-            translate([clamp_w - 8.7, 0.8, clamp_t - 0.1])
-                cube([5.5, 2.4, pad_h + 0.1]);
-            // Tepi kiri & kanan (bebas dari celah pegas snap clip)
-            translate([3.2, 3.0, clamp_t - 0.1])
-                cube([2.2, clamp_h - 4.2, pad_h + 0.1]);
-            translate([clamp_w - 5.4, 3.0, clamp_t - 0.1])
-                cube([2.2, clamp_h - 4.2, pad_h + 0.1]);
-            // Bantalan sudut atas (+Y) kiri & kanan celah pin header 4-pin
-            translate([3.2, clamp_h - 3.0, clamp_t - 0.1])
-                cube([3.0, 2.2, pad_h + 0.1]);
-            translate([clamp_w - 6.2, clamp_h - 3.0, clamp_t - 0.1])
-                cube([3.0, 2.2, pad_h + 0.1]);
 
-            // 3. Sepasang Gigi Kait Snap-Fit Elastis Simetris di Kiri (-X) & Kanan (+X) dengan Chamfer Masuk
+            // 2. Sepasang Gigi Kait Snap-Fit Elastis Simetris di Kiri (-X) & Kanan (+X) dengan Chamfer Masuk
             for (side = [-1, 1]) {
                 x_in  = (side == -1) ? 0.0 : (clamp_w - 0.30);
                 x_tip = (side == -1) ? -0.75 : (clamp_w + 0.10);
@@ -960,12 +943,12 @@ module sigas_oled_back_cover() {
         
         // 1. JENDELA CELAH PIN HEADER 4-PIN OLED (VCC, GND, SCL, SDA) — Terbuka Penuh di Sisi +Y
         translate([clamp_w/2 - 7.5, clamp_h - 8.5, -1])
-            cube([15.0, 10.0, clamp_t + pad_h + 3]);
+            cube([15.0, 10.0, clamp_t + 3]);
             
         // 2. Celah Pegas Lentur Snap Clip di Kiri & Kanan (Membentuk Lengan Pegas 1.25 mm x 16.0 mm Elastis)
         for (sx = [1.25, clamp_w - 2.40]) {
             translate([sx, clamp_h/2 - 8.0, -1])
-                cube([1.15, 16.0, clamp_t + pad_h + 3]);
+                cube([1.15, 16.0, clamp_t + 3]);
         }
         
         // 3. Alur Grip Jari Tipis di Sisi Bawah Luar (Debossed 0.4 mm bebas support)
