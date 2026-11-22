@@ -154,29 +154,29 @@ gx12_flange_dia= 15.2;   // Diameter cincin bahu luar GX12-3 (15.0 mm)
 // Layout V3: Buzzer dipindah ke baris ATAS (+Y); DHT22 + OLED 0.96" + Rotary Encoder EC11 SEBARIS di tengah (Y = 38.0)!
 ui_row_cy      = 38.0;   // Garis sumbu horizontal bersama: DHT22 + Jendela OLED + Poros Encoder
 
-// Layar OLED 0.96" (Drawing Teknis: PCB 27.30 x 27.80 x 1.2 mm, Kaca 26.70 x 19.27 x 1.5 mm, Active 21.74 x 10.86 mm)
-// Pusat area aktif berada +4.20 mm di atas pusat PCB (mengarah ke sisi 4-pin header VCC/GND/SCL/SDA +Y)
-oled_pcb_w     = 27.30;  // Lebar fisik PCB OLED 0.96"
-oled_pcb_h     = 27.80;  // Tinggi fisik PCB OLED 0.96"
-oled_pcb_t     = 1.20;   // Tebal PCB OLED (1.2 mm sesuai drawing)
+// Layar OLED 0.96" GME12864-10 (Drawing Teknis: PCB 28.80±0.50 x 27.00±0.50 x 1.2 mm, Kaca+COF 26.70 x 19.26 mm, Total Tebal 2.80 MAX)
+// Pusat Active Area (21.74 x 10.86) berada +1.90 mm di atas pusat PCB; Kaca+COF 19.26 mm tepat di pusat PCB (Y = 0.00)!
+oled_pcb_w     = 28.80;  // Lebar fisik PCB OLED GME12864-10 (28.80 ± 0.50 mm -> maks 29.30 mm)
+oled_pcb_h     = 27.00;  // Tinggi fisik PCB OLED GME12864-10 (27.00 ± 0.50 mm -> maks 27.50 mm)
+oled_pcb_t     = 1.20;   // Tebal PCB FR4 OLED (1.20 mm sesuai drawing)
 oled_glass_w   = 26.70;  // Lebar kaca panel OLED
-oled_glass_h   = 19.27;  // Tinggi kaca panel OLED
-oled_glass_t   = 1.50;   // Tebal kaca panel OLED (total PCB+Kaca = 2.70 mm)
-oled_active_w  = 21.74;  // Lebar area aktif layar
-oled_active_h  = 10.86;  // Tinggi area aktif layar
-oled_active_off_y = 4.20; // Offset vertikal pusat Active Area dari pusat PCB menuju sisi pin (+Y)
-oled_glass_off_y  = 2.10; // Offset vertikal pusat Kaca Panel dari pusat PCB menuju sisi pin (+Y)
+oled_glass_h   = 19.26;  // Tinggi total kaca + COF bawah sesuai drawing (19.26 mm tepat simetris Y=0)
+oled_glass_t   = 1.60;   // Tinggi kaca depan di atas PCB (total 2.80 MAX - 1.20 PCB = 1.60 mm MAX)
+oled_active_w  = 21.74;  // Lebar area aktif layar (A.A 21.74 mm; V.A 23.74 mm)
+oled_active_h  = 10.86;  // Tinggi area aktif layar (A.A 10.86 mm; V.A 12.86 mm)
+oled_active_off_y = 1.90; // Offset vertikal pusat Active Area/VA dari pusat PCB GME12864-10 menuju sisi 4-pin (+Y)
+oled_glass_off_y  = 0.00; // Pusat rentang Kaca+COF 19.26 mm tepat berada di tengah PCB Y=0!
 oled_cx        = 108.0;  // Tengah ruang elektronik (X = 108.0 mm)
 oled_win_cy    = ui_row_cy; // Y tengah jendela aktif OLED sejajar DHT22 & Encoder (Y = 38.0 mm)
-oled_cy        = oled_win_cy - oled_active_off_y; // Pusat PCB OLED = 33.80 mm agar jendela aktif tepat di Y = 38.0!
-oled_win_w     = 23.60;  // Lebar jendela aktif (21.74 + 1.86 mm margin bevel -> bersih tanpa celah PCB!)
-oled_win_h     = 12.60;  // Tinggi jendela aktif (10.86 + 1.74 mm margin bevel -> seluruh piksel terlihat penuh!)
-oled_pocket_w  = 28.20;  // Lebar rongga kantong PCB OLED (27.30 + 0.90 mm -> slip-fit 0.45 mm/sisi)
-oled_pocket_h  = 28.70;  // Panjang rongga kantong PCB OLED (27.80 + 0.90 mm -> slip-fit 0.45 mm/sisi)
-oled_glass_pkt_w = 27.30; // Lebar ceruk relief kaca (bebas 0.30mm/sisi di kiri-kanan kaca, PCB tetap bertumpu!)
-oled_glass_pkt_h = 20.00; // Tinggi ceruk relief kaca (20.00 mm melindungi kaca 19.27 mm)
-oled_glass_rel_z = 1.65;  // Kedalaman ceruk relief kaca masuk ke plafon atas (1.50 mm kaca + 0.15 mm gap aman!)
-oled_cradle_h  = 4.90;   // Tinggi dinding cradle bawah OLED (mencakup PCB 1.2-1.6mm + Back Clamp + bibir kait 0.9mm)
+oled_cy        = oled_win_cy - oled_active_off_y; // Pusat PCB OLED = 36.10 mm agar jendela aktif tepat di Y = 38.0!
+oled_win_w     = 23.60;  // Lebar jendela aktif (dalam V.A 23.74 mm, bebas 0.93mm/sisi di luar A.A 21.74 mm)
+oled_win_h     = 12.40;  // Tinggi jendela aktif (dalam V.A 12.86 mm, bebas 0.77mm/sisi di luar A.A 10.86 mm)
+oled_pocket_w  = 29.70;  // Lebar rongga kantong PCB OLED (28.80 + 0.90 mm -> tetap muat +0.40 mm walau PCB maks 29.30 mm!)
+oled_pocket_h  = 27.90;  // Tinggi rongga kantong PCB OLED (27.00 + 0.90 mm -> tetap muat +0.40 mm walau PCB maks 27.50 mm!)
+oled_glass_pkt_w = 27.30; // Lebar ceruk relief kaca (bebas 0.30mm/sisi dari 26.70 mm, tepi kiri-kanan PCB 28.80 mm tetap tertumpu!)
+oled_glass_pkt_h = 19.90; // Tinggi ceruk relief kaca+COF (19.26 + 0.64 mm, menyisakan rak FR4 atas-bawah)
+oled_glass_rel_z = 1.75;  // Kedalaman ceruk relief kaca masuk ke plafon (1.60 mm MAX kaca + 0.15 mm gap aman!)
+oled_cradle_h  = 4.90;   // Tinggi dinding cradle bawah OLED (mencakup PCB 1.2mm + Back Clamp 2.6mm + kait 0.9mm)
 
 // Sensor Suhu/Kelembaban DHT22 (AM2302: 15.30 x 25.20 x 7.80 mm) - Pemasangan RATA / FLUSH Tutup Atas (Z = lid_h)!
 dht_cx         = 72.0;   // Tengah X di kiri OLED (celah >10 mm ke OLED & 8.3 mm ke sekat)
@@ -822,16 +822,19 @@ module sigas_lid_y_nepel() {
                 cylinder(d=screw_m3_head, h=4.0);
         }
         
-        // 3. Jendela Layar Aktif OLED 0.96" + Ceruk Kaca + Relief Tonjolan Solder 4-Pin (Tanpa Lubang Baut!)
-        // a. Bukaan jendela aktif layar (23.60 x 12.60 mm) sejajar tepat di Y = oled_win_cy (38.0 mm, sebaris DHT22 & Encoder!)
+        // 3. Jendela Layar Aktif OLED 0.96" GME12864-10 + Ceruk Kaca + Relief 4-Pin & Ekor FPC Bawah
+        // a. Bukaan jendela aktif layar (23.60 x 12.40 mm) sejajar tepat di Y = oled_win_cy (38.0 mm, sebaris DHT22 & Encoder!)
         translate([oled_cx, oled_win_cy, lid_h/2])
             cube([oled_win_w, oled_win_h, lid_h * 3], center=true);
-        // b. Ceruk relief panel kaca OLED (27.30 x 20.00 x 1.65 mm masuk plafon agar kaca tak tertekan, PCB bertumpu tepi!)
+        // b. Ceruk relief panel kaca + COF OLED (27.30 x 19.90 x 1.75 mm masuk plafon agar kaca tak tertekan!)
         translate([oled_cx, oled_cy + oled_glass_off_y, ceiling_z + oled_glass_rel_z/2 - 0.1])
             cube([oled_glass_pkt_w, oled_glass_pkt_h, oled_glass_rel_z + 0.2], center=true);
-        // c. Alur relief tonjolan solder 4-pin header di sisi depan atas (+Y, 1.50 mm dari tepi PCB -> +12.40 mm)
-        translate([oled_cx, oled_cy + oled_pcb_h/2 - 1.50, ceiling_z + 0.85])
-            cube([13.00, 3.00, 1.90], center=true);
+        // c. Alur relief tonjolan solder 4-pin header di sisi +Y (pusat 2.00 mm dari tepi atas PCB -> +11.50 mm)
+        translate([oled_cx, oled_cy + oled_pcb_h/2 - 2.00, ceiling_z + 0.85])
+            cube([13.00, 3.80, 1.90], center=true);
+        // d. Ceruk relief ekor pita flex/FPC terlipat di tepi bawah -Y (menjorok hingga -12.41 mm dari pusat PCB)
+        translate([oled_cx, oled_cy - oled_pcb_h/2 + 2.00, ceiling_z + 0.55])
+            cube([15.00, 3.20, 1.30], center=true);
             
         // 4. Jendela Snap-Fit Tembus di Dinding Kiri & Kanan Cradle untuk Mengunci Back Clamp OLED (Tanpa Baut!)
         translate([oled_cx, oled_cy, ceiling_z - 4.00]) {
@@ -924,10 +927,12 @@ module sigas_oled_back_cover() {
             // 1. Plat Utama Penekan PCB OLED (halus rata pada alas cetak Z = 0)
             rounded_box(clamp_w, clamp_h, clamp_t, 1.5);
             
-            // 2. Rel Bantalan Tepi Penekan (+Z = clamp_t .. clamp_t + pad_h) — Hanya menekan bingkai luar PCB!
-            // Tepi bawah (-Y)
+            // 2. Rel Bantalan Tepi Penekan (+Z = clamp_t .. clamp_t + pad_h) — Hanya menekan bingkai sudut/tepi FR4 PCB!
+            // Bantalan sudut bawah (-Y) kiri & kanan (bebas area solder pita flex FPC bawah tengah!)
             translate([3.2, 0.8, clamp_t - 0.1])
-                cube([clamp_w - 6.4, 2.4, pad_h + 0.1]);
+                cube([5.5, 2.4, pad_h + 0.1]);
+            translate([clamp_w - 8.7, 0.8, clamp_t - 0.1])
+                cube([5.5, 2.4, pad_h + 0.1]);
             // Tepi kiri & kanan (bebas dari celah pegas snap clip)
             translate([3.2, 3.0, clamp_t - 0.1])
                 cube([2.2, clamp_h - 4.2, pad_h + 0.1]);
@@ -1670,23 +1675,23 @@ if (MODE == 0) {
     translate([dht_cx, dht_cy, base_h + 62 + lid_h - 14.0])
         dht22_sensor_realistic();
         
-    // 4. Modul Layar OLED 0.96" Realistis (Drawing 27.30 x 27.80 x 1.2 mm + Kaca 26.70 x 19.27 x 1.5 mm) + Back Clamp
+    // 4. Modul Layar OLED 0.96" GME12864-10 (Drawing 28.80 x 27.00 x 1.2 mm + Kaca 26.70 x 19.26 x 1.6 mm) + Back Clamp
     translate([oled_cx, oled_cy, base_h + 62 + lid_h - lid_top_t - oled_pcb_t - 4.0]) {
-        // PCB Biru 27.30 x 27.80 x 1.2 mm + 4 pin header di tepi +Y (+12.40 mm)
+        // PCB Biru 28.80 x 27.00 x 1.2 mm + 4 pin header di tepi +Y (2.00 mm dari atas = +11.50 mm)
         color([0.10, 0.32, 0.68])
             translate([-oled_pcb_w/2, -oled_pcb_h/2, 0])
             cube([oled_pcb_w, oled_pcb_h, oled_pcb_t]);
-        // Kaca Panel 26.70 x 19.27 x 1.5 mm (+2.10 mm dari pusat PCB) & Area Aktif 21.74 x 10.86 mm (+4.20 mm)
+        // Kaca Panel 26.70 x 19.26 x 1.6 mm (Y=0) & Area Aktif 21.74 x 10.86 mm (+1.90 mm dari pusat PCB)
         color([0.05, 0.05, 0.06])
             translate([-oled_glass_w/2, oled_glass_off_y - oled_glass_h/2, oled_pcb_t])
             cube([oled_glass_w, oled_glass_h, oled_glass_t]);
         color([0.08, 0.55, 0.78])
             translate([-oled_active_w/2, oled_active_off_y - oled_active_h/2, oled_pcb_t + oled_glass_t])
             cube([oled_active_w, oled_active_h, 0.15]);
-        // 4 Pin Header Emas di Sisi Atas (+Y = +12.40 mm) menghadap ke bawah (-Z)
+        // 4 Pin Header Emas di Sisi Atas (+Y = +11.50 mm) menghadap ke bawah (-Z)
         color([0.90, 0.76, 0.25])
             for (px = [-3.81, -1.27, 1.27, 3.81]) {
-                translate([px - 0.3, oled_pcb_h/2 - 1.50 - 0.3, -8.6])
+                translate([px - 0.3, oled_pcb_h/2 - 2.00 - 0.3, -8.6])
                     cube([0.6, 0.6, 11.3]);
             }
         // Tutup Belakang Snap-Fit Clamp OLED (Exploded turun 14mm)

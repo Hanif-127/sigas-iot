@@ -19,7 +19,7 @@ Tabel berikut adalah rincian biaya komponen nyata (*real purchasing cost*) untuk
 | 5 | **Modul Relay 2-Channel 5V Optocoupler** (Pemicu Solenoid 12V & Sirine SFM-27 terisolasi) | 1 pcs | Rp 12.000 | Rp 12.000 | Rp 9.500 | Zona Kanan PCB Pertinak |
 | 6 | **Modul Sensor Gas MQ-6 LPG/Propane** (Analog Output ADC1 terkalibrasi) | 1 pcs | Rp 18.000 | Rp 18.000 | Rp 14.000 | Dalam **Pod Satelit MQ-6** (kabel 1.5 m) |
 | 7 | **Sensor Suhu & Kelembaban DHT22 (AM2302)** (1-Wire digital akurasi $\pm 0.5^\circ\text{C}$) | 1 pcs | Rp 22.000 | Rp 22.000 | Rp 17.000 | Jendela *flush* rata tutup atas (`X=72.0, Y=38.0` $\rightarrow$ `GPIO 27`) |
-| 8 | **Modul Layar OLED 0.96'' I2C SSD1306** (`27.30×27.80×1.2 mm`, kaca `26.70×19.27`, aktif `21.74×10.86`) | 1 pcs | Rp 20.000 | Rp 20.000 | Rp 16.000 | Jendela sebaris (`X=108.0, Y_win=38.0`) + `SIGAS_OLED_Back_Clamp` tanpa baut |
+| 8 | **Modul Layar OLED 0.96'' I2C SSD1306 (GME12864-10)** (`28.80±0.50×27.00±0.50×1.2 mm`, kaca+COF `26.70×19.26`, aktif `21.74×10.86`, tebal `2.80 MAX`) | 1 pcs | Rp 20.000 | Rp 20.000 | Rp 16.000 | Jendela sebaris (`X=108.0, Y_win=38.0`) + `SIGAS_OLED_Back_Clamp` tanpa baut |
 | 9 | **Modul RTC DS3231 I2C + Baterai CR2032** (Pewaktu jadwal tutup toko presisi TCXO) | 1 pcs | Rp 15.000 | Rp 15.000 | Rp 12.000 | Zona Kanan PCB Pertinak (`GPIO 21/22`) |
 | 10 | **Active Piezo Siren SFM-27 Ø 22.7 mm 12V** ($>95\text{ dB}$, continuous beep) | 1 pcs | Rp 10.000 | Rp 10.000 | Rp 8.000 | Baris ATAS tutup (`X=108.0, Y=69.5`, dinding `9.50 mm`) + `SIGAS_Buzzer_Back_Clamp` |
 | 11 | **Rotary Encoder Bare EC11 Non-PCB (`12.25×12.25 mm`) + Knob Topi** (*Smart Cooking Timer* 12-skala dial) | 1 pcs | Rp 8.000 | Rp 8.000 | Rp 6.000 | Sebaris OLED–DHT22 (`X=143.0, Y=38.0`), kotakan `12.30×12.30×4.00 mm` |
