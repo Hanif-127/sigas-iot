@@ -979,58 +979,52 @@ module sigas_universal_bracket() {
     x_outer_L = -cradle_tol - cradle_wall;
     x_outer_R = box_w + cradle_tol + cradle_wall;
 
-    difference() {
-        union() {
-            // A & B. Pelat Punggung 5.0 mm + Dinding Cradle Keliling Bertingkat 4.5 mm x Tinggi 16.5 mm
-            stepped_enclosure_shell(cradle_wall_h, cradle_tol + cradle_wall);
+    union() {
+        difference() {
+            union() {
+                // A & B. Pelat Punggung 5.0 mm + Dinding Cradle Keliling Bertingkat 4.5 mm x Tinggi 16.5 mm
+                stepped_enclosure_shell(cradle_wall_h, cradle_tol + cradle_wall);
 
-            // C. 4 Kuping Sayap Outrigger Tebal 3.5 mm (Pasang Suction Cup Lantai ATAU Sekrup Dinding)
-            for (side = [-1, 1]) {
-                wx_stud = (side == -1) ? -wing_stud_offset : (box_w + wing_stud_offset);
-                wx_join = (side == -1) ? (x_outer_L + cradle_wall/2) : (x_outer_R - cradle_wall/2);
-                wy_list = (side == -1) ? wing_y_L : wing_y_R;
-                hub_dia = (side == -1) ? 18.4 : 26.0;
-                for (wy = wy_list) {
-                    hull() {
-                        translate([wx_stud, wy, 0]) cylinder(r=wing_pad_r, h=wing_t);
-                        translate([wx_join, wy, 0]) cylinder(d=hub_dia, h=wing_t);
+                // C. 4 Kuping Sayap Outrigger Tebal 3.5 mm (Pasang Suction Cup Lantai ATAU Sekrup Dinding)
+                for (side = [-1, 1]) {
+                    wx_stud = (side == -1) ? -wing_stud_offset : (box_w + wing_stud_offset);
+                    wx_join = (side == -1) ? (x_outer_L + cradle_wall/2) : (x_outer_R - cradle_wall/2);
+                    wy_list = (side == -1) ? wing_y_L : wing_y_R;
+                    hub_dia = (side == -1) ? 18.4 : 26.0;
+                    for (wy = wy_list) {
+                        hull() {
+                            translate([wx_stud, wy, 0]) cylinder(r=wing_pad_r, h=wing_t);
+                            translate([wx_join, wy, 0]) cylinder(d=hub_dia, h=wing_t);
+                        }
+                    }
+                }
+
+                // D. 8 Rusuk Segitiga Penopang Sayap (Flanking Buttress Gussets) Anti-Patah / Anti-Lentur
+                // Masuk penuh ke dinding cradle lalu dipotong bersih mengikuti kontur rongga dalam agar nol ujung menggantung!
+                for (side = [-1, 1]) {
+                    gx_in   = (side == -1) ? -2.0 : (box_w - 0.5);
+                    gx_in_w = (side == -1) ? 7.5 : 5.0;
+                    gx_out  = (side == -1) ? (-wing_stud_offset - 2.0) : (box_w + wing_stud_offset - 1.0);
+                    gy_list = (side == -1) ? gusset_y_L : gusset_y_R;
+                    gw      = (side == -1) ? 2.5 : 3.0;
+                    for (gy = gy_list) {
+                        hull() {
+                            // Tumpuan tinggi menyatu ke dinding cradle 16.5 mm (akan dirapikan rata rongga oleh difference utama)
+                            translate([gx_in, gy, wing_t - 0.5])
+                                cube([gx_in_w, gw, cradle_wall_h - wing_t + 0.5]);
+                            // Landasan miring lebar ke sayap 3.5 mm
+                            translate([gx_out, gy, 0])
+                                cube([3.0, gw, wing_t]);
+                        }
                     }
                 }
             }
 
-            // D. 8 Rusuk Segitiga Penopang Sayap (Flanking Buttress Gussets) Anti-Patah / Anti-Lentur
-            // Masuk penuh ke dinding cradle lalu dipotong bersih mengikuti kontur rongga dalam agar nol ujung menggantung!
-            for (side = [-1, 1]) {
-                gx_in   = (side == -1) ? -2.0 : (box_w - 0.5);
-                gx_in_w = (side == -1) ? 7.5 : 5.0;
-                gx_out  = (side == -1) ? (-wing_stud_offset - 2.0) : (box_w + wing_stud_offset - 1.0);
-                gy_list = (side == -1) ? gusset_y_L : gusset_y_R;
-                gw      = (side == -1) ? 2.5 : 3.0;
-                for (gy = gy_list) {
-                    hull() {
-                        // Tumpuan tinggi menyatu ke dinding cradle 16.5 mm (akan dirapikan rata rongga oleh difference utama)
-                        translate([gx_in, gy, wing_t - 0.5])
-                            cube([gx_in_w, gw, cradle_wall_h - wing_t + 0.5]);
-                        // Landasan miring lebar ke sayap 3.5 mm
-                        translate([gx_out, gy, 0])
-                            cube([3.0, gw, wing_t]);
-                    }
-                }
-            }
+            // --- PEMOTONGAN RONGGA BOKS, BUKAAN SELANG/HEX, CELAH JARI MULUS, & LUBANG BAUT ---
 
-            // E. 4 Menara Pin Pengepas Tirus Halus dari Lantai Braket (Tanpa Kait Bawah, Anti-Nyangkut!)
-            // Membagi beban geser X/Y secara merata sekaligus menuntun boks otomatis pas saat ditekan turun!
-            for (p = shear_pins) {
-                translate([p[0], p[1], cradle_floor_t - 0.4])
-                    tapered_shear_lug(bw=6.8, bd=10.6, tw=4.4, td=8.2, h=shear_pin_h + 0.4);
-            }
-        }
-
-        // --- PEMOTONGAN RONGGA BOKS, BUKAAN SELANG/HEX, CELAH JARI MULUS, & LUBANG BAUT ---
-
-        // 0. Rongga Dalam Cradle Pas Kontur Bertingkat Boks (Sekaligus Merapikan Sisi Dalam Semua Rusuk Gusset)
-        translate([0, 0, cradle_floor_t])
-            stepped_enclosure_shell(cradle_wall_h + 6, cradle_tol);
+            // 0. Rongga Dalam Cradle Pas Kontur Bertingkat Boks (Sekaligus Merapikan Sisi Dalam Semua Rusuk Gusset)
+            translate([0, 0, cradle_floor_t])
+                stepped_enclosure_shell(cradle_wall_h + 6, cradle_tol);
 
         // 1. Bukaan Zona Hex & Selang Gas Depan (-Y) & Belakang (+Y) Mengikuti Bukaan Rapat 24.0 mm (X = 15.7 .. 40.7 mm)
         // Di atas elevasi parit solenoid (Z >= 3.5 mm), potongan dilebihkan 0.5 mm melewati 22.8/65.2 agar 100% bebas artefak coplanar F5!
@@ -1092,78 +1086,87 @@ module sigas_universal_bracket() {
             }
         }
 
-        // 5. Parit Ruang Mengambang 1.50 mm (Z = 3.50 .. 5.00 mm) & Ceruk 2 Baut L M5 (Z = 1.85 .. 3.50 mm) di Zona Solenoid
-        translate([11.5, floor_relief_y, cradle_base_t])
-            cube([34.0, box_d - 2*floor_relief_y, cradle_float_t + 0.5]);
-        translate([sol_cx, sol_cy, 0]) {
-            translate([-sol_hole_dx/2, sol_hole_dy/2, 0]) {
-                hull() {
-                    translate([0, 0, cradle_base_t - sol_shcs_brk_rec])
-                        cylinder(d=sol_shcs_dk, h=sol_shcs_brk_rec + 0.6);
-                    translate([0, 1.0, cradle_base_t - sol_shcs_brk_rec])
-                        cylinder(d=sol_shcs_dk, h=sol_shcs_brk_rec + 0.6);
+            // 5. Parit Ruang Mengambang 1.50 mm (Z = 3.50 .. 5.00 mm) & Ceruk 2 Baut L M5 (Z = 1.85 .. 3.50 mm) di Zona Solenoid
+            // Bentang X = 12.2 .. 44.2 mm (simetris di sol_cx=28.2 ± 16.0 mm): lega >1.1 mm dari kepala M5 (13.3..43.1) & menyisakan bahu 1.0 mm di samping pin kiri!
+            translate([12.2, floor_relief_y, cradle_base_t])
+                cube([32.0, box_d - 2*floor_relief_y, cradle_float_t + 0.5]);
+            translate([sol_cx, sol_cy, 0]) {
+                translate([-sol_hole_dx/2, sol_hole_dy/2, 0]) {
+                    hull() {
+                        translate([0, 0, cradle_base_t - sol_shcs_brk_rec])
+                            cylinder(d=sol_shcs_dk, h=sol_shcs_brk_rec + 0.6);
+                        translate([0, 1.0, cradle_base_t - sol_shcs_brk_rec])
+                            cylinder(d=sol_shcs_dk, h=sol_shcs_brk_rec + 0.6);
+                    }
+                }
+                translate([sol_hole_dx/2, -sol_hole_dy/2, 0]) {
+                    hull() {
+                        translate([0, 0, cradle_base_t - sol_shcs_brk_rec])
+                            cylinder(d=sol_shcs_dk, h=sol_shcs_brk_rec + 0.6);
+                        translate([0, -1.0, cradle_base_t - sol_shcs_brk_rec])
+                            cylinder(d=sol_shcs_dk, h=sol_shcs_brk_rec + 0.6);
+                    }
                 }
             }
-            translate([sol_hole_dx/2, -sol_hole_dy/2, 0]) {
-                hull() {
-                    translate([0, 0, cradle_base_t - sol_shcs_brk_rec])
-                        cylinder(d=sol_shcs_dk, h=sol_shcs_brk_rec + 0.6);
-                    translate([0, -1.0, cradle_base_t - sol_shcs_brk_rec])
-                        cylinder(d=sol_shcs_dk, h=sol_shcs_brk_rec + 0.6);
+
+            // 5b. Lubang Terusan Ventilasi Drain Gas di Bawah Solenoid (Ø 6.5 mm menembus plat 3.50 mm parit solenoid)
+            for (vy = [-15.0, 15.0]) {
+                translate([sol_cx, sol_cy + vy, -1])
+                    cylinder(d=6.5, h=cradle_base_t + 2);
+            }
+
+            // 6. 4 Lubang Baut M4 Serbaguna pada Kuping Sayap
+            // (Untuk 4x Suction Cup Ø 40 mm di Lantai ATAU copot kop & pasang 4x sekrup M4 ke Dinding!)
+            for (side = [-1, 1]) {
+                wx_stud = (side == -1) ? -wing_stud_offset : (box_w + wing_stud_offset);
+                wy_list = (side == -1) ? wing_y_L : wing_y_R;
+                for (wy = wy_list) {
+                    translate([wx_stud, wy, -1])
+                        cylinder(d=suction_stud_dia, h=wing_t + 2);
                 }
+            }
+
+            // 7. 2 Lubang Sekrup Dinding Tersembunyi Tambahan di Punggung Tengah Braket (Countersunk Rata!)
+            for (hx = [72.0, 132.0]) {
+                translate([hx, box_d/2, -1])
+                    cylinder(d=4.8, h=cradle_floor_t + 2);
+                translate([hx, box_d/2, cradle_floor_t - 2.4])
+                    cylinder(d1=4.8, d2=9.2, h=2.6);
             }
         }
 
-        // 5b. Lubang Terusan Ventilasi Drain Gas di Bawah Solenoid (Ø 6.5 mm menembus plat 3.50 mm parit solenoid)
-        for (vy = [-15.0, 15.0]) {
-            translate([sol_cx, sol_cy + vy, -1])
-                cylinder(d=6.5, h=cradle_base_t + 2);
+        // E. 4 Menara Pin Pengepas Tirus Halus dari Lantai Braket (Diletakkan di Luar Rongga #0 agar Tidak Terpotong!)
+        // Membagi beban geser X/Y secara merata ke 4 soket tirus alas boks tanpa kait bawah (Straight Drop-In / Lift-Out)!
+        for (p = shear_pins) {
+            translate([p[0], p[1], cradle_floor_t - 0.4])
+                tapered_shear_lug(bw=6.8, bd=10.6, tw=4.4, td=8.2, h=shear_pin_h + 0.4);
         }
 
-        // 6. 4 Lubang Baut M4 Serbaguna pada Kuping Sayap
-        // (Untuk 4x Suction Cup Ø 40 mm di Lantai ATAU copot kop & pasang 4x sekrup M4 ke Dinding!)
+        // F. Gigi Klep Pengunci Cepat (45° Ramah Masuk + 65° Kunci Kuat Bawah) & Tuas Tarik Lebar Ber-Fillet Anti-Support
+        // Posisi Z mengikuti boks yang duduk pada Z = cradle_floor_t (5.0 mm)!
         for (side = [-1, 1]) {
-            wx_stud = (side == -1) ? -wing_stud_offset : (box_w + wing_stud_offset);
-            wy_list = (side == -1) ? wing_y_L : wing_y_R;
-            for (wy = wy_list) {
-                translate([wx_stud, wy, -1])
-                    cylinder(d=suction_stud_dia, h=wing_t + 2);
-            }
-        }
+            x_in_face = (side == -1) ? -cradle_tol : (box_w + cradle_tol);
+            translate([x_in_face, 0, 0]) scale([side, 1, 1]) {
+                // Ceruk boks berada pada Z_rakit = 5.0 + 3.5 .. 5.0 + 10.3 = 8.5 .. 15.3 mm; arah gigi ke dalam (-t lokal)
+                translate([1.0, 36.5, 0])
+                    hull() {
+                        // Pangkal tertanam solid di dalam lengan pegas (t=1.0 -> aman dalam tirus >=2.05mm): Z = 8.5 .. 14.8 mm
+                        translate([0, 0, cradle_floor_t + side_klep_z0])
+                            cube([0.2, 12.0, 6.3]);
+                        // Puncak gigi masuk 1.25 mm ke ceruk boks: bawah curam ~65° (anti jatuh!), atas landai 45° (auto-klik!)
+                        translate([-1.0 - 1.25, 0.8, cradle_floor_t + side_klep_z0 + 0.6])
+                            cube([0.2, 10.4, 4.3]);
+                    }
 
-        // 7. 2 Lubang Sekrup Dinding Tersembunyi Tambahan di Punggung Tengah Braket (Countersunk Rata!)
-        for (hx = [72.0, 132.0]) {
-            translate([hx, box_d/2, -1])
-                cylinder(d=4.8, h=cradle_floor_t + 2);
-            translate([hx, box_d/2, cradle_floor_t - 2.4])
-                cylinder(d1=4.8, d2=9.2, h=2.6);
-        }
-    }
-
-    // F. Gigi Klep Pengunci Cepat (45° Ramah Masuk + 65° Kunci Kuat Bawah) & Tuas Tarik Lebar Ber-Fillet Anti-Support
-    // Posisi Z mengikuti boks yang duduk pada Z = cradle_floor_t (5.0 mm)!
-    for (side = [-1, 1]) {
-        x_in_face = (side == -1) ? -cradle_tol : (box_w + cradle_tol);
-        translate([x_in_face, 0, 0]) scale([side, 1, 1]) {
-            // Ceruk boks berada pada Z_rakit = 5.0 + 3.5 .. 5.0 + 10.3 = 8.5 .. 15.3 mm; arah gigi ke dalam (-t lokal)
-            translate([1.0, 36.5, 0])
+                // Tuas Kuping Tarik Jempol Siku-Siku Tegas + Talang Datar 45° Bawah (Y = 35.4 .. 43.4, Opsi 1: Bebas Support & Tajam Bersih!)
                 hull() {
-                    // Pangkal tertanam solid di dalam lengan pegas (t=1.0 -> aman dalam tirus >=2.05mm): Z = 8.5 .. 14.8 mm
-                    translate([0, 0, cradle_floor_t + side_klep_z0])
-                        cube([0.2, 12.0, 6.3]);
-                    // Puncak gigi masuk 1.25 mm ke ceruk boks: bawah curam ~65° (anti jatuh!), atas landai 45° (auto-klik!)
-                    translate([-1.0 - 1.25, 0.8, cradle_floor_t + side_klep_z0 + 0.6])
-                        cube([0.2, 10.4, 4.3]);
+                    // Pangkal tertanam solid di dalam lengan pegas (t=1.2..2.2, Y=35.4..43.4, Z=6.7..16.0)
+                    translate([1.2, 35.4, cradle_floor_t + 1.7])
+                        cube([1.0, 8.0, cradle_wall_h - cradle_floor_t - 2.2]);
+                    // Bibir tarik siku-siku tegas (menonjol ke t = 7.50 mm -> 3.0 mm di luar dinding, talang datar 45° bebas support!)
+                    translate([7.3, 35.8, cradle_floor_t + 7.1])
+                        cube([0.2, 7.2, cradle_wall_h - cradle_floor_t - 7.6]);
                 }
-
-            // Tuas Kuping Tarik Jempol Siku-Siku Tegas + Talang Datar 45° Bawah (Y = 35.4 .. 43.4, Opsi 1: Bebas Support & Tajam Bersih!)
-            hull() {
-                // Pangkal tertanam solid di dalam lengan pegas (t=1.2..2.2, Y=35.4..43.4, Z=6.7..16.0)
-                translate([1.2, 35.4, cradle_floor_t + 1.7])
-                    cube([1.0, 8.0, cradle_wall_h - cradle_floor_t - 2.2]);
-                // Bibir tarik siku-siku tegas (menonjol ke t = 7.50 mm -> 3.0 mm di luar dinding, talang datar 45° bebas support!)
-                translate([7.3, 35.8, cradle_floor_t + 7.1])
-                    cube([0.2, 7.2, cradle_wall_h - cradle_floor_t - 7.6]);
             }
         }
     }
