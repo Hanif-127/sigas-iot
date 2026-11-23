@@ -232,9 +232,9 @@ cradle_wall_h    = 16.5; // Ketinggian dinding sudut & stopper bawah (Z = 5..16.
 wing_t           = 3.50; // Tebal kuping sayap rata dengan plat dasar 3.50 mm + 8 rusuk penopang segitiga di kedua sisi
 wing_stud_offset = 13.5; // Jarak sumbu M4 ke luar sisi kiri/kanan boks (mur 13 mm bebas jari!)
 wing_pad_r       = 10.5; // Radius kuping luar (lebar total braket = 213.0 mm < 220 mm bed)
-wing_y_L         = [23.5, 64.5]; // Pitch sayap kiri 41.0 mm (> Ø 40 mm karet, pas dinding Y=19..69)
+wing_y_L         = [21.5, 66.5]; // Pitch sayap kiri disamakan 45.0 mm (sejajar & searah wing_y_R agar 2 kop Ø40mm tidak nabrak saat ditempelkan!)
 wing_y_R         = [21.5, 66.5]; // Pitch sayap kanan 45.0 mm (dinding penuh Y=0..88)
-gusset_y_L       = [14.2, 30.7, 54.8, 71.3]; // 4 rusuk kiri mengapit kuping kiri & rata tepi celah Y=33.2 / Y=54.8
+gusset_y_L_in    = [29.0, 56.5]; // 2 rusuk dalam kiri pengapit kuping (bebas mur Ø13mm >=1.0mm & menyambung pilar Y=29..33.2 / 54.8..59)
 gusset_y_R       = [10.0, 30.2, 54.8, 75.0]; // 4 rusuk kanan mengapit kuping kanan & rata tepi celah Y=33.2 / Y=54.8
 
 // Sistem Lepas-Pasang Ramah (Straight Drop-In / Lift-Out, Pembagi Beban 6 Titik, 0 Lubang Tembus)
@@ -984,21 +984,33 @@ module sigas_universal_bracket() {
 
                 // D. 8 Rusuk Segitiga Penopang Sayap (Flanking Buttress Gussets) Anti-Patah / Anti-Lentur
                 // Masuk penuh ke dinding cradle lalu dipotong bersih mengikuti kontur rongga dalam agar nol ujung menggantung!
-                for (side = [-1, 1]) {
-                    gx_in   = (side == -1) ? -2.0 : (box_w - 0.5);
-                    gx_in_w = (side == -1) ? 7.5 : 5.0;
-                    gx_out  = (side == -1) ? (-wing_stud_offset - 2.0) : (box_w + wing_stud_offset - 1.0);
-                    gy_list = (side == -1) ? gusset_y_L : gusset_y_R;
-                    gw      = (side == -1) ? 2.5 : 3.0;
-                    for (gy = gy_list) {
-                        hull() {
-                            // Tumpuan tinggi menyatu ke dinding cradle 16.5 mm (akan dirapikan rata rongga oleh difference utama)
-                            translate([gx_in, gy, wing_t - 0.5])
-                                cube([gx_in_w, gw, cradle_wall_h - wing_t + 0.5]);
-                            // Landasan miring lebar ke sayap 3.5 mm
-                            translate([gx_out, gy, 0])
-                                cube([3.0, gw, wing_t]);
-                        }
+                // Sisi kanan: 4 rusuk lurus; Sisi kiri (wing_y_L = [21.5, 66.5]): 2 rusuk dalam lurus + 2 rusuk luar mengikuti sudut R9.85 & bebas mur Ø13mm!
+                for (gy = gusset_y_L_in) {
+                    hull() {
+                        translate([-2.0, gy, wing_t - 0.5])
+                            cube([7.5, 2.5, cradle_wall_h - wing_t + 0.5]);
+                        translate([-wing_stud_offset - 2.0, gy, 0])
+                            cube([3.0, 2.5, wing_t]);
+                    }
+                }
+                for (sy_dir = [-1, 1]) {
+                    gy_in  = (sy_dir == -1) ? 16.0 : (box_d - 18.5);
+                    gy_out = (sy_dir == -1) ? 11.9 : (box_d - 14.3);
+                    hull() {
+                        // Tumpuan tinggi tertanam presisi di tengah ketebalan sudut lengkung cradle (X=1.0..4.2, Y=16..18.5 / 69.5..72)
+                        translate([1.0, gy_in, wing_t - 0.5])
+                            cube([3.2, 2.5, cradle_wall_h - wing_t + 0.5]);
+                        // Landasan luar menempel aman di dalam sayap 3.5 mm (jarak >=0.96 mm dari tepi mur Ø13 mm!)
+                        translate([-14.5, gy_out, 0])
+                            cube([3.0, 2.4, wing_t]);
+                    }
+                }
+                for (gy = gusset_y_R) {
+                    hull() {
+                        translate([box_w - 0.5, gy, wing_t - 0.5])
+                            cube([5.0, 3.0, cradle_wall_h - wing_t + 0.5]);
+                        translate([box_w + wing_stud_offset - 1.0, gy, 0])
+                            cube([3.0, 3.0, wing_t]);
                     }
                 }
             }
@@ -1026,7 +1038,7 @@ module sigas_universal_bracket() {
         // Berhenti tepat di batas tangen sudut (Y=24 & Y=64 kiri) dan tepat menyentuh tepi rusuk kanan -> NOL sirip tipis / gigitan sudut!
         for (side = [-1, 1]) {
             cx_cut   = (side == -1) ? (x_outer_L - 1) : (box_w + cradle_tol - 0.5);
-            y_ranges = (side == -1) ? [[24.0, 30.7], [57.3, 64.0]] : [[13.0, 30.2], [57.8, 75.0]];
+            y_ranges = (side == -1) ? [[24.0, 29.0], [59.0, 64.0]] : [[13.0, 30.2], [57.8, 75.0]];
             for (yr = y_ranges) {
                 translate([cx_cut, yr[0], wing_t + 2.8])
                     cube([cradle_wall + 2.0, yr[1] - yr[0], cradle_wall_h + 6]);
