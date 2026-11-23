@@ -58,12 +58,15 @@ Kami menambahkan **1 unit Rotary Encoder Switch Bare (Non-PCB EC11)** di **permu
      2. Buzzer membunyikan **nada pemberitahuan ramah** (*3x short melody beep*: `"Masakan Selesai"` — berbeda dari raungan sirine panjang saat kebocoran gas).
      3. Aplikasi mobile SIGAS menerima *push notification*: **"⏲️ Timer Masakan Selesai — Kompor Otomatis Dimatikan"**.
 
-### B. Spesifikasi Teknis & Integrasi Hardware Rotary Encoder EC11 Bare (Non-PCB)
+### B. Spesifikasi Teknis & Integrasi Hardware Rotary Encoder EC11 Bare (Non-PCB) + 2× Kapasitor Milar `103`
 * **Spesifikasi Modul EC11 Bare:**
   * Resolusi: **20 Pulses per Revolution (20 PPR)** dengan 20 klik mekanis (*detent*), rotasi $360^\circ$ kontinu.
   * Sakelar Tekan Internal (`SW`): *Active-LOW push switch* saat poros ditekan.
-  * Dimensi Fisik Bodi Bare: **`12,25 × 12,25 mm`** (dikunci dalam kotakan dalam penahan **`12,30 × 12,30 mm`**, tinggi dinding **`4,00 mm`** tanpa dinding PCB sekunder), leher drat panel **`M7 × 0,75 mm` (`Ø 7,30 mm` lubang boks)**, poros `Ø 6,0 mm` dengan kenop topi `Ø 15,0 mm`.
+  * Dimensi Fisik Bodi Bare: **`12,25 × 12,25 mm`** (dikunci dalam kotakan dalam penahan **`12,30 × 12,30 mm`**, tinggi dinding **`4,00 mm`** dengan plafon dalam datar rata tanpa dinding PCB sekunder), leher drat panel **`M7 × 0,75 mm` (`Ø 7,30 mm` lubang boks)**, poros `Ø 6,0 mm` dengan kenop topi `Ø 15,0 mm`, berlabel universal **`"CONTROL"`** di atas kenop dan **`"↺  OK  ↻"`** di bawah kenop.
   * Pinout ke ESP32 DevKit V1 (*internal `INPUT_PULLUP`*): `A (CLK)` $\rightarrow$ **`GPIO 25`**, `B (DT)` $\rightarrow$ **`GPIO 26`**, `SW1` $\rightarrow$ **`GPIO 32`**, kaki tengah `C` & `SW2` $\rightarrow$ `GND` (sedangkan Tombol Override Belakang di `Y = 88,0` tetap di **`GPIO 4`**).
+  * **Filter Peredam Getaran Kontak (*Hardware RC Debouncing* dengan `2× Kapasitor Milar 103 / 10 nF`):**
+    * Karena menggunakan encoder bare non-PCB, ditambahkan **2 buah Kapasitor Milar `103` (`10 nF / 0,01 µF`, `100V`)** yang dipasang paralel dari **`Kaki A (CLK / GPIO 25)` ke `GND (C)`** dan dari **`Kaki B (DT / GPIO 26)` ke `GND (C)`**.
+    * Bersama resistor `INPUT_PULLUP` internal ESP32 ($\approx 45\text{ k}\Omega$), kapasitor milar `103` ini membentuk filter *low-pass RC* ($\tau \approx 0,45\text{ ms}$) yang meredam *contact bounce* mekanis secara perangkat keras sehingga putaran kenop sangat presisi tanpa loncatan nilai palsu.
 
 ---
 

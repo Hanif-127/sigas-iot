@@ -318,20 +318,25 @@ Seluruh definisi pin resmi tersimpan di [`sigas-esp32/include/config.h`](file://
 | **Sensor Suhu/Kelembaban DHT22** | `PIN_DHT` | **GPIO 27** | Data 1-Wire (+ pull-up) pantau overheat dapur |
 | **Relay Ch 1 — Sirine Buzzer SFM-27** | `PIN_RELAY_BUZZER` | **GPIO 18** | Output Active ke Optocoupler IN1, beban 12V |
 | **Relay Ch 2 — Solenoid Valve NC** | `PIN_RELAY_SOLENOID` | **GPIO 19** | Output Active ke Optocoupler IN2, katup 2W-025-08 12V DC |
-| **Tombol Override Samping 12mm** | `PIN_BUTTON` | **GPIO 4** | Active-LOW (`INPUT_PULLUP`): Mute (<2.5s), Override (2.5–8s), AP (>8s) |
-| **I2C Data (OLED 0.96" & RTC DS3231)** | `PIN_I2C_SDA` | **GPIO 21** | Bus I2C bersama (OLED `0x3C`, RTC DS3231 `0x68`) |
+| **Tombol Override Belakang 12mm** | `PIN_BUTTON` | **GPIO 4** | Active-LOW (`INPUT_PULLUP`), dinding belakang `+Y = 88.0, X = 120.0`: Mute (<2.5s), Override (2.5–8s), AP (>8s) |
+| **I2C Data (OLED 0.96" & RTC DS3231)** | `PIN_I2C_SDA` | **GPIO 21** | Bus I2C bersama (OLED GME12864-10 `0x3C`, RTC DS3231 `0x68`) |
 | **I2C Clock (OLED 0.96" & RTC DS3231)**| `PIN_I2C_SCL` | **GPIO 22** | Bus I2C bersama |
-| **Rotary Encoder Timer — CLK** | `PIN_ROTARY_CLK` | **GPIO 25** | Kanal A (`KY-040`), deteksi pulsa putar Timer Masak (atas tutup) |
-| **Rotary Encoder Timer — DT** | `PIN_ROTARY_DT` | **GPIO 26** | Kanal B (`KY-040`), penentu arah CW/CCW |
-| **Rotary Encoder Timer — SW** | `PIN_ROTARY_SW` | **GPIO 32** | Active-LOW (`INPUT_PULLUP`), tekan kenop Start/Pause/Reset Timer |
+| **Rotary Encoder EC11 — CLK (A)** | `PIN_ROTARY_CLK` | **GPIO 25** | Kanal A (`INPUT_PULLUP`) + **Kapasitor Milar `103` (`10 nF`) ke `GND (C)`** (*hardware debounce*) |
+| **Rotary Encoder EC11 — DT (B)** | `PIN_ROTARY_DT` | **GPIO 26** | Kanal B (`INPUT_PULLUP`) + **Kapasitor Milar `103` (`10 nF`) ke `GND (C)`** (*hardware debounce*) |
+| **Rotary Encoder EC11 — SW (Push)** | `PIN_ROTARY_SW` | **GPIO 32** | Active-LOW (`INPUT_PULLUP`, `SW2` ke `GND`), tekan kenop Start/Pause/OK & tahan 2s Reset Timer |
 
-### Pengkabelan Konektor Luar Boks Utama
-- **Soket Aviation Plug 3-Pin `GX12-3` (`12 mm` Depan, label `SENSOR`):**
+### Pengkabelan Konektor Luar Boks Utama & Filter Debounce Encoder
+- **Rotary Encoder Bare EC11 (Tutup Atas `X = 143.0, Y = 38.0`, Label `"CONTROL"` & `"↺ OK ↻"`):**
+  - `Kaki A (CLK)` $\rightarrow$ `GPIO 25` + paralel **Kapasitor Milar `103` (`10 nF / 0.01 µF`) ke `GND`**
+  - `Kaki B (DT)` $\rightarrow$ `GPIO 26` + paralel **Kapasitor Milar `103` (`10 nF / 0.01 µF`) ke `GND`**
+  - `Kaki C (Tengah)` & `Kaki SW2` $\rightarrow$ `GND`
+  - `Kaki SW1` $\rightarrow$ `GPIO 32`
+- **Soket Aviation Plug 3-Pin `GX12-3` (`12 mm` Dinding Depan `-Y`, `X = 88.0, Z = 45.0`, label `SENSOR`):**
   - `Pin 1`: `+5V` (dari keluaran Buck Converter LM2596/Mini360 ke pemanas MQ-6)
   - `Pin 2`: `GND` (Ground bersama)
   - `Pin 3`: `SIGNAL (AOUT)` $\rightarrow$ `GPIO 34`
-- **Soket DC Barrel Gold `2.1×5.5 mm` (`M8×1` Depan Area 1, label `12V DC`):**
-  - Pin Tengah (*Center Positive*): `+12V` $\rightarrow$ input Buck Converter 5V (ESP32/sensor) + jalur `COM` Relay Solenoid 12V & Buzzer SFM-27
+- **Soket DC Barrel Gold `2.1×5.5 mm` (`M8×1` Dinding Samping Kanan `+X = 165.0`, `Y = 44.0, Z = 45.0`, label `12V DC`):**
+  - Pin Tengah (*Center Positive*): `+12V` (dari Adaptor SNI `12V 2A/3A` atau Aki `12V`) $\rightarrow$ input Buck Converter 5V (ESP32/sensor) + jalur `COM` Relay Solenoid 12V & Buzzer SFM-27
   - Selongsong Luar (*Outer Sleeve*): `GND`
 
 ---

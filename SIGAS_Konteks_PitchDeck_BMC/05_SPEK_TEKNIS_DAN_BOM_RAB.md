@@ -22,7 +22,7 @@ Tabel berikut adalah rincian biaya komponen nyata (*real purchasing cost*) untuk
 | 8 | **Modul Layar OLED 0.96'' I2C SSD1306 (GME12864-10)** (`28.80±0.50×27.00±0.50×1.2 mm`, kaca+COF `26.70×19.26`, aktif `21.74×10.86`, tebal `2.80 MAX`) | 1 pcs | Rp 20.000 | Rp 20.000 | Rp 16.000 | Jendela sebaris (`X=108.0, Y_win=38.0`) + `SIGAS_OLED_Back_Clamp` tanpa baut |
 | 9 | **Modul RTC DS3231 I2C + Baterai CR2032** (Pewaktu jadwal tutup toko presisi TCXO) | 1 pcs | Rp 15.000 | Rp 15.000 | Rp 12.000 | Zona Kanan PCB Pertinak (`GPIO 21/22`) |
 | 10 | **Active Piezo Siren SFM-27 Ø 22.7 mm 12V** ($>95\text{ dB}$, continuous beep) | 1 pcs | Rp 10.000 | Rp 10.000 | Rp 8.000 | Baris ATAS tutup (`X=108.0, Y=69.5`, dinding `9.50 mm`) + `SIGAS_Buzzer_Back_Clamp` |
-| 11 | **Rotary Encoder Bare EC11 Non-PCB (`12.25×12.25 mm`) + Knob Topi** (*Smart Cooking Timer* 12-skala dial) | 1 pcs | Rp 8.000 | Rp 8.000 | Rp 6.000 | Sebaris OLED–DHT22 (`X=143.0, Y=38.0`), kotakan `12.30×12.30×4.00 mm` |
+| 11 | **Rotary Encoder Bare EC11 Non-PCB (`12.25×12.25 mm`) + Knob Topi + 2× Kapasitor Milar `103` (`10 nF`)** (*Kontrol `"CONTROL"` / `"↺ OK ↻"` & Filter Hardware Debounce*) | 1 set | Rp 8.000 | Rp 8.000 | Rp 6.000 | Sebaris OLED–DHT22 (`X=143.0, Y=38.0`), kotakan datar `12.30×12.30×4.00 mm` + `2× Milar 103` ke `GND` |
 | 12 | **Tombol Sakelar Logam Push Button 12 mm Momentary** (*Override / Mute / AP WiFi*) | 1 pcs | Rp 7.000 | Rp 7.000 | Rp 5.500 | Dinding belakang `+Y` seberang GX12-3 (`X=120.0, Y=88.0, Z=45.0, Ø 12.30 mm`, `45 mm` dari `+X=165`) |
 | 13 | **DC Step-Down Buck Converter LM2596 / Mini360** (12V $\rightarrow$ 5V stabil untuk ESP32 & sensor) | 1 pcs | Rp 8.000 | Rp 8.000 | Rp 6.000 | Zona Kanan PCB Pertinak |
 | 14 | **Socket DC Barrel Gold 2.1 × 5.5 mm (M8×1 Double-Flat)** (Input daya 12V) | 1 pcs | Rp 3.500 | Rp 3.500 | Rp 2.500 | Dinding samping kanan `+X` (`X=165.0, Y=44.0, Z=45.0`, Label `"12V DC"`) |
@@ -65,26 +65,76 @@ Semua pinout dirancang agar tidak tumpang tindih dan kompatibel dengan mikrokont
 | `MQ-6 AOUT` | `GPIO 34` (ADC1 Channel 6) | Input sinyal analog konsentrasi gas LPG (aman saat WiFi aktif) |
 | `DHT22 DATA` | `GPIO 27` | Sensor suhu & kelembaban lingkungan dapur |
 
-### C. Aktuator, Rotary Cooking Timer (EC11 Bare) & Tombol Override Belakang (`+Y`)
-| Perangkat | Pin Komponen | Pin ESP32 (`config.h`) | Keterangan Sirkuit |
+### C. Aktuator, Rotary Encoder EC11 Bare (+ 2× Kapasitor Milar `103`) & Tombol Override Belakang (`+Y`)
+| Perangkat | Pin Komponen | Pin ESP32 (`config.h`) / Jalur | Keterangan Sirkuit & Filter Hardware |
 | :--- | :---: | :---: | :--- |
 | **Relay Ch 1 (Sirine Buzzer 12V)** | `IN1` | `GPIO 18` | Pemicu *Active LOW* membunyikan Piezo SFM-27 ($>95\text{ dB}$) |
 | **Relay Ch 2 (Solenoid 12V NC)** | `IN2` | `GPIO 19` | Pemicu *Active LOW* membuka katup solenoid 12V (`HIGH` = tutup putus gas) |
-| **Rotary Encoder Bare EC11 (Tutup Atas)** | `A / B / SW` | `GPIO 25 / 26 / 32` *(C & SW2 ke GND)* | Putar: Set durasi timer masak \| Klik `SW`: Start/Pause/Reset Timer |
+| **Rotary Encoder Bare EC11 (Tutup Atas)** | `Kaki A (CLK)` | `GPIO 25` *(+ Milar `103` ke `GND`)* | Input pulsa putar A (`INPUT_PULLUP`) + **Kapasitor Milar `103` (`10 nF`) ke `GND`** (*hardware debounce*) |
+| | `Kaki B (DT)` | `GPIO 26` *(+ Milar `103` ke `GND`)* | Input arah putar B (`INPUT_PULLUP`) + **Kapasitor Milar `103` (`10 nF`) ke `GND`** (*hardware debounce*) |
+| | `Kaki C ( Tengah )` | `GND` | Ground referensi encoder & titik temu kedua kaki negatif Kapasitor Milar `103` |
+| | `Kaki SW1 (Push)` | `GPIO 32` | *Active-LOW* (`INPUT_PULLUP`): Klik singkat = Start/Pause/OK \| Tahan 2s = Reset Timer |
+| | `Kaki SW2` | `GND` | Ground sakelar tekan kenop encoder |
 | **Push Button OVERRIDE (Belakang `+Y`)** | `Kaki 1 / Kaki 2` | `GPIO 4` / `GND` | *Active-LOW* (`INPUT_PULLUP`): `<2.5s` mute, `2.5-8s` toggle katup, `>8s` AP portal |
 
-### D. Konektor Eksternal Boks Utama (`GX12-3` Depan, `12V DC` Kanan, `OVERRIDE` Belakang)
-| Konektor Boks | Pin / Terminal | Tujuan Jalur Internal | Fungsi Pengkabelan |
+> **Detail Rangkaian Filter Debounce `2× Kapasitor Milar 103 (10 nF / 0.01 µF, 100V)` pada Encoder:**
+> - **Kapasitor Milar `103` #1:** dipasang paralel antara **`Pin A (CLK / GPIO 25)`** dan **`Pin C (GND)`**.
+> - **Kapasitor Milar `103` #2:** dipasang paralel antara **`Pin B (DT / GPIO 26)`** dan **`Pin C (GND)`**.
+> - **Cara Kerja:** Membentuk filter *low-pass RC* perangkat keras bersama resistor `INPUT_PULLUP` internal ESP32 ($\approx 45\text{ k}\Omega$, konstanta waktu $\tau = R \cdot C \approx 0,45\text{ ms}$) untuk meredam getaran kontak mekanis (*contact bounce / chatter*) pada encoder bare non-PCB agar pembacaan putaran `CW / CCW` mulus dan bebas loncatan angka.
+
+### D. Konektor Eksternal Boks Utama (`GX12-3` Depan, `12V DC` Kanan, `OVERRIDE` Belakang) & Distribusi Daya
+| Konektor / Bus Daya | Pin / Terminal | Tujuan Jalur Internal | Fungsi Pengkabelan |
 | :--- | :---: | :---: | :--- |
 | **GX12-3 Aviation Plug 12 mm** *(Depan `-Y`, Label `SENSOR`, `X=88.0, Z=45`)* | `Pin 1` | `+5V` (Output Buck LM2596) | Catu daya pemanas sensor gas MQ-6 satelit |
 | | `Pin 2` | `GND` | Ground referensi sensor satelit |
 | | `Pin 3` | `GPIO 34` (`PIN_MQ6_ANALOG`) | Sinyal analog `AOUT` MQ-6 menuju ADC1 ESP32 |
-| **Socket DC Barrel Gold 2.1×5.5 mm** *(Kanan `+X`, Label `12V DC`, `Y=44, Z=45`)* | `Center Pin` | `+12V` Input Buck + `COM` Relay | Catu utama 12V untuk Solenoid NC, Buzzer SFM-27, & Buck 5V |
-| | `Outer Sleeve` | `GND` | Ground utama sistem & PSU 12V 2A |
+| **Socket DC Barrel Gold 2.1×5.5 mm** *(Kanan `+X`, Label `12V DC`, `Y=44, Z=45`)* | `Center Pin (+)` | `+12V` Input Buck + Terminal Hijau `12V` | Catu utama `+12V DC` (*Center-Positive*) dari Adaptor SNI / Aki 12V |
+| | `Outer Sleeve (-)` | `GND` Utama Sistem | Ground bersama untuk Buck, Relay, Solenoid `2W-025-08`, & Sirine `SFM-27` |
+| **Terminal Block Hijau 4-Pin (`G\|12\|G\|12`)** *(Zona Kanan PCB Pertinak)* | `Jalur 12V & GND` | `NO/COM` Relay Ch 1 & Ch 2 | Distribusi daya `12V` terisolasi ke Koil Solenoid (`Ch 2`) & Sirine Buzzer (`Ch 1`) |
+| **Buck Step-Down LM2596 / Mini360** | `IN+ / IN-` $\rightarrow$ `OUT+ / OUT-` | `12V DC` $\rightarrow$ `5.0V DC` Stabil | Menyuplai pin `5V/VIN` ESP32, `VCC` Relay 2-Ch, Heater MQ-6 (`Pin 1 GX12`), OLED, DHT22, & RTC |
 
 ---
 
-## 3. Parameter Rekomendasi Cetak 3D (*3D Printing Slicer Settings*)
+## 3. Analisa Kebutuhan Daya & Multi-Opsi Catu Daya (Adaptor PLN, Aki 12V, & Baterai Backup)
+
+### A. Rincian Konsumsi Daya Aktual per Komponen
+| Komponen | Tegangan Jalur | Arus Jalur | Beban Setara di Input `12V` | Daya (Watt) | Status Operasi |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Katup Solenoid `2W-025-08` (1/4" NC)** | `12V DC` | `950 – 1.150 mA` *(inrush ~1,4 A)* | **`950 – 1.150 mA`** | **`11,5 – 13,8 W`** | **ON saat katup TERBUKA** (jam masak). **OFF (`0 W`)** saat terkunci/bocor |
+| **Sensor Gas `MQ-6` (Heater $\text{SnO}_2$)** | `5V DC` | `150 – 160 mA` | **`~75 mA`** | **`~0,90 W`** | Kontinu 24 jam (pemantauan gas) |
+| **ESP32 DevKit V1 (Wi-Fi + Firebase)** | `5V / 3.3V` | `80 – 140 mA` *(peak TX 250 mA)* | **`~55 mA`** *(peak 120 mA)* | **`~0,65 W`** | Kontinu 24 jam |
+| **Modul Relay 2-Channel `5V`** | `5V DC` | `~70 mA` / channel aktif | **`~35 mA`** | **`~0,40 W`** | 1 Ch aktif saat masak (Solenoid) atau saat alarm (Buzzer) |
+| **OLED `GME12864-10`, `DHT22`, `RTC`, `EC11`** | `5V / 3.3V` | `~18 – 22 mA` gabungan | **`~10 mA`** | **`~0,12 W`** | Kontinu (RTC dilengkapi baterai koin `CR2032` mandiri) |
+| **Sirine Piezo `SFM-27` ($>95\text{ dB}$)** | `12V DC` | `~20 – 25 mA` | **`~25 mA`** | **`~0,30 W`** | Hanya menyala saat darurat bocor / timer selesai |
+
+### B. Total Konsumsi Daya dalam 3 Mode Kerja Sistem
+1. **Mode Memasak Aktif (`STATE_NORMAL` — Katup Solenoid Terbuka):**
+   * **Arus & Daya Kontinu:** **`~1,12 A – 1,32 A @ 12V` (`13,5 W – 15,8 W`)**.
+   * **Arus Puncak Sesaat (*Inrush* `< 50 ms`):** **`~1,60 A – 1,75 A @ 12V` (`~20 W`)**.
+2. **Mode Siaga Malam / Toko Tutup / Timer Habis (`STATE_SCHEDULED_LOCK` / `STATE_TIMER_LOCK` — Katup Tertutup):**
+   * Solenoid & Relay Solenoid mati total (`0 W`), sedangkan ESP32 + MQ-6 + OLED tetap aktif mengawasi dapur.
+   * **Arus & Daya Siaga:** hanya **`~140 mA @ 12V` (`~1,7 W`)**.
+3. **Mode Darurat Gas Bocor (`STATE_EMERGENCY` — Katup Diputus & Sirine Menyala):**
+   * Solenoid mati (`0 W`) dan Sirine `SFM-27` berbunyi.
+   * **Arus & Daya Darurat:** hanya **`~200 mA @ 12V` (`~2,4 W`)**.
+
+### C. Kompatibilitas 3 Sumber Catu Daya (`12V DC`)
+1. **Opsi 1 — Adaptor Listrik PLN (`12V 2A` / `12V 3A` Switching SNI, Jack `2.1 × 5.5 mm`):**
+   * Beban kerja kontinu `~1,25 A` berada pada **~62% kapasitas adaptor `12V 2A` (`24 W`)** sehingga memiliki margin aman (*headroom* `~38%`). Untuk operasional dapur `12–16 jam` nonstop, disarankan adaptor `12V 2A` murni berstandar SNI atau `12V 3A` (`36 W`).
+   * **Keamanan *Fail-Safe* Mati Lampu:** Saat listrik PLN padam, katup solenoid *Normally Closed* otomatis menutup rapat jalur gas dalam `< 0,2 detik`, sementara waktu jam di `RTC DS3231` tetap berjalan berkat baterai `CR2032` dan jadwal tersimpan di memori `NVS` ESP32.
+2. **Opsi 2 — Aki Eksternal `12V` (`Lead-Acid / VRLA / LiFePO4` via Jack DC `2.1 × 5.5 mm` untuk PKL / Lapak Outdoor):**
+   * **100% *Plug-and-Play* Tanpa Ubah Rangkaian:** Rentang tegangan aki `12V` (`11,5V – 13,8V`) langsung ditoleransi oleh koil solenoid `2W-025-08` serta *Buck Converter* `LM2596 / Mini360` (input `7V – 35V` $\rightarrow$ output tetap `5,0V` stabil).
+   * **Estimasi Ketahanan Aki:**
+     * **Aki Motor Kering (`12V 5Ah – 7Ah`):** tahan **`4 – 5,5 jam`** mode masak aktif (`~1,25 A`), atau **`35 – 50 jam`** mode jaga malam (`~0,14 A`).
+     * **Aki Sprayer / UPS (`12V 12Ah – 20Ah`):** tahan **`9,5 – 16 jam`** mode masak aktif (cukup untuk 1 hari penuh operasional gerobak kuliner *off-grid*).
+   * **Pengaman Wajib:** Pastikan polaritas jack **Center-Positive** (`+12V` di pin tengah) dan pasang **Sekering (*Fuse*) `2A – 3A`** pada kabel positif aki.
+3. **Opsi 3 — Backup Baterai / Mini-UPS:**
+   * **Mini DC-UPS `12V` Eksternal (Direkomendasikan untuk Menopang Solenoid + ESP32):** Dipasang secara *inline* di antara adaptor `12V` dan soket `12V DC` boks SIGAS; mampu menopang seluruh sistem (termasuk katup terbuka) selama `2 – 3 jam` saat listrik padam tanpa memanaskan ruang dalam boks.
+   * **Baterai Li-Po Gepeng Internal di Kolong PCB `15 mm` (Khusus Backup Otak & Alarm `5V`):** Kolong bawah PCB (`tinggi bersih 15,0 mm`) dapat memuat `1×` sel *pouch* Li-Po `3.7V 1500 mAh` (tebal `9 mm`) + modul *charger/boost* `5V` yang di-*bypass* dioda ke jalur `5V` ESP32. Saat listrik `12V` padam, katup solenoid otomatis menutup gas (*fail-safe*), sementara baterai internal menjaga **ESP32, sensor MQ-6, OLED, dan alarm tetap aktif selama `~3 – 4 jam` (`~1,7 W`)**.
+
+---
+
+## 4. Parameter Rekomendasi Cetak 3D (*3D Printing Slicer Settings*)
 
 Agar boks SIGAS memiliki kekuatan mekanis tinggi, tahan panas dapur, dan kedap gas:
 
