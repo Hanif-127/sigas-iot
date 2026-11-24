@@ -16,29 +16,49 @@ Tabel berikut adalah rincian biaya komponen nyata (*real purchasing cost*) untuk
 | 3 | **Klem Selang Stainless Steel 5/8''** (Klem pengunci selang regulator) | 2 pcs | Rp 2.500 | Rp 5.000 | Rp 4.000 | Pengunci luar nepel kiri–kanan |
 | **B. Mikrokontroler, Sensor, Antarmuka & PCB** | | | | | | |
 | 4 | **ESP32 DevKit V1 30-Pin** (WiFi + BLE, Dual-Core 240 MHz, 4 MB Flash) | 1 pcs | Rp 45.000 | Rp 45.000 | Rp 38.000 | Terpasang di PCB Pertinak Zona Kanan |
-| 5 | **Modul Relay 2-Channel 5V Optocoupler** (Pemicu Solenoid 12V & Sirine SFM-27 terisolasi) | 1 pcs | Rp 12.000 | Rp 12.000 | Rp 9.500 | Zona Kanan PCB Pertinak |
+| 5 | **Modul Relay 2-Channel 5V Optocoupler** (Pemicu Solenoid 12V & Sirine SFM-27 terisolasi) | 1 pcs | Rp 12.000 | Rp 12.000 | Rp 9.500 | Zona Kanan PCB Pertinak (`+ 4× standoff M3×6 mm`) |
 | 6 | **Modul Sensor Gas MQ-6 LPG/Propane** (Analog Output ADC1 terkalibrasi) | 1 pcs | Rp 18.000 | Rp 18.000 | Rp 14.000 | Dalam **Pod Satelit MQ-6** (kabel 1.5 m) |
 | 7 | **Sensor Suhu & Kelembaban DHT22 (AM2302)** (1-Wire digital akurasi $\pm 0.5^\circ\text{C}$) | 1 pcs | Rp 22.000 | Rp 22.000 | Rp 17.000 | Jendela *flush* rata tutup atas (`X=72.0, Y=38.0` $\rightarrow$ `GPIO 27`) |
 | 8 | **Modul Layar OLED 0.96'' I2C SSD1306 (GME12864-10)** (`28.80±0.50×27.00±0.50×1.2 mm`, kaca+COF `26.70×19.26`, aktif `21.74×10.86`, tebal `2.80 MAX`) | 1 pcs | Rp 20.000 | Rp 20.000 | Rp 16.000 | Jendela sebaris (`X=108.0, Y_win=38.0`) + `SIGAS_OLED_Back_Clamp` tanpa baut |
 | 9 | **Modul RTC DS3231 I2C + Baterai CR2032** (Pewaktu jadwal tutup toko presisi TCXO) | 1 pcs | Rp 15.000 | Rp 15.000 | Rp 12.000 | Zona Kanan PCB Pertinak (`GPIO 21/22`) |
 | 10 | **Active Piezo Siren SFM-27 Ø 22.7 mm 12V** ($>95\text{ dB}$, continuous beep) | 1 pcs | Rp 10.000 | Rp 10.000 | Rp 8.000 | Baris ATAS tutup (`X=108.0, Y=69.5`, dinding `9.50 mm`) + `SIGAS_Buzzer_Back_Clamp` |
-| 11 | **Rotary Encoder Bare EC11 Non-PCB (`12.25×12.25 mm`) + Knob Topi + 2× Kapasitor Milar `103` (`10 nF`)** (*Kontrol `"CONTROL"` / `"↺ OK ↻"` & Filter Hardware Debounce*) | 1 set | Rp 8.000 | Rp 8.000 | Rp 6.000 | Sebaris OLED–DHT22 (`X=143.0, Y=38.0`), kotakan datar `12.30×12.30×4.00 mm` + `2× Milar 103` ke `GND` |
+| 11 | **Rotary Encoder Bare EC11 Non-PCB (`12.25×12.25 mm`) + Kenop 3D-Print Rok + `2×` Kapasitor Milar `103` (`10 nF`)** (*Kontrol `"CONTROL"` / `"↺ OK ↻"` & Filter Hardware Debounce*) | 1 set | Rp 8.000 | Rp 8.000 | Rp 6.000 | Sebaris OLED–DHT22 (`X=143.0, Y=38.0`), kotakan `12.30×12.30×4.00 mm`, kenop `SIGAS_Rotary_Knob_15mm/20mm.stl`, & `2× Milar 103` ke `GND` |
 | 12 | **Tombol Sakelar Logam Push Button 12 mm Momentary** (*Override / Mute / AP WiFi*) | 1 pcs | Rp 7.000 | Rp 7.000 | Rp 5.500 | Dinding belakang `+Y` seberang GX12-3 (`X=120.0, Y=88.0, Z=45.0, Ø 12.30 mm`, `45 mm` dari `+X=165`) |
 | 13 | **DC Step-Down Buck Converter LM2596 / Mini360** (12V $\rightarrow$ 5V stabil untuk ESP32 & sensor) | 1 pcs | Rp 8.000 | Rp 8.000 | Rp 6.000 | Zona Kanan PCB Pertinak |
 | 14 | **Socket DC Barrel Gold 2.1 × 5.5 mm (M8×1 Double-Flat)** (Input daya 12V) | 1 pcs | Rp 3.500 | Rp 3.500 | Rp 2.500 | Dinding samping kanan `+X` (`X=165.0, Y=44.0, Z=45.0`, Label `"12V DC"`) |
 | 15 | **Konektor Aviation Plug 3-Pin 12 mm (GX12-3 Male–Female Set)** (*Plug-and-Play* kabel sensor MQ-6) | 1 set | Rp 8.000 | Rp 8.000 | Rp 6.500 | Dinding depan `-Y` Zona Kanan (`X=88.0, Z=45.0`, Label `"SENSOR"`) |
 | 16 | **PCB Bolong Single-Side Pertinak 9,2 × 7,0 cm** ($\frac{1}{2}$ potong papan `18,4 × 7,0 cm`, pitch **`68,00 × 57,80 mm`**) | $\frac{1}{2}$ papan | Rp 4.000 | Rp 4.000 | Rp 3.500 | Di atas 4 spacer M3 `15.0 mm` (`X=62.0/130.0, Y=15.10/72.90`) |
-| **C. Casing 3D Print PETG, Suction Cup & Fastener** | | | | | | |
-| 17 | **Filamen 3D Printing PETG Solid** (Base, Tutup, Braket Universal, Pod Satelit MQ-6 Kompak, 2 Back Clamp) | 350 g | Rp 100.000 / kg | Rp 35.000 | Rp 28.000 | Tahan suhu dapur ($\approx 80^\circ\text{C}$ HDT) |
+| **C. Casing 3D Print PETG, Suction Cup, Fastener & Komponen Pasif** | | | | | | |
+| 17 | **Filamen 3D Printing PETG Solid** (Base, Tutup, Braket Universal, Pod MQ-6, 2 Back Clamp, Kenop EC11 Rok) | 350 g | Rp 100.000 / kg | Rp 35.000 | Rp 28.000 | Tahan suhu dapur ($\approx 80^\circ\text{C}$ HDT) |
 | 18 | **Suction Cup Kop Karet Ø 40 mm + Baut M4 & Mur Knurling Ø 13 mm** (4× Braket Universal + 1× Pod MQ-6, lepas-pasang/ganti skrup) | 5 pcs | Rp 2.500 | Rp 12.500 | Rp 10.000 | Tempel keramik/kaca atau copot $\rightarrow$ skrup/mur M4 |
-| 19 | **Paket Baut, Mur & Sekrup Presisi** (`4× M3×25/30mm` tutup, `4× M3×10/12mm` spacer PCB 15mm, `2× Baut L M5 SHCS dK 8.5×k 5.0 mm` solenoid, `2× M2.5×8mm` buzzer, `5× sekrup/fischer/mur M4 dinding`) | 1 set | Rp 7.000 | Rp 7.000 | Rp 5.500 | Kit rakit penuh tanpa lem |
-| 20 | **Kabel 3-Jalur GX12-3 (1.5 m), Kabel Hookup, Pin Header & Timah Solder** | 1 set | Rp 8.000 | Rp 8.000 | Rp 6.500 | Harness internal + kabel langsung masuk Pod MQ-6 (`Ø 6.5 mm`) |
+| 19 | **Paket Baut L, Mur & Sekrup Presisi Lengkap** (`4× Baut L M3×30`, `4× Baut L M3×16`, `4× M3×10`, `2× Baut L M5×12`, `5× M2,5×6`, `2× M2/2,2×8`, `4× Standoff M3×6`, sekrup/fischer dinding) | 1 set | Rp 7.000 | Rp 7.000 | Rp 5.500 | Kit rakit penuh sesuai seluruh lubang CAD 3D (rincian pada Sub-bab 1B) |
+| 20 | **Kabel 3-Core GX12-3 (`AWG24 / LiYCY 3×0,25 mm²`, OD `~3,45 mm`, 1.5 m), `1×` Dioda Flyback `1N4007`, Heatshrink, Pin Header & Timah** | 1 set | Rp 8.000 | Rp 8.000 | Rp 6.500 | Termasuk `1× 1N4007` anti Back-EMF solenoid + proteksi *ripple* `Elco/104` (Sub-bab 1B) |
 | **D. Adaptor & Kemasan Produk** | | | | | | |
 | 21 | **Adaptor Daya Switching 12V 2A Standar SNI** (Jack DC 2.1 × 5.5 mm) | 1 pcs | Rp 20.000 | Rp 20.000 | Rp 16.000 | Catu daya utama boks SIGAS |
 | 22 | **Kardus Kemasan Sablon + Buku Panduan Bergambar + Stiker QR Onboarding** | 1 set | Rp 10.000 | Rp 10.000 | Rp 8.000 | Siap distribusi & aktivasi aplikasi |
 | **TOTAL HARGA POKOK PRODUKSI (HPP / COGS) PER UNIT** | | | | **`Rp 368.000`** | **`Rp 298.500`** | Ritel 1 unit vs Produksi Grosir ($\ge$ 50 unit) |
 | **HARGA JUAL RITEL RESMI (RRP)** | | | | **`Rp 499.000`** | **`Rp 499.000`** | Paket lengkap *plug-and-play* |
 | **MARGIN KOTOR PENJUALAN PER UNIT** | | | | **`Rp 131.000` (26,3%)** | **`Rp 200.500` (40,2%)** | **Margin sehat 40,2% pada skala produksi** |
+
+### 1B. Daftar Lengkap Baut, Sekrup, Kabel & Komponen Pasif (1:1 Sesuai Lubang Model 3D CAD)
+
+Tabel ini merinci seluruh komponen kecil pengikat (*fastener*) dan proteksi elektronik yang dibutuhkan untuk merakit **1 unit lengkap SIGAS V3.0**:
+
+| Kategori | Nama Komponen & Ukuran Eksak | Jumlah Pakai | Saran Beli (Cadangan) | Titik Pasang & Kecocokan Lubang CAD 3D |
+| :--- | :--- | :---: | :---: | :--- |
+| **Baut L (SHCS)** | **Baut L M3 × 30 mm** *(Socket Head Cap Screw)* | **4 pcs** | 6 pcs | Penyatuan **Tutup Atas ↔ Bodi Main Box** (`ceruk Ø 6,2 mm`, tembus `Ø 3,4 × 15,5 mm` + pilot bodi `Ø 2,8 × 26 mm`) |
+| **Baut L (SHCS)** | **Baut L M3 × 16 mm** *(Socket Head Cap Screw)* | **4 pcs** | 6 pcs | Penyatuan **Tutup Pod ↔ Bodi Pod Sensor MQ-6** (`ceruk Ø 6,0 mm`, tembus `Ø 3,4 × 8,4 mm` + pilot pod `Ø 2,6 × 14 mm`) |
+| **Baut L (SHCS)** | **Baut L M5 × 12 mm** *(atau `M5 × 10 mm`, `dK 8,5 × k 5,0 mm`)* | **2 pcs** | 4 pcs | Pengunci bawah **Solenoid `2W-025-08` ↔ Lantai Main Box** (`slot Ø 5,4 mm`, jepit `3,5 mm` + ceruk kepala `Ø 9,4 mm`) |
+| **Baut / Sekrup M3** | **Baut / Sekrup Pan Head M3 × 10 mm** *(atau `M3 × 8 mm`)* | **4 pcs** | 6 pcs | Pengunci **PCB Pertinak `9,2 × 7,0 cm` ↔ 4 Tiang Spacer 15 mm** (`lubang PCB Ø 3,0 mm`, pilot `Ø 2,8 × 12,5 mm`) |
+| **Standoff Relay** | **Standoff M3 × 6 mm + Baut/Mur M3 × 6 mm** | **4 set** | 4 set | Penyangga **Modul Relay 2-Channel** di atas PCB Pertinak *(opsional jika tidak langsung disolder ke pin header)* |
+| **Sekrup / Baut M2,5** | **Sekrup / Baut M2,5 × 6 mm** | **5 pcs** | 8 pcs | **4×** pengunci **PCB Modul MQ-6 FC-22** pada standoff Pod (`pilot Ø 2,2 × 6 mm`) + **1×** kuping **DHT22** di tutup (`pilot Ø 2,2 × 4,3 mm`, **maks 6 mm agar tidak tembus plafon tutup**) |
+| **Sekrup Kecil M2** | **Sekrup Tapping M2 × 8 mm** *(atau `Ø 2,2 × 8 mm`)* | **2 pcs** | 4 pcs | Pengunci kuping **Buzzer SFM-27 + `SIGAS_Buzzer_Back_Clamp`** di tutup dalam (`lubang pilot Ø 2,0 mm`) |
+| **Fastener Dinding** | **Sekrup Kayu/Tembok `Ø 3,5–4 × 25 mm` + Fischer S6** | **7 set** | 8 set | **Opsional mode pasang dinding** jika 5× *suction cup* dicopot (`4×` kuping braket + `2×` lubang tengah braket + `1×` kuping Pod MQ-6, `lubang Ø 4,5 mm`) |
+| **Kapasitor Debounce** | **Kapasitor Milar `103` (`10 nF / 0,01 µF`, 100V)** | **2 pcs** | 4 pcs | Filter *hardware RC debounce* **Rotary Encoder EC11** (`Pin A/GPIO 25 → GND C` & `Pin B/GPIO 26 → GND C`) |
+| **Dioda Proteksi** | **Dioda Flyback `1N4007` (`1000V 1A` atau `1N5404`)** | **1 pcs** | 3 pcs | **Wajib paralel kabel koil Solenoid 12V** (*gelang putih/Katoda ke `+12V NO relay`, polos/Anoda ke `GND`*) pencegah *Back-EMF restart* ESP32 |
+| **Kapasitor Peredam** | **Elco `470–1000 µF / 25V` + Milar/Keramik `104` (`100 nF`)** | **1 + 2 pcs** | 2 + 4 pcs | **Rekomendasi kestabilan:** Elco + `104` di rel `VIN/5V–GND` & `104` (atau `1 µF`) di `EN–GND` ESP32 untuk meredam percikan relay & *ripple* |
+| **Kabel Sensor MQ-6** | **Kabel 3-Core *Shielded* Bulat (`AWG24 isi 3` / `LiYCY 3×0,25 mm²`, OD `~3,45 mm`)** | **1,5 m** | 2 m | Dari soket **GX12-3** Main Box masuk langsung ke **Pod MQ-6 (`Ø 3,50 mm`)**; selipkan di tiang *S-curve* (`3,97 mm`); sambung *shield* hanya ke `Pin 2 (GND)` sisi Main Box |
+| **Pelengkap Rakit** | **Heatshrink `Ø 2–6 mm` (~0,5 m), Pin Header Female 15-Pin (`2×`), Kabel Hookup `AWG22`** | **1 set** | — | Pelindung leher lubang Pod `Ø 3,50 mm` (grommet `6 mm` tidak dibutuhkan lagi), isolator solderan `GX12-3` & dioda `1N4007`, serta soket ESP32 |
 
 ---
 
