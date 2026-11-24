@@ -23,11 +23,16 @@
 #define ENABLE_FIREBASE_ANON_AUTH   1
 
 // ============================================================================
-// KONFIGURASI ACCESS POINT (HOTSPOT WEB CONFIG PORTAL)
+// KONFIGURASI ACCESS POINT (HOTSPOT WEB CONFIG PORTAL & OTA FIRMWARE)
 // ============================================================================
+// Versi firmware yang tampil di Web Config Portal, OLED Setup & Serial
+#define FW_VERSION                  "3.1.0"
 // Nama Hotspot AP dan Kata Sandi saat tombol ditekan tahan > 8 detik
 #define AP_SETUP_SSID               "SIGAS-Setup"
 #define AP_SETUP_PASSWORD           "sigas123"
+// Konfigurasi ArduinoOTA saat Mode Setup (> 8 detik) aktif
+#define OTA_PORT                    3232
+#define OTA_PASSWORD                AP_SETUP_PASSWORD
 
 // ============================================================================
 // KONFIGURASI PINOUT PERANGKAT KERAS (ESP32 DevKit V1 - PCB BOLONG V3.0)

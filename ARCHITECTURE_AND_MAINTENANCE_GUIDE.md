@@ -306,6 +306,19 @@ flutter build apk --release
 Hasil file APK berada di:
 `sigas-mobile/build/app/outputs/flutter-apk/app-release.apk`
 
+### Build & Update Firmware ESP32 (USB & OTA Mode Setup `> 8 Detik`):
+```powershell
+cd sigas-esp32
+# 1. Build / Flash awal via USB (mengaktifkan skema partisi min_spiffs.csv: 1.9 MB x 2 slot OTA)
+pio run -e esp32doit-devkit-v1 -t upload
+
+# 2. Flash nirkabel (ArduinoOTA) saat alat dalam Mode Setup (> 8s tahan tombol GPIO 4):
+#    Hubungkan laptop ke hotspot "SIGAS-Setup" (sandi: sigas123, IP: 192.168.4.1)
+pio run -e esp32doit-devkit-v1-ota -t upload
+```
+- **Web Browser OTA (`.bin`):** Saat berada di Mode Setup (`SIGAS-Setup`), buka `http://192.168.4.1` (atau `http://<hostname>.local` bila unit sebelumnya sudah tersambung router Wi-Fi), pilih file `.pio/build/esp32doit-devkit-v1/firmware.bin`, lalu klik **Upload & Update Firmware**.
+- **Keamanan & Progres:** Katup solenoid otomatis ditutup (`OFF`) & sirine dibisukan selama proses flash OTA; progres persentase dan bar grafis tampil langsung di layar OLED serta halaman web.
+
 ---
 
 ## 11. Pinout Hardware & Pengkabelan SIGAS V3.0
@@ -318,7 +331,7 @@ Seluruh definisi pin resmi tersimpan di [`sigas-esp32/include/config.h`](file://
 | **Sensor Suhu/Kelembaban DHT22** | `PIN_DHT` | **GPIO 27** | Data 1-Wire (+ pull-up) pantau overheat dapur |
 | **Relay Ch 1 — Sirine Buzzer SFM-27** | `PIN_RELAY_BUZZER` | **GPIO 18** | Output Active ke Optocoupler IN1, beban 12V |
 | **Relay Ch 2 — Solenoid Valve NC** | `PIN_RELAY_SOLENOID` | **GPIO 19** | Output Active ke Optocoupler IN2, katup 2W-025-08 12V DC |
-| **Tombol Override Belakang 12mm** | `PIN_BUTTON` | **GPIO 4** | Active-LOW (`INPUT_PULLUP`), dinding belakang `+Y = 88.0, X = 120.0`: Mute (<2.5s), Override (2.5–8s), AP (>8s) |
+| **Tombol Override Belakang 12mm** | `PIN_BUTTON` | **GPIO 4** | Active-LOW (`INPUT_PULLUP`), dinding belakang `+Y = 88.0, X = 120.0`: Mute (<2.5s), Override (2.5–8s), AP Setup & OTA (>8s) |
 | **I2C Data (OLED 0.96" & RTC DS3231)** | `PIN_I2C_SDA` | **GPIO 21** | Bus I2C bersama (OLED GME12864-10 `0x3C`, RTC DS3231 `0x68`) |
 | **I2C Clock (OLED 0.96" & RTC DS3231)**| `PIN_I2C_SCL` | **GPIO 22** | Bus I2C bersama |
 | **Rotary Encoder EC11 — CLK (A)** | `PIN_ROTARY_CLK` | **GPIO 25** | Kanal A (`INPUT_PULLUP`) + **Kapasitor Milar `103` (`10 nF`) ke `GND (C)`** (*hardware debounce*) |
@@ -338,6 +351,8 @@ Seluruh definisi pin resmi tersimpan di [`sigas-esp32/include/config.h`](file://
 - **Soket DC Barrel Gold `2.1×5.5 mm` (`M8×1` Dinding Samping Kanan `+X = 165.0`, `Y = 44.0, Z = 45.0`, label `12V DC`):**
   - Pin Tengah (*Center Positive*): `+12V` (dari Adaptor SNI `12V 2A/3A` atau Aki `12V`) $\rightarrow$ input Buck Converter 5V (ESP32/sensor) + jalur `COM` Relay Solenoid 12V & Buzzer SFM-27
   - Selongsong Luar (*Outer Sleeve*): `GND`
+- **Proteksi Back-EMF Koil Solenoid `2W-025-08` (Wajib):**
+  - Pasang **1× Dioda Flyback `1N4007`** paralel langsung pada kabel koil solenoid (`ujung bergelang putih/Katoda -> +12V NO relay`, `ujung polos/Anoda -> GND solenoid`) untuk meredam lonjakan induktif agar ESP32 tidak *restart* saat katup menutup; disarankan menambah **Elco `470–1000 µF / 25V`** + **`104` (`100 nF`)** pada rel `VIN/5V–GND` & `EN–GND` ESP32.
 
 ---
 

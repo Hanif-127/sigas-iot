@@ -17,7 +17,7 @@
  *   3. Tombol Fisik Override Samping (GPIO 4, Metal 12mm Active-LOW):
  *      - Klik Singkat (< 2.5s) : Bisukan (Mute) Sirine Buzzer saat darurat
  *      - Tahan Sedang (2.5 - 8s): Toggle Manual Override (Putus/Buka Katup Solenoid)
- *      - Tahan Lama (> 8s)      : Masuk Mode AP Web Config Portal (192.168.4.1)
+ *      - Tahan Lama (> 8s)      : Masuk Mode AP Web Config & OTA Update (192.168.4.1 / Port 3232)
  *   3b. Rotary Encoder Switch KY-040 (Smart Timer Masak: CLK=25, DT=26, SW=32):
  *      - Putar Kenop CLK/DT     : Atur durasi hitung mundur Timer Masak (menit)
  *      - Klik SW                : Mulai / Jeda / Reset Timer; Auto Cut-Off Solenoid saat 00:00
@@ -31,7 +31,7 @@
  *      - Firebase Realtime Database Telemetry Push (tiap 2s)
  *      - Firebase Remote Commands Polling (tiap 1s)
  *      - Firebase Schedule & RTC Epoch Sync (tiap 5s)
- *      - Captive Hotspot Portal ("SIGAS-Setup" @ 192.168.4.1 dengan DNS Server)
+ *      - Captive Hotspot Portal ("SIGAS-Setup" @ 192.168.4.1) + Web OTA & ArduinoOTA
  * ============================================================================
  */
 
@@ -39,6 +39,9 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <DNSServer.h>
+#include <Update.h>
+#include <ArduinoOTA.h>
+#include <ESPmDNS.h>
 #include <Preferences.h>
 #include <Wire.h>
 #include <time.h>
@@ -102,6 +105,15 @@ bool isBuzzerMuted = false;
 bool manualOverrideActive = false;
 bool scheduleManualOverrideOpen = false;
 bool configPortalActive = false;
+bool otaUpdateInProgress = false;
+bool webOtaUploadOk = false;
+bool portalStaActive = false;
+size_t webOtaExpectedSize = 0;
+size_t webOtaWritten = 0;
+int lastOtaOledPct = -1;
+unsigned long lastOtaOledMillis = 0;
+String webOtaErrorMsg = "";
+String otaHostname = "sigas-u-01";
 
 bool oledFound = false;
 bool rtcFound = false;
@@ -263,8 +275,20 @@ void drawOledBanner(bool inverted, const String& text);
 void renderOled(const String& timeStr);
 
 void startConfigPortal();
+String buildOtaHostname(const String& devId);
+void enterOtaSafetyCutOff();
+void renderConfigPortalOled();
+void renderOtaProgressOled(const String& sourceLabel, size_t progress, size_t total, bool force = false);
+void renderOtaResultOled(bool success, const String& msg);
+void setupArduinoOta();
+String htmlEscape(const String& raw);
+void sendWebStatusPage(int httpCode, const String& title, const String& heading,
+                       const String& bodyHtml, bool isAccentTeal = true, bool showBackLink = false);
 void handleWebRoot();
 void handleWebSave();
+void handleWebUpdatePage();
+void handleWebUpdateDone();
+void handleWebUpdateUpload();
 void handleWebTestValve();
 void handleWebCalibrate();
 void handleWebExit();
@@ -297,7 +321,7 @@ void setup() {
   Serial.println("\n==================================================");
   Serial.println("  PROYEK SIGAS — SISTEM INTEGRASI GAS AMAN       ");
   Serial.println("  STEAMPreneur SMK Tingkat Nasional 2026          ");
-  Serial.println("  Hardware: ESP32 DevKit V1 + Solenoid 12V NC     ");
+  Serial.println("  Firmware : v" FW_VERSION " | ESP32 + Solenoid 12V NC");
   Serial.println("==================================================");
 
   // 2. Inisialisasi Pin Tombol Fisik & Rotary Encoder KY-040 (INPUT_PULLUP)
@@ -395,31 +419,16 @@ void loop() {
     updateCookingTimer();
   }
 
-  // 2. Jika Berada dalam Mode AP Web Config Portal, Layani Klien Web & DNS Captive
+  // 2. Jika Berada dalam Mode AP Web Config & OTA Portal, Layani Web, DNS & ArduinoOTA
   if (configPortalActive) {
     dnsServer.processNextRequest();
     server.handleClient();
+    ArduinoOTA.handle();
 
-    // Refresh OLED mode portal tiap 250 ms
-    if (nowMillis - lastOledMillis >= 250) {
+    // Refresh OLED info portal tiap 250 ms (tahan refresh saat progress bar OTA aktif)
+    if (!otaUpdateInProgress && (nowMillis - lastOledMillis >= 250)) {
       lastOledMillis = nowMillis;
-      if (oledFound) {
-        display.clearDisplay();
-        display.setTextSize(1);
-        display.setTextWrap(false);
-        drawOledBanner(true, "MODE KONFIGURASI WEB");
-
-        display.setTextColor(SSD1306_WHITE);
-        display.setCursor(2, 18);
-        display.print("Hotspot: " AP_SETUP_SSID);
-        display.setCursor(2, 29);
-        display.print("Pass   : " AP_SETUP_PASSWORD);
-        display.setCursor(2, 40);
-        display.print("Browser: 192.168.4.1");
-        display.setCursor(2, 51);
-        display.print("Unit   : " + storedDeviceId);
-        display.display();
-      }
+      renderConfigPortalOled();
     }
     delay(2);
     return;
@@ -1962,17 +1971,199 @@ void renderOled(const String& timeStr) {
 }
 
 // ============================================================================
-// MODE ACCESS POINT & WEB SERVER KONFIGURASI (192.168.4.1)
+// MODE ACCESS POINT, WEB CONFIG & OTA FIRMWARE UPDATE (192.168.4.1 / PORT 3232)
 // ============================================================================
+String buildOtaHostname(const String& devId) {
+  String clean = "";
+  for (size_t i = 0; i < devId.length(); i++) {
+    char c = (char)tolower((unsigned char)devId[i]);
+    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-') {
+      clean += c;
+    } else {
+      clean += '-';
+    }
+  }
+  while (clean.startsWith("-")) clean.remove(0, 1);
+  while (clean.endsWith("-")) clean.remove(clean.length() - 1);
+  if (clean.length() == 0) clean = "unit";
+  return "sigas-" + clean;
+}
+
+void enterOtaSafetyCutOff() {
+  // Putuskan katup gas & bisukan sirine agar aman 100% selama penulisan flash OTA
+  setSolenoid(false);
+  setBuzzer(false);
+  detachInterrupt(digitalPinToInterrupt(PIN_ROTARY_CLK));
+  detachInterrupt(digitalPinToInterrupt(PIN_ROTARY_DT));
+}
+
+void renderConfigPortalOled() {
+  if (!oledFound) return;
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextWrap(false);
+  drawOledBanner(true, "SETUP & OTA PORTAL");
+
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(2, 16);
+  display.print("AP  : " AP_SETUP_SSID);
+  display.setCursor(2, 26);
+  display.print("Pass: " AP_SETUP_PASSWORD);
+  display.setCursor(2, 36);
+  display.print("Web : 192.168.4.1");
+  display.setCursor(2, 46);
+  if (portalStaActive && WiFi.status() == WL_CONNECTED) {
+    display.print("STA : " + WiFi.localIP().toString());
+  } else {
+    display.print("OTA : Port " + String(OTA_PORT));
+  }
+  display.setCursor(2, 55);
+  display.print("FW " FW_VERSION " [" + storedDeviceId + "]");
+  display.display();
+}
+
+void renderOtaProgressOled(const String& sourceLabel, size_t progress, size_t total, bool force) {
+  if (!oledFound) return;
+  int pct = (total > 0) ? (int)((uint64_t)progress * 100ULL / (uint64_t)total) : -1;
+  if (pct > 100) pct = 100;
+
+  unsigned long now = millis();
+  if (!force) {
+    if (total > 0) {
+      if (pct == lastOtaOledPct) return;
+      if (pct < 100 && (pct % 5 != 0) && (now - lastOtaOledMillis < 500)) return;
+    } else {
+      if (now - lastOtaOledMillis < 500) return;
+    }
+  }
+  lastOtaOledPct = pct;
+  lastOtaOledMillis = now;
+
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextWrap(false);
+  drawOledBanner(true, "UPDATE FIRMWARE OTA");
+
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(2, 18);
+  display.print("Sumber : " + sourceLabel);
+
+  display.setCursor(2, 29);
+  if (total > 0) {
+    display.printf("Progres: %3d%% (%u KB)", pct, (unsigned)(progress / 1024));
+  } else {
+    display.printf("Progres: %u KB", (unsigned)(progress / 1024));
+  }
+
+  display.drawRect(4, 41, 120, 10, SSD1306_WHITE);
+  if (total > 0) {
+    int fillW = (116 * pct) / 100;
+    if (fillW > 0) {
+      display.fillRect(6, 43, fillW, 6, SSD1306_WHITE);
+    }
+  } else {
+    int animX = 6 + (int)((now / 80) % 90);
+    display.fillRect(animX, 43, 24, 6, SSD1306_WHITE);
+  }
+
+  drawOledCentered(55, "Jangan matikan daya!");
+  display.display();
+}
+
+void renderOtaResultOled(bool success, const String& msg) {
+  if (!oledFound) return;
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextWrap(false);
+  drawOledBanner(success, success ? "OTA UPDATE SUKSES" : "! OTA UPDATE GAGAL !");
+  display.setTextColor(SSD1306_WHITE);
+  drawOledCentered(24, msg);
+  drawOledCentered(44, success ? "Memulai ulang ESP32.." : "Silakan coba lagi");
+  display.display();
+}
+
+void setupArduinoOta() {
+  otaHostname = buildOtaHostname(storedDeviceId);
+  ArduinoOTA.setPort(OTA_PORT);
+  ArduinoOTA.setHostname(otaHostname.c_str());
+  ArduinoOTA.setPassword(OTA_PASSWORD);
+  ArduinoOTA.setRebootOnSuccess(true);
+
+  ArduinoOTA.onStart([]() {
+    String kind = (ArduinoOTA.getCommand() == U_FLASH) ? "Firmware" : "Filesystem";
+    otaUpdateInProgress = true;
+    lastOtaOledPct = -1;
+    lastOtaOledMillis = 0;
+    enterOtaSafetyCutOff();
+    Serial.printf("\n[OTA] Memulai update %s via ArduinoOTA (Katup ditutup aman)...\n", kind.c_str());
+    renderOtaProgressOled("ArduinoOTA", 0, 100, true);
+  });
+
+  ArduinoOTA.onEnd([]() {
+    Serial.println("\n[OTA] Update ArduinoOTA selesai! Memulai ulang perangkat...");
+    renderOtaResultOled(true, "Firmware Terpasang!");
+    for (int i = 0; i < 2; i++) {
+      digitalWrite(PIN_RELAY_BUZZER, RELAY_ACTIVE);
+      delay(70);
+      digitalWrite(PIN_RELAY_BUZZER, RELAY_INACTIVE);
+      delay(70);
+    }
+  });
+
+  ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
+    static int lastSerialPct = -1;
+    int pct = (total > 0) ? (int)((uint64_t)progress * 100ULL / (uint64_t)total) : 0;
+    if (pct != lastSerialPct && (pct % 10 == 0 || pct == 100)) {
+      lastSerialPct = pct;
+      Serial.printf("[OTA] Progres: %u%%\n", pct);
+    }
+    renderOtaProgressOled("ArduinoOTA", progress, total, false);
+  });
+
+  ArduinoOTA.onError([](ota_error_t error) {
+    otaUpdateInProgress = false;
+    const char* errText = "Error Tidak Diketahui";
+    if (error == OTA_AUTH_ERROR) errText = "Password Salah (Auth)";
+    else if (error == OTA_BEGIN_ERROR) errText = "Begin Gagal (Partisi)";
+    else if (error == OTA_CONNECT_ERROR) errText = "Koneksi Terputus";
+    else if (error == OTA_RECEIVE_ERROR) errText = "Gagal Terima Data";
+    else if (error == OTA_END_ERROR) errText = "Finalisasi Flash Gagal";
+    Serial.printf("[OTA ERROR %u] %s\n", (unsigned)error, errText);
+    renderOtaResultOled(false, String(errText));
+    delay(2500);
+  });
+
+  ArduinoOTA.begin();
+  MDNS.addService("http", "tcp", 80);
+  Serial.printf("  [OTA] ArduinoOTA Aktif  : %s.local:%d (Auth: %s)\n",
+                otaHostname.c_str(), OTA_PORT, OTA_PASSWORD);
+}
+
 void startConfigPortal() {
   configPortalActive = true;
+  otaUpdateInProgress = false;
   currentState = STATE_CONFIG_PORTAL;
 
-  WiFi.disconnect(true);
-  delay(100);
+  // Safety: tutup katup gas & matikan buzzer saat memasuki Mode Setup / OTA
+  setSolenoid(false);
+  setBuzzer(false);
+  Firebase.reconnectWiFi(false);
 
-  WiFi.mode(WIFI_AP);
-  WiFi.softAP(AP_SETUP_SSID, AP_SETUP_PASSWORD);
+  // Pertahankan koneksi Wi-Fi router tanpa auto-scan jika sebelumnya sudah terhubung,
+  // agar OTA bisa lewat Hotspot SIGAS-Setup (192.168.4.1) MAUPUN jaringan Wi-Fi yang sama.
+  portalStaActive = (WiFi.status() == WL_CONNECTED);
+  if (portalStaActive) {
+    int32_t staChan = WiFi.channel();
+    if (staChan < 1 || staChan > 13) staChan = 6;
+    WiFi.setAutoReconnect(false);
+    WiFi.mode(WIFI_AP_STA);
+    WiFi.softAP(AP_SETUP_SSID, AP_SETUP_PASSWORD, staChan);
+  } else {
+    WiFi.disconnect(true);
+    delay(100);
+    WiFi.mode(WIFI_AP);
+    WiFi.softAP(AP_SETUP_SSID, AP_SETUP_PASSWORD);
+  }
 
   IPAddress apIP = WiFi.softAPIP();
   dnsServer.start(DNS_PORT, "*", apIP); // Captive Portal Redirect
@@ -1981,71 +2172,332 @@ void startConfigPortal() {
   Serial.printf("  HOTSPOT RESMI AKTIF : %s\n", AP_SETUP_SSID);
   Serial.printf("  PASSWORD HOTSPOT    : %s\n", AP_SETUP_PASSWORD);
   Serial.printf("  BUKA BROWSER HP KE  : http://%s\n", apIP.toString().c_str());
+  if (portalStaActive && WiFi.status() == WL_CONNECTED) {
+    Serial.printf("  IP ROUTER WI-FI STA : http://%s\n", WiFi.localIP().toString().c_str());
+  }
+  Serial.printf("  FIRMWARE AKTIF      : v%s (Slot OTA: %u KB)\n",
+                FW_VERSION, (unsigned)(ESP.getFreeSketchSpace() / 1024));
   Serial.println("==================================================");
 
   server.on("/", HTTP_GET, handleWebRoot);
   server.on("/save", HTTP_POST, handleWebSave);
+  server.on("/update", HTTP_GET, handleWebUpdatePage);
+  server.on("/update", HTTP_POST, handleWebUpdateDone, handleWebUpdateUpload);
   server.on("/test", HTTP_GET, handleWebTestValve);
   server.on("/cal", HTTP_GET, handleWebCalibrate);
   server.on("/exit", HTTP_GET, handleWebExit);
   server.onNotFound(handleWebRoot); // Redirect captive portal
   server.begin();
+
+  setupArduinoOta();
+  renderConfigPortalOled();
+}
+
+String htmlEscape(const String& raw) {
+  String out;
+  out.reserve(raw.length() + 8);
+  for (size_t i = 0; i < raw.length(); i++) {
+    char c = raw[i];
+    if (c == '&') out += "&amp;";
+    else if (c == '<') out += "&lt;";
+    else if (c == '>') out += "&gt;";
+    else if (c == '"') out += "&quot;";
+    else if (c == '\'') out += "&#39;";
+    else out += c;
+  }
+  return out;
+}
+
+void sendWebStatusPage(int httpCode, const String& title, const String& heading,
+                       const String& bodyHtml, bool isAccentTeal, bool showBackLink) {
+  const char* accent = isAccentTeal ? "#10A88A" : "#0B4F9C";
+  String page;
+  page.reserve(900);
+  page = "<!DOCTYPE html><html lang='id'><head><meta charset='utf-8'>"
+    "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+    "<title>" + htmlEscape(title) + "</title>"
+    "<style>"
+    "*{box-sizing:border-box}"
+    "body{font-family:system-ui,-apple-system,sans-serif;background:#F1F6FC;margin:0;padding:24px;color:#1F2937}"
+    ".card{max-width:380px;margin:40px auto;background:#FFFFFF;border:1px solid #E2ECF7;border-radius:14px;padding:24px;text-align:center}"
+    ".tag{display:inline-block;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.4px;color:#FFFFFF;background:" + String(accent) + "}"
+    "h2{margin:12px 0 8px;font-size:18px;color:" + String(accent) + "}"
+    "p{margin:6px 0;font-size:13px;line-height:1.5;color:#4B5563}"
+    "a{display:inline-block;margin-top:14px;padding:10px 18px;border-radius:10px;background:#0B4F9C;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:600}"
+    "</style></head><body><div class='card'>"
+    "<span class='tag'>" + String(isAccentTeal ? "SIGAS OK" : "SIGAS INFO") + "</span>"
+    "<h2>" + htmlEscape(heading) + "</h2>" + bodyHtml +
+    (showBackLink ? "<a href='/'>Kembali ke Portal</a>" : "") +
+    "</div></body></html>";
+  server.send(httpCode, "text/html; charset=utf-8", page);
 }
 
 void handleWebRoot() {
-  String html = "<!DOCTYPE html><html><head><meta charset='utf-8'>"
-    "<meta name='viewport' content='width=device-width, initial-scale=1'>"
-    "<title>SIGAS IoT - Konfigurasi Unit</title>"
+  size_t maxOtaKb = ESP.getFreeSketchSpace() / 1024;
+  String safeDev = htmlEscape(storedDeviceId);
+  String safeSsid = htmlEscape(storedSsid);
+  String safePass = htmlEscape(storedPassword);
+  String safePin = htmlEscape(storedPairingPin);
+  String staInfoLine = (portalStaActive && WiFi.status() == WL_CONNECTED)
+    ? ("<div class='kv'><span>IP Wi-Fi</span><b>" + WiFi.localIP().toString() + " (" + otaHostname + ".local)</b></div>")
+    : "";
+
+  String html;
+  html.reserve(6200);
+  html = "<!DOCTYPE html><html lang='id'><head><meta charset='utf-8'>"
+    "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+    "<title>SIGAS Setup - " + safeDev + "</title>"
     "<style>"
-    "body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f8fafc;margin:0;padding:20px;color:#0f172a;}"
-    ".card{max-width:440px;margin:auto;background:#fff;padding:24px;border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,0.06);}"
-    "h2{color:#1d4ed8;margin-top:0;font-size:20px;display:flex;align-items:center;gap:8px;}"
-    "label{font-size:12px;font-weight:700;color:#475569;margin-top:14px;display:block;}"
-    "input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:10px;margin-top:4px;font-size:14px;}"
-    ".btn{width:100%;padding:14px;background:#1d4ed8;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;margin-top:16px;cursor:pointer;}"
-    ".btn-secondary{background:#0284c7;margin-top:8px;}"
-    ".badge{background:#dbeafe;color:#1e40af;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;}"
-    ".row{display:flex;gap:10px;}"
-    ".info-box{background:#f1f5f9;padding:12px;border-radius:10px;margin-top:12px;font-size:13px;color:#334155;}"
-    "</style></head><body><div class='card'>"
-    "<h2>🛡️ SIGAS Config Portal <span class='badge'>" + storedDeviceId + "</span></h2>"
-    "<p style='font-size:12px;color:#64748b;margin-bottom:14px;'>Atur koneksi Wi-Fi toko, jadwal operasional, dan uji fungsi katup solenoid 12V NC.</p>"
-    "<div class='info-box'>"
-    "<b>Status Terkini:</b> Gas: " + String((int)filteredGasPpm) + " PPM | Katup: " + (valveIsOpen ? "BUKA" : "TUTUP") + "<br>"
-    "<b>Baseline R0:</b> " + String(sensorR0, 2) + " kOhm | Suhu: " + String(temperatureC, 1) + " &deg;C"
+    "*{box-sizing:border-box}"
+    "body{font-family:system-ui,-apple-system,sans-serif;background:#F1F6FC;margin:0;padding:14px;color:#1F2937}"
+    ".wrap{max-width:420px;margin:0 auto;background:#FFFFFF;border:1px solid #E2ECF7;border-radius:14px;padding:18px}"
+    ".hdr{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid #E2ECF7}"
+    ".hdr h1{margin:0;font-size:17px;color:#0B4F9C;font-weight:700}"
+    ".meta{font-size:11px;font-weight:700;color:#10A88A}"
+    ".box{background:#F1F6FC;border:1px solid #E2ECF7;border-radius:10px;padding:10px 12px;margin-top:12px}"
+    ".kv{display:flex;justify-content:space-between;font-size:12px;padding:3px 0}"
+    ".kv span{color:#4B5563}.kv b{color:#1F2937}"
+    ".sec{margin-top:16px;padding-top:14px;border-top:1px solid #E2ECF7}"
+    ".stitle{font-size:12px;font-weight:700;color:#0B4F9C;margin:0 0 8px;letter-spacing:.3px}"
+    "label{display:block;font-size:11px;font-weight:600;color:#4B5563;margin:10px 0 4px}"
+    "input,select{width:100%;padding:10px;border:1px solid #E2ECF7;border-radius:8px;font-size:13px;color:#1F2937;background:#FFFFFF;outline:none}"
+    "input:focus,select:focus{border-color:#0B4F9C}"
+    ".btn{width:100%;padding:11px 12px;border:none;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;margin-top:12px;background:#0B4F9C;color:#FFFFFF}"
+    ".btn:disabled{opacity:.55;cursor:not-allowed}"
+    ".btn-teal{background:#10A88A;color:#FFFFFF;margin-top:0}"
+    ".btn-line{background:#FFFFFF;color:#1F2937;border:1px solid #E2ECF7;margin-top:0}"
+    ".row{display:flex;gap:8px;margin-top:6px}"
+    ".row a{flex:1;text-decoration:none}"
+    ".note{font-size:11px;color:#4B5563;margin:6px 0 0;line-height:1.45}"
+    ".pw{display:none;margin-top:10px;background:#F1F6FC;border:1px solid #E2ECF7;border-radius:99px;height:10px;overflow:hidden}"
+    ".pb{height:100%;width:0%;background:#10A88A;transition:width .15s}"
+    ".om{display:none;margin-top:8px;font-size:12px;font-weight:600;color:#1F2937}"
+    "code{font-size:11px;color:#0B4F9C}"
+    "</style></head><body><div class='wrap'>"
+    "<div class='hdr'><h1>SIGAS Setup</h1><span class='meta'>" + safeDev + " &middot; v" FW_VERSION "</span></div>"
+    "<div class='box'>"
+    "<div class='kv'><span>Sensor Gas</span><b>" + String((int)filteredGasPpm) + " PPM (R0 " + String(sensorR0, 2) + "k)</b></div>"
+    "<div class='kv'><span>Suhu / Katup</span><b>" + String(temperatureC, 1) + "&deg;C &middot; " + (valveIsOpen ? "BUKA" : "TUTUP") + "</b></div>"
+    + staInfoLine +
     "</div>"
     "<form method='POST' action='/save'>"
-    "<label>NAMA WI-FI (SSID)</label>"
-    "<input type='text' name='ssid' value='" + storedSsid + "' required placeholder='Nama Wi-Fi / Hotspot Toko'>"
-    "<label>KATA SANDI WI-FI</label>"
-    "<input type='password' name='pass' value='" + storedPassword + "' placeholder='Kosongkan jika tanpa sandi'>"
-    "<label>ID UNIT PERANGKAT</label>"
-    "<input type='text' name='dev_id' value='" + storedDeviceId + "' required placeholder='Contoh: U-01'>"
-    "<label>ZONA WAKTU LOKAL (JADWAL BUKA/TUTUP)</label>"
-    "<select name='tz_off_sec' style='width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;margin-top:4px;font-size:14px;background:#fff;'>"
+    "<label>Nama Wi-Fi (SSID)</label>"
+    "<input type='text' name='ssid' value='" + safeSsid + "' required placeholder='SSID Wi-Fi'>"
+    "<label>Kata Sandi Wi-Fi</label>"
+    "<input type='password' name='pass' value='" + safePass + "' placeholder='Kosongkan jika terbuka'>"
+    "<label>ID Unit</label>"
+    "<input type='text' name='dev_id' value='" + safeDev + "' required placeholder='Contoh: U-01'>"
+    "<label>Zona Waktu</label>"
+    "<select name='tz_off_sec'>"
     "<option value='25200'" + String(timezoneOffsetSec == 25200 ? " selected" : "") + ">WIB (UTC+7)</option>"
-    "<option value='28800'" + String(timezoneOffsetSec == 28800 ? " selected" : "") + ">WITA / MYT / SGT (UTC+8)</option>"
+    "<option value='28800'" + String(timezoneOffsetSec == 28800 ? " selected" : "") + ">WITA (UTC+8)</option>"
     "<option value='32400'" + String(timezoneOffsetSec == 32400 ? " selected" : "") + ">WIT (UTC+9)</option>"
     "</select>"
-    "<label>PIN KEAMANAN PAIRING (TETAP BAWAAN UNIT)</label>"
-    "<div class='info-box' style='margin-top:4px;font-weight:700;'>PIN Tetap: " + storedPairingPin + " (1 Perangkat = 1 QR &amp; PIN Permanen)</div>"
-    "<button type='submit' class='btn'>Simpan & Mulai Ulang Alat</button>"
+    "<p class='note'>PIN Pairing Permanen: <b>" + safePin + "</b></p>"
+    "<button type='submit' class='btn'>Simpan &amp; Mulai Ulang</button>"
     "</form>"
-    "<hr style='border:none;border-top:1px solid #e2e8f0;margin:18px 0;'>"
-    "<label>UJI COBA KATUP SOLENOID 12V NC</label>"
-    "<div class='row'>"
-    "<a href='/test?pos=open' style='flex:1;text-decoration:none;'><button type='button' class='btn btn-secondary'>Buka Katup</button></a>"
-    "<a href='/test?pos=close' style='flex:1;text-decoration:none;'><button type='button' class='btn btn-secondary' style='background:#dc2626;'>Putus Katup</button></a>"
+    "<div class='sec' id='ota'>"
+    "<p class='stitle'>UPDATE FIRMWARE (OTA)</p>"
+    "<p class='note'>Slot maksimal: <b>" + String((unsigned long)maxOtaKb) + " KB</b> &middot; PlatformIO OTA: <code>192.168.4.1:" + String(OTA_PORT) + "</code> (Auth: <code>" OTA_PASSWORD "</code>)</p>"
+    "<form id='otaForm' method='POST' action='/update' enctype='multipart/form-data'>"
+    "<input type='file' id='fwFile' name='firmware' accept='.bin' required style='margin-top:8px;padding:8px'>"
+    "<button type='submit' id='otaBtn' class='btn'>Upload &amp; Update Firmware</button>"
+    "</form>"
+    "<div class='pw' id='otaProgWrap'><div class='pb' id='otaProgBar'></div></div>"
+    "<div class='om' id='otaStatus'></div>"
+    "<p class='note'>Jika pilih file tidak muncul di pop-up hotspot, buka <b>192.168.4.1</b> di browser.</p>"
     "</div>"
-    "<hr style='border:none;border-top:1px solid #e2e8f0;margin:18px 0;'>"
-    "<label>PEMELIHARAAN SENSOR & KELUAR</label>"
+    "<div class='sec'>"
+    "<p class='stitle'>KONTROL &amp; PEMELIHARAAN</p>"
     "<div class='row'>"
-    "<a href='/cal' style='flex:1;text-decoration:none;'><button type='button' class='btn btn-secondary' style='background:#475569;'>Kalibrasi R0</button></a>"
-    "<a href='/exit' style='flex:1;text-decoration:none;'><button type='button' class='btn btn-secondary' style='background:#059669;'>Keluar AP</button></a>"
+    "<a href='/test?pos=open'><button type='button' class='btn btn-teal'>Buka Katup</button></a>"
+    "<a href='/test?pos=close'><button type='button' class='btn btn-line'>Putus Katup</button></a>"
     "</div>"
-    "</div></body></html>";
+    "<div class='row' style='margin-top:8px'>"
+    "<a href='/cal'><button type='button' class='btn btn-line'>Kalibrasi R0</button></a>"
+    "<a href='/exit'><button type='button' class='btn btn-line'>Keluar Setup</button></a>"
+    "</div></div></div>"
+    "<script>"
+    "(function(){"
+    "var f=document.getElementById('otaForm'),fi=document.getElementById('fwFile'),"
+    "btn=document.getElementById('otaBtn'),pw=document.getElementById('otaProgWrap'),"
+    "pb=document.getElementById('otaProgBar'),st=document.getElementById('otaStatus');"
+    "if(!f)return;"
+    "f.addEventListener('submit',function(e){"
+    "e.preventDefault();"
+    "var file=fi.files&&fi.files[0];"
+    "if(!file){alert('Pilih file .bin dahulu.');return;}"
+    "var fd=new FormData();fd.append('firmware',file);"
+    "var x=new XMLHttpRequest();"
+    "btn.disabled=true;btn.textContent='Mengunggah...';"
+    "pw.style.display='block';st.style.display='block';st.style.color='#1F2937';"
+    "pb.style.width='0%';st.textContent='Mengirim '+Math.round(file.size/1024)+' KB... Jangan matikan alat.';"
+    "x.upload.onprogress=function(ev){"
+    "if(ev.lengthComputable){var p=Math.round((ev.loaded/ev.total)*100);"
+    "pb.style.width=p+'%';st.textContent='Progres: '+p+'% ('+Math.round(ev.loaded/1024)+'/'+Math.round(ev.total/1024)+' KB)';}"
+    "};"
+    "x.onload=function(){"
+    "var msg='Gagal memproses firmware.';"
+    "try{var j=JSON.parse(x.responseText);if(j&&j.ok){"
+    "pb.style.width='100%';st.style.color='#10A88A';"
+    "st.textContent=j.message+' Memuat ulang...';"
+    "setTimeout(function(){location.reload();},9000);return;"
+    "}else if(j&&j.error){msg=j.error;}}catch(err){if(x.status===200){st.style.color='#10A88A';st.textContent='Update selesai, unit restart.';return;}}"
+    "st.style.color='#0B4F9C';st.textContent='Gagal: '+msg;btn.disabled=false;btn.textContent='Upload & Update Firmware';"
+    "};"
+    "x.onerror=function(){st.style.color='#0B4F9C';st.textContent='Koneksi terputus saat upload.';btn.disabled=false;btn.textContent='Upload & Update Firmware';};"
+    "x.open('POST','/update?ajax=1&size='+encodeURIComponent(file.size),true);"
+    "x.send(fd);"
+    "});"
+    "})();"
+    "</script></body></html>";
 
-  server.send(200, "text/html", html);
+  server.send(200, "text/html; charset=utf-8", html);
+}
+
+void handleWebUpdatePage() {
+  server.sendHeader("Location", "/#ota");
+  server.send(303);
+}
+
+void handleWebUpdateUpload() {
+  HTTPUpload& upload = server.upload();
+
+  if (upload.status == UPLOAD_FILE_START) {
+    webOtaUploadOk = false;
+    webOtaErrorMsg = "";
+    webOtaWritten = 0;
+    lastOtaOledPct = -1;
+    lastOtaOledMillis = 0;
+    String szArg = server.arg("size");
+    webOtaExpectedSize = (szArg.length() > 0) ? (size_t)szArg.toInt() : 0;
+
+    if (upload.filename.length() == 0) {
+      webOtaErrorMsg = "Tidak ada file firmware .bin yang dipilih.";
+      return;
+    }
+
+    enterOtaSafetyCutOff();
+    otaUpdateInProgress = true;
+
+    size_t maxSpace = ESP.getFreeSketchSpace();
+    Serial.printf("\n[WEB-OTA] Mulai unggah: %s | Ekspektasi: %u byte | Slot Maks: %u byte\n",
+                  upload.filename.c_str(), (unsigned)webOtaExpectedSize, (unsigned)maxSpace);
+
+    if (webOtaExpectedSize > 0 && webOtaExpectedSize > maxSpace) {
+      webOtaErrorMsg = "Ukuran file (" + String((unsigned)(webOtaExpectedSize / 1024)) +
+                       " KB) melebihi kapasitas partisi OTA (" + String((unsigned)(maxSpace / 1024)) +
+                       " KB).";
+      renderOtaResultOled(false, "File > Partisi OTA");
+      return;
+    }
+
+    size_t targetSize = (webOtaExpectedSize > 0) ? webOtaExpectedSize : UPDATE_SIZE_UNKNOWN;
+    if (!Update.begin(targetSize, U_FLASH)) {
+      webOtaErrorMsg = String("Update.begin gagal: ") + Update.errorString();
+      Serial.printf("[WEB-OTA ERROR] %s\n", webOtaErrorMsg.c_str());
+      renderOtaResultOled(false, "Begin OTA Gagal");
+      return;
+    }
+
+    renderOtaProgressOled("Web Browser", 0, webOtaExpectedSize, true);
+  } else if (upload.status == UPLOAD_FILE_WRITE) {
+    if (webOtaErrorMsg.length() > 0 || Update.hasError()) return;
+
+    // Validasi header image ESP32 (byte pertama wajib 0xE9) pada chunk pertama
+    if (webOtaWritten == 0 && upload.currentSize > 0 && upload.buf[0] != 0xE9) {
+      webOtaErrorMsg = "File bukan firmware ESP32 valid (magic byte != 0xE9). Pastikan upload file .bin.";
+      Serial.printf("[WEB-OTA ERROR] %s (got 0x%02X)\n", webOtaErrorMsg.c_str(), upload.buf[0]);
+      Update.abort();
+      renderOtaResultOled(false, "Bukan File .bin!");
+      return;
+    }
+
+    size_t written = Update.write(upload.buf, upload.currentSize);
+    if (written != upload.currentSize) {
+      webOtaErrorMsg = String("Gagal menulis flash: ") + Update.errorString();
+      Serial.printf("[WEB-OTA ERROR] %s\n", webOtaErrorMsg.c_str());
+      Update.abort();
+      renderOtaResultOled(false, "Write Flash Gagal");
+      return;
+    }
+    webOtaWritten += written;
+    renderOtaProgressOled("Web Browser", webOtaWritten, webOtaExpectedSize, false);
+  } else if (upload.status == UPLOAD_FILE_END) {
+    if (webOtaErrorMsg.length() == 0 && !Update.hasError()) {
+      bool allowRemaining = (webOtaExpectedSize == 0);
+      if (webOtaExpectedSize > 0 && webOtaWritten != webOtaExpectedSize) {
+        webOtaErrorMsg = "Jumlah byte tidak cocok (" + String((unsigned)webOtaWritten) +
+                         " / " + String((unsigned)webOtaExpectedSize) + ").";
+        Update.abort();
+      } else if (Update.end(allowRemaining)) {
+        webOtaUploadOk = true;
+        Serial.printf("[WEB-OTA] Update sukses total %u byte! Siap restart...\n", (unsigned)webOtaWritten);
+        renderOtaResultOled(true, "Firmware Terpasang!");
+        for (int i = 0; i < 2; i++) {
+          digitalWrite(PIN_RELAY_BUZZER, RELAY_ACTIVE);
+          delay(70);
+          digitalWrite(PIN_RELAY_BUZZER, RELAY_INACTIVE);
+          delay(70);
+        }
+      } else {
+        webOtaErrorMsg = String("Finalisasi OTA gagal: ") + Update.errorString();
+        Serial.printf("[WEB-OTA ERROR] %s\n", webOtaErrorMsg.c_str());
+        renderOtaResultOled(false, "Verify OTA Gagal");
+      }
+    }
+    if (!webOtaUploadOk) {
+      otaUpdateInProgress = false;
+    }
+  } else if (upload.status == UPLOAD_FILE_ABORTED) {
+    Update.abort();
+    webOtaUploadOk = false;
+    otaUpdateInProgress = false;
+    webOtaErrorMsg = "Unggahan dibatalkan atau koneksi terputus.";
+    Serial.println("[WEB-OTA] Unggahan dibatalkan klien.");
+    renderOtaResultOled(false, "Upload Terputus");
+  }
+}
+
+void handleWebUpdateDone() {
+  bool isAjax = (server.arg("ajax") == "1");
+  server.sendHeader("Connection", "close");
+
+  if (webOtaUploadOk) {
+    if (isAjax) {
+      server.send(200, "application/json; charset=utf-8",
+                  "{\"ok\":true,\"message\":\"Firmware berhasil diperbarui! ESP32 sedang restart...\"}");
+    } else {
+      sendWebStatusPage(
+        200,
+        "SIGAS OTA Berhasil",
+        "Update Firmware Berhasil",
+        "<p>Total <b>" + String((unsigned)(webOtaWritten / 1024)) +
+          " KB</b> terpasang. Perangkat sedang memulai ulang otomatis.</p>",
+        true,
+        false
+      );
+    }
+    delay(1200);
+    ESP.restart();
+  } else {
+    otaUpdateInProgress = false;
+    String safeErr = webOtaErrorMsg.length() > 0 ? webOtaErrorMsg : String("Update gagal tanpa pesan.");
+    safeErr.replace("\"", "'");
+    safeErr.replace("\n", " ");
+    if (isAjax) {
+      server.send(500, "application/json; charset=utf-8", "{\"ok\":false,\"error\":\"" + safeErr + "\"}");
+    } else {
+      sendWebStatusPage(
+        500,
+        "SIGAS OTA Gagal",
+        "Update Firmware Gagal",
+        "<p>" + htmlEscape(safeErr) + "</p>",
+        false,
+        true
+      );
+    }
+  }
 }
 
 void handleWebSave() {
@@ -2061,14 +2513,15 @@ void handleWebSave() {
     saveTimezoneOffsetPreference(newTzStr.toInt());
   }
 
-  String resp = "<!DOCTYPE html><html><body style='font-family:sans-serif;text-align:center;padding:40px;background:#f8fafc;'>"
-    "<div style='max-width:380px;margin:auto;background:#fff;padding:24px;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,0.06);'>"
-    "<h2 style='color:#059669;'>✅ Pengaturan Berhasil Disimpan!</h2>"
-    "<p style='font-size:13px;color:#475569;'>ESP32 sedang memulai ulang dan akan tersambung ke <b>" + newSsid + "</b>.</p>"
-    "<p style='font-size:11px;color:#94a3b8;'>Hubungkan kembali ponsel Anda ke Wi-Fi toko untuk membuka aplikasi mobile.</p>"
-    "</div></body></html>";
-
-  server.send(200, "text/html", resp);
+  sendWebStatusPage(
+    200,
+    "SIGAS Pengaturan Tersimpan",
+    "Pengaturan Berhasil Disimpan",
+    "<p>ESP32 sedang memulai ulang dan akan tersambung ke <b>" + htmlEscape(newSsid) + "</b>.</p>"
+    "<p style='font-size:12px;color:#4B5563;'>Hubungkan kembali ponsel Anda ke Wi-Fi toko untuk membuka aplikasi SIGAS.</p>",
+    true,
+    false
+  );
   delay(1200);
   ESP.restart();
 }
@@ -2094,7 +2547,14 @@ void handleWebCalibrate() {
 
 void handleWebExit() {
   configPortalActive = false;
-  server.send(200, "text/html", "<h3>Memulai ulang ke mode normal...</h3>");
+  sendWebStatusPage(
+    200,
+    "SIGAS Keluar Setup",
+    "Memulai Ulang Perangkat",
+    "<p>Mode Setup ditutup. ESP32 kembali ke mode operasi normal.</p>",
+    false,
+    false
+  );
   delay(800);
   ESP.restart();
 }
