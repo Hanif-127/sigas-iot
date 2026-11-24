@@ -9,9 +9,9 @@
 //    - Ruang bawah PCB 9.4 mm menampung lega trimpot 3362, LM393 & 6 pin sensor;
 //      headroom atas 3.7 mm di atas kasa stainless Ø 16.8 mm menuju kisi cerobong.
 // 2. 1 Lubang Kabel Langsung Menembus Box (Tanpa Soket Panel di Pod Sensor):
-//    - Cukup 1 lubang bulat Ø 6.5 mm berchamfer halus di dinding depan (-Y) untuk
-//      kabel sensor 3-jalur langsung masuk dari Main Box (port GX12-3), lengkap
-//      dengan sepasang tiang penahan tarik (S-curve strain relief) di dalam boks!
+//    - Cukup 1 lubang bulat presisi Ø 3.5 mm ber-bevel halus 0.45 mm di dinding depan (-Y)
+//      untuk kabel sensor AWG24 isi 3 (OD 3.45 mm) langsung masuk dari Main Box (port GX12-3),
+//      lengkap dengan sepasang tiang penahan tarik (S-curve strain relief) di dalam boks!
 // 3. 1 Section Kop Karet Serbaguna Identik Main Box (Dinding Belakang +Y):
 //    - 1 kuping heavy-duty tebal 4.5 mm + 2 rusuk penguat segitiga (buttress gussets)
 //      + lubang M4 Ø 4.5 mm ber-chamfer.
@@ -64,7 +64,7 @@ screw_m3_head  = 6.0;
 // 1 Lubang Kabel Langsung Menembus Box (Dinding Depan -Y = 0, Tanpa Soket Panel!)
 cable_port_x   = pod_w / 2; // 20.0 mm (Tengah simetris)
 cable_port_z   = 11.5;      // Sejajar tinggi pin header & ruang kabel depan
-cable_hole_dia = 6.5;       // Ø 6.5 mm pass-through kabel sensor 3-jalur (+ chamfer anti-lecet)
+cable_hole_dia = 3.50;      // Ø 3.50 mm pas kabel AWG24 isi 3 (OD 3.45 mm) & rapi aesthetic
 
 // 1 Section Kop Karet Serbaguna Identik Main Box di Dinding Belakang (+Y = pod_d)
 wing_t           = 4.5;       // Ketebalan kuping sayap sama persis dengan Main Box (4.5 mm)
@@ -129,10 +129,10 @@ module sigas_mq6_pod_base() {
             }
 
             // E. Sepasang Tiang Penahan Tarik Kabel Internal (Strain-Relief Anchor Posts) di Belakang Lubang Kabel
-            // Kabel diselipkan membentuk tikungan S halus di antara 2 tiang agar tarikan luar tidak menarik pin PCB!
-            translate([mq_cx - 5.5, 6.2, floor_t - 0.2])
+            // Jarak bersih antar permukaan tiang ~3.97 mm agar menjepit pas tikungan S kabel AWG24 (OD 3.45 mm)!
+            translate([mq_cx - 4.4, 6.2, floor_t - 0.2])
                 cylinder(d=3.4, h=14.0);
-            translate([mq_cx + 3.2, 8.8, floor_t - 0.2])
+            translate([mq_cx + 2.6, 8.5, floor_t - 0.2])
                 cylinder(d=3.4, h=14.0);
 
             // F. 1 SECTION KOP KARET SERBAGUNA IDENTIK MAIN BOX (Dinding Belakang +Y, Simetris Tengah)
@@ -173,16 +173,16 @@ module sigas_mq6_pod_base() {
         }
 
         // 3. 1 LUBANG KABEL LANGSUNG MENEMBUS BOX SENSOR (Dinding Depan -Y = 0, Z = 11.5 mm)
-        // Lubang bulat Ø 6.5 mm berchamfer halus luar & dalam agar jaket kabel aman anti-lecet
+        // Lubang presisi Ø 3.50 mm pas kabel AWG24 isi 3 (OD 3.45 mm) + bevel tipis aesthetic 0.45 mm
         translate([cable_port_x, 0, cable_port_z]) {
             rotate([-90, 0, 0]) {
                 translate([0, 0, -1.5])
                     cylinder(d=cable_hole_dia, h=wall_t + 3.0);
-                // Chamfer bibir luar (-Y) & dalam (+Y)
-                translate([0, 0, -0.4])
-                    cylinder(d1=cable_hole_dia + 2.0, d2=cable_hole_dia, h=1.1);
-                translate([0, 0, wall_t - 0.7])
-                    cylinder(d1=cable_hole_dia, d2=cable_hole_dia + 1.8, h=1.1);
+                // Bevel bibir luar (-Y) & dalam (+Y) tipis aesthetic agar rapi tanpa kawah besar
+                translate([0, 0, -0.45])
+                    cylinder(d1=cable_hole_dia + 0.90, d2=cable_hole_dia, h=0.60);
+                translate([0, 0, wall_t - 0.15])
+                    cylinder(d1=cable_hole_dia, d2=cable_hole_dia + 0.90, h=0.60);
             }
         }
 
@@ -213,10 +213,14 @@ module sigas_mq6_pod_lid() {
 
     difference() {
         union() {
-            // A. Cangkang Tutup Atas Rata Sempurna (Cetak terbalik 100% tanpa support)
-            rounded_box(pod_w, pod_d, lid_h, corner_r);
+            // A. Cangkang Tutup Atas + Rongga Dalam Tutup
+            difference() {
+                rounded_box(pod_w, pod_d, lid_h, corner_r);
+                translate([wall_t + 1.5, wall_t + 1.5, -2.5])
+                    rounded_box(pod_w - 2*(wall_t + 1.5), pod_d - 2*(wall_t + 1.5), ceiling_z + 2.5, corner_r - 2.0);
+            }
 
-            // B. Bibir Penuntun Dalam (Inner Lip) yang Dibebaskan di 4 Tiang Sudut
+            // B. Bibir Penuntun Dalam (Inner Lip) yang Dibebaskan di 4 Tiang Sudut Base
             difference() {
                 translate([wall_t + 0.3, wall_t + 0.3, -1.6])
                     rounded_box(pod_w - 2*(wall_t + 0.3), pod_d - 2*(wall_t + 0.3), 1.8, corner_r - 1.5);
@@ -228,13 +232,16 @@ module sigas_mq6_pod_lid() {
                         cylinder(d=boss_od + 0.8, h=4.0);
                 }
             }
+
+            // C. 4 Tiang Tumpuan Baut Tutup Solid 360° Penuh (Ø 7.6 mm, Z = 0.0 .. lid_h)
+            // Menjamin dudukan kepala baut M3 tidak terpotong separo oleh rongga tutup!
+            for (p = [[px1, py1], [px2, py1], [px1, py2], [px2, py2]]) {
+                translate([p[0], p[1], 0])
+                    cylinder(d=boss_od + 0.6, h=lid_h);
+            }
         }
 
-        // Rongga Dalam Tutup
-        translate([wall_t + 1.5, wall_t + 1.5, -2.5])
-            rounded_box(pod_w - 2*(wall_t + 1.5), pod_d - 2*(wall_t + 1.5), ceiling_z + 2.5, corner_r - 2.0);
-
-        // 4 Lubang Baut Tembus Sudut M3 Countersunk
+        // 4 Lubang Baut Tembus Sudut M3 + Counterbore Kepala Baut (Ø 6.0 x 2.6 mm penuh 360°)
         for (p = [[px1, py1], [px2, py1], [px1, py2], [px2, py2]]) {
             translate([p[0], p[1], -4])
                 cylinder(d=screw_m3_clear, h=lid_h + 10);
@@ -331,18 +338,17 @@ module mq6_fc22_module_realistic() {
 }
 
 module pod_direct_cable_realistic() {
-    // Kabel Sensor Langsung Menembus 1 Lubang Dinding Depan (-Y = 0, Z = cable_port_z) Tanpa Soket Panel!
+    // Kabel Sensor AWG24 Isi 3 (OD 3.45 mm) Langsung Menembus Lubang Ø 3.50 mm Dinding Depan (-Y = 0)
     translate([cable_port_x, 0, cable_port_z]) {
         rotate([-90, 0, 0]) {
-            // 1. Karet Grommet Pelindung Anti-Lecet di Bibir Lubang Ø 6.5 mm
+            // 1. Selongsong Heatshrink Tipis Rapi (OD 4.6 -> 3.8 mm) di Bibir Lubang Ø 3.50 mm
             color([0.14, 0.15, 0.17]) {
-                translate([0, 0, -1.5]) cylinder(d=8.8, h=1.8);
-                translate([0, 0, -3.5]) cylinder(d1=6.5, d2=8.0, h=2.2);
-                translate([0, 0, 0.0])  cylinder(d=6.4, h=wall_t + 1.5);
+                translate([0, 0, -2.5]) cylinder(d1=3.8, d2=4.6, h=2.5);
+                translate([0, 0, 0.0])  cylinder(d=3.45, h=wall_t + 1.5);
             }
-            // 2. Kabel Bulat 3-Jalur Langsung Masuk Menuju Ruang Depan PCB & Menuju Main Box
+            // 2. Kabel Bulat AWG24 Isi 3 (OD 3.45 mm) Langsung Masuk Menuju Ruang Depan PCB
             color([0.10, 0.11, 0.13]) {
-                translate([0, 0, -24.0]) cylinder(d=5.2, h=30.0);
+                translate([0, 0, -24.0]) cylinder(d=3.45, h=30.0);
             }
         }
     }
