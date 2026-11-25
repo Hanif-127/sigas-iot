@@ -170,3 +170,21 @@ Agar boks SIGAS memiliki kekuatan mekanis tinggi, tahan panas dapur, dan kedap g
   * **Bodi Bawah (`SIGAS_Base_External_Nepel.stl`):** Letakkan lantai boks mendatar di atas bed (`Z = 0`). **Zero Support Needed** (seluruh kaki rel slide `45°` tanpa jendela *lock*, lubang baut L M5 `2.0 mm`, dan ceruk klep bersudut `45°` *self-bridging*).
   * **Tutup Atas (`SIGAS_Lid_External_Nepel.stl`, `MODE = 2`):** Cetak terbalik mendatar di atas bed agar permukaan atas rata (*smooth textured finish*). Arch visor `45°` & ujung chamfer bilah slide solid `45°` menghadap ke atas sehingga **Zero Support Needed**.
   * **Braket Tunggal Universal (`SIGAS_Universal_Bracket.stl`, `MODE = 4`):** Cetak telentang mendatar (`213.0 x 97.7 mm`, muat aman di bed `220 x 220 mm`). Plat dasar `3.50 mm` + parit mengambang `1.50 mm` + 2 ceruk baut L M5 `1.65 mm`, 4 kuping *suction cup* simetris (`pitch 45.0 mm`), 4 menara pengepas tirus, 8 rusuk penopang (termasuk 2 rusuk sudut kiri), dan 2 tuas klep samping **Zero Support Needed**.
+
+---
+
+## 5. Varian Produksi PCB Custom 1-Blok (KiCad `SIGAS_Mainboard_V4` — `90 × 68 mm`)
+
+Untuk produksi massal/manufaktur pabrik (*PCB FAB + SMT/THT Assembly*), seluruh rangkaian kendali utama pada PCB bolong Pertinak digabung menjadi **1 papan PCB 2-Layer FR4 `90 × 68 mm`** di folder [`sigas-pcb-kicad`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/sigas-pcb-kicad):
+- **Arsitektur Terintegrasi:** `ESP32-WROOM-32E (ESP-32S)` + Buck `LM2596S-5.0` (`12V → 5V`) + LDO `AMS1117-3.3` (`5V → 3.3V`) + RTC `DS3231MZ` & baterai `CR1220` + **2× Relay `5V` (`SRD-05VDC-SL-C`)** dengan driver optocoupler terisolasi `PC817C + SS8050 + Dioda M7`, serta `2× Dioda Flyback 1N4007` THT pada output beban.
+- **Pemrograman Hemat Tanpa CH340:** Header UART `1×6 Pin 2.54 mm` (`J2`: `+3V3, GND, TXD0, RXD0, EN, IO0`) + tombol taktil `SW1 (RST)` & `SW2 (BOOT)` untuk *flashing* awal via modul USB-TTL eksternal (dan pembaruan lanjutan via OTA Wi-Fi).
+- **Konektor *Plug-and-Play* ke Komponen Beli Jadi & Panel Boks:**
+  - `J1` (**Terminal Block `5.08 mm 2-Pin`**): `+12V_IN` & `GND` (dari Socket DC Barrel / Adaptor 12V).
+  - `J8` (**Terminal Block `2.54 mm 2-Pin`**): `BUZ_12V` & `GND` (ke Piezo Buzzer `SFM-27`).
+  - `J9` (**Terminal Block `2.54 mm 2-Pin`**): `SOL_12V` & `GND` (ke Koil Solenoid `2W-025-08`).
+  - `J3` (**`JST-XH 3-Pin`**): `DHT22` (`+3V3, DATA/GPIO27, GND` + *pull-up* `4.7kΩ` `R6`).
+  - `J4` (**`JST-XH 3-Pin`**): `MQ-6` via `GX12-3` (`+5V, GND, AOUT/GPIO34` + filter `100nF` `C12`).
+  - `J5` (**`JST-XH 4-Pin`**): `OLED 0.96"` (`GND, +3V3, SCL/GPIO22, SDA/GPIO21`).
+  - `J6` (**`JST-XH 5-Pin`**): `Rotary Encoder EC11` (`CLK/GPIO25, DT/GPIO26, GND, SW/GPIO32, GND`) + **2× Kapasitor Milar `103J` (`C13, C14`)** & *pull-up* `10kΩ` (`R7–R9`).
+  - `J7` (**`JST-XH 2-Pin`**): `Tombol Override Belakang 12 mm` (`GPIO4, GND` + *debounce RC* `10kΩ/100nF`).
+- **Daftar Komponen Manufaktur & Kelengkapan:** Lihat [`SIGAS_Mainboard_V4_BOM.csv`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/sigas-pcb-kicad/exports/SIGAS_Mainboard_V4_BOM.csv), [`SIGAS_Mainboard_V4_CPL.csv`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/sigas-pcb-kicad/exports/SIGAS_Mainboard_V4_CPL.csv), [`SIGAS_Mainboard_V4_Gerbers_JLCPCB.zip`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/sigas-pcb-kicad/gerbers/SIGAS_Mainboard_V4_Gerbers_JLCPCB.zip), dan *sheet* **`HPP_PCB_V4_KiCad`** pada [`SIGAS_Analisa_HPP_Produksi.xlsx`](file:///c:/Users/HP/Documents/Lomba/sigas-stempreneur/SIGAS_Konteks_PitchDeck_BMC/SIGAS_Analisa_HPP_Produksi.xlsx).

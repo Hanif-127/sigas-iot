@@ -68,7 +68,7 @@
 #define DNS_PORT              53
 
 // ============================================================================
-// DEFINISI STATE MACHINE SISTEM
+// DEFINISI STATE MACHINE SISTEM & ANTARMUKA OLED (2 HALAMAN + BILINGUAL)
 // ============================================================================
 enum SystemState {
   STATE_NORMAL,           // Dapur aman, jam operasional, katup solenoid TERBUKA
@@ -78,6 +78,43 @@ enum SystemState {
   STATE_MANUAL_OVERRIDE,  // Katup diputus manual oleh operator via tombol / remote HP
   STATE_TIMER_LOCK,       // Timer masak selesai (00:00), katup DIPUTUS OTOMATIS & alarm selesai
   STATE_CONFIG_PORTAL     // Mode Web Server Hotspot Access Point (192.168.4.1)
+};
+
+enum UiLanguage : uint8_t {
+  LANG_ID = 0,            // Bahasa Indonesia
+  LANG_EN = 1             // English
+};
+
+enum UiScreen : uint8_t {
+  UI_PAGE_HOME = 0,       // Halaman 1: Standby Monitoring (Besar, Lega, tanpa teks "SIGAS")
+  UI_PAGE_MENU = 1,       // Halaman 2: Menu Pengaturan, Timer, Katup, Bahasa, Kalibrasi, Setup
+  UI_TIMER_EDITOR = 2,    // Sub-halaman: Pengaturan Timer Masak (Menit & Detik + Aksi)
+  UI_CONFIRM_ACTION = 3   // Sub-halaman: Konfirmasi Kalibrasi MQ-6 / Masuk Mode Setup
+};
+
+enum UiMenuItem : uint8_t {
+  MENU_TIMER = 0,
+  MENU_VALVE = 1,
+  MENU_LANG = 2,
+  MENU_CALIBRATE = 3,
+  MENU_SETUP = 4,
+  MENU_BACK = 5,
+  MENU_ITEM_COUNT = 6
+};
+
+enum TimerField : uint8_t {
+  TF_MIN = 0,
+  TF_SEC = 1,
+  TF_START_PAUSE = 2,
+  TF_RESET = 3,
+  TF_BACK = 4,
+  TF_FIELD_COUNT = 5
+};
+
+enum ConfirmActionType : uint8_t {
+  CONFIRM_NONE = 0,
+  CONFIRM_CALIBRATE = 1,
+  CONFIRM_SETUP_PORTAL = 2
 };
 
 // ============================================================================
@@ -160,6 +197,28 @@ unsigned long rotaryBtnPressStart = 0;
 bool rotaryLongPressHandled = false;
 unsigned long nonBlockingBeepUntilMillis = 0;
 
+// Variabel Antarmuka OLED 2-Halaman, Bilingual & Fokus Berkedip
+UiLanguage uiLang = (DEFAULT_UI_LANG == 1) ? LANG_EN : LANG_ID;
+UiScreen uiScreen = UI_PAGE_HOME;
+uint8_t uiMenuIndex = 0;
+uint8_t uiMenuScrollTop = 0;
+uint8_t timerFieldIndex = TF_MIN;
+bool timerFieldEditing = false;
+int editTimerMin = 0;
+int editTimerSec = 0;
+ConfirmActionType pendingConfirmAction = CONFIRM_NONE;
+uint8_t confirmChoice = 0; // 0 = BATAL/CANCEL, 1 = YA/YES
+unsigned long uiLastActivityMillis = 0;
+unsigned long uiBlinkAnchorMillis = 0;
+unsigned long uiToastUntilMillis = 0;
+String uiToastMsg = "";
+static const unsigned long UI_IDLE_TIMEOUT_MS = 30000UL;
+static const int TIMER_LOCAL_MAX_MIN = 99;
+
+inline const char* tr(const char* idText, const char* enText) {
+  return (uiLang == LANG_EN) ? enText : idText;
+}
+
 // Variabel Sensor Gas MQ-6 & Filter Moving Average
 float gasSamples[MOVING_AVG_WINDOW_SIZE];
 int sampleIndex = 0;
@@ -231,6 +290,7 @@ void loadPreferences();
 void saveWiFiPreferences(const String& ssid, const String& pass, const String& devId);
 void saveSchedulePreferences(int openH, int openM, int closeH, int closeM, bool enabled);
 void saveTimezoneOffsetPreference(int32_t newOffsetSec);
+void saveLanguagePreference(UiLanguage lang);
 void savePairingPinPreference(const String& newPin);
 void saveScheduleLogIdPreference(const String& logId);
 String formatTimezoneLabel(int32_t offsetSec);
@@ -262,16 +322,24 @@ void soundBuzzerAlarm();
 void IRAM_ATTR onRotaryISR();
 void handleRotaryEncoder();
 void updateCookingTimer();
+void acknowledgeTimerExpiredSafe(const char* sourceTag);
+void openTimerEditorScreen();
 
 void evaluateSafetyLogic(const DateTime& now);
 void handleButton();
 
 void drawOledCentered(int16_t y, const String& text);
-
 void drawOledRightAligned(int16_t rightX, int16_t y, const String& text);
-
 void drawOledBanner(bool inverted, const String& text);
-
+void drawOledHeaderBar(bool inverted, const String& leftText, const String& rightText);
+void drawOledPill(int16_t x, int16_t y, int16_t w, int16_t h, const String& label, bool filled, bool drawOutline);
+void drawOledBottomHint(const String& msg);
+void renderOledEmergency(unsigned long nowMillis);
+void renderOledTimerFinished(unsigned long nowMillis);
+void renderOledPageHome(const String& timeStr, unsigned long nowMillis);
+void renderOledPageMenu(unsigned long nowMillis);
+void renderOledTimerEditor(unsigned long nowMillis);
+void renderOledConfirmAction(unsigned long nowMillis);
 void renderOled(const String& timeStr);
 
 void startConfigPortal();
@@ -286,6 +354,7 @@ void sendWebStatusPage(int httpCode, const String& title, const String& heading,
                        const String& bodyHtml, bool isAccentTeal = true, bool showBackLink = false);
 void handleWebRoot();
 void handleWebSave();
+void handleWebLanguageQuick();
 void handleWebUpdatePage();
 void handleWebUpdateDone();
 void handleWebUpdateUpload();
@@ -374,8 +443,8 @@ void setup() {
     display.clearDisplay();
     drawOledBanner(true, "PROYEK  S I G A S");
     display.setTextColor(SSD1306_WHITE);
-    drawOledCentered(26, "Sistem Proteksi Gas");
-    drawOledCentered(44, "Memulai Subsistem...");
+    drawOledCentered(26, tr("Sistem Proteksi Gas", "Smart Gas Protection"));
+    drawOledCentered(44, tr("Memulai Subsistem...", "Starting Subsystems.."));
     display.display();
     delay(1000);
   } else {
@@ -612,6 +681,10 @@ void loop() {
       Serial.println("[NVS] Token Firebase Auth dihapus -> akan mendaftarkan UID baru saat sinkronisasi.");
     } else if (cmd == "DIAG") {
       printHardwareDiagnostics();
+    } else if (cmd == "LANG:EN") {
+      saveLanguagePreference(LANG_EN);
+    } else if (cmd == "LANG:ID") {
+      saveLanguagePreference(LANG_ID);
     }
   }
 }
@@ -634,6 +707,8 @@ void loadPreferences() {
   scheduleEnabled = prefs.getBool("sch_enabled", true);
   scheduleActiveDaysMask = prefs.getUChar("sch_days_mask", 0x7F);
   timezoneOffsetSec = prefs.getInt("tz_off_sec", DEFAULT_TIMEZONE_OFFSET_SEC);
+  uint8_t savedLang = prefs.getUChar("ui_lang", DEFAULT_UI_LANG);
+  uiLang = (savedLang == LANG_EN) ? LANG_EN : LANG_ID;
   activeScheduleSettingLogId = prefs.isKey("sch_log_id") ? prefs.getString("sch_log_id", "") : String("");
   storedFbRefreshToken = prefs.isKey("fb_rtok") ? prefs.getString("fb_rtok", "") : String("");
   storedFbUid = prefs.isKey("fb_uid") ? prefs.getString("fb_uid", "") : String("");
@@ -662,7 +737,17 @@ void loadPreferences() {
   Serial.printf("  Jadwal Toko  : %02d:%02d - %02d:%02d (Aktif: %s)\n",
                 scheduleOpenHour, scheduleOpenMinute, scheduleCloseHour, scheduleCloseMinute,
                 scheduleEnabled ? "YA" : "TIDAK");
+  Serial.printf("  Bahasa OLED  : %s\n", (uiLang == LANG_EN) ? "English (EN)" : "Bahasa Indonesia (ID)");
   Serial.printf("  FB Auth UID  : %s\n", storedFbUid.length() > 0 ? storedFbUid.c_str() : "(BELUM TERSIMPAN)");
+}
+
+void saveLanguagePreference(UiLanguage lang) {
+  uiLang = (lang == LANG_EN) ? LANG_EN : LANG_ID;
+  prefs.begin("sigas", false);
+  prefs.putUChar("ui_lang", (uint8_t)uiLang);
+  prefs.end();
+  Serial.printf("[NVS] Bahasa antarmuka disimpan: %s\n",
+                (uiLang == LANG_EN) ? "English (EN)" : "Bahasa Indonesia (ID)");
 }
 
 void saveWiFiPreferences(const String& ssid, const String& pass, const String& devId) {
@@ -989,7 +1074,7 @@ void calibrateMQ6(bool forceRecalibrate) {
         drawOledBanner(true, "PROYEK  S I G A S");
         display.setTextColor(SSD1306_WHITE);
         char buf[28];
-        snprintf(buf, sizeof(buf), "Pemanasan MQ-6 (%ds)", s);
+        snprintf(buf, sizeof(buf), tr("Pemanasan MQ-6 (%ds)", "Warming MQ-6 (%ds)"), s);
         drawOledCentered(26, String(buf));
         display.drawRect(14, 44, 100, 8, SSD1306_WHITE);
         display.fillRect(16, 46, (5 - s) * 24, 4, SSD1306_WHITE);
@@ -1044,10 +1129,12 @@ void calibrateMQ6(bool forceRecalibrate) {
       display.clearDisplay();
       display.setTextSize(1);
       display.setTextWrap(false);
-      drawOledBanner(true, forceRecalibrate ? "KALIBRASI  M Q - 6" : "PROYEK  S I G A S");
+      drawOledBanner(true, forceRecalibrate
+                             ? tr("KALIBRASI  M Q - 6", "MQ-6  CALIBRATION")
+                             : "PROYEK  S I G A S");
       display.setTextColor(SSD1306_WHITE);
       char buf[28];
-      snprintf(buf, sizeof(buf), "Stabilisasi %ds/%ds", sec, maxWaitSec);
+      snprintf(buf, sizeof(buf), tr("Stabilisasi %ds/%ds", "Stabilizing %ds/%ds"), sec, maxWaitSec);
       drawOledCentered(24, String(buf));
       snprintf(buf, sizeof(buf), "ADC:%d %.0fmV", latestRawAdc, winMv);
       drawOledCentered(35, String(buf));
@@ -1090,9 +1177,9 @@ void calibrateMQ6(bool forceRecalibrate) {
     Serial.println("      Cek kabel GX12-3, catu 5V heater, atau tunggu 1-2 menit lalu ketik CAL_MQ6.");
     if (oledFound) {
       display.clearDisplay();
-      drawOledBanner(false, "KALIBRASI  DITUNDA");
+      drawOledBanner(false, tr("KALIBRASI  DITUNDA", "CALIBRATION PAUSED"));
       display.setTextColor(SSD1306_WHITE);
-      drawOledCentered(26, "Sinyal MQ-6 Rendah");
+      drawOledCentered(26, tr("Sinyal MQ-6 Rendah", "MQ-6 Signal Low"));
       char buf[28];
       snprintf(buf, sizeof(buf), "ADC:%d  %.0fmV", latestRawAdc, avgMv);
       drawOledCentered(40, String(buf));
@@ -1114,12 +1201,12 @@ void calibrateMQ6(bool forceRecalibrate) {
 
   if (oledFound && forceRecalibrate) {
     display.clearDisplay();
-    drawOledBanner(true, "KALIBRASI  SUKSES");
+    drawOledBanner(true, tr("KALIBRASI  SUKSES", "CALIBRATION  DONE"));
     display.setTextColor(SSD1306_WHITE);
     char buf[28];
     snprintf(buf, sizeof(buf), "R0 : %.2f kOhm", sensorR0);
     drawOledCentered(26, String(buf));
-    snprintf(buf, sizeof(buf), "Clean: %.1f PPM", calPpm);
+    snprintf(buf, sizeof(buf), tr("Bersih: %.1f PPM", "Clean : %.1f PPM"), calPpm);
     drawOledCentered(40, String(buf));
     display.display();
     delay(1200);
@@ -1358,70 +1445,117 @@ void IRAM_ATTR onRotaryISR() {
   }
 }
 
+void acknowledgeTimerExpiredSafe(const char* sourceTag) {
+  timerActive = false;
+  timerPaused = false;
+  timerRemainingSec = 0;
+  timerTargetSec = 0;
+  timerExpiredLock = false;
+  isBuzzerMuted = false;
+  // Keamanan dapur: katup tetap DITUTUP setelah timer selesai sampai pengguna
+  // memastikan knop kompor sudah dimatikan lalu membuka katup secara sadar.
+  manualOverrideActive = true;
+  scheduleManualOverrideOpen = false;
+  setSolenoid(false);
+  setBuzzer(false);
+  uiScreen = UI_PAGE_HOME;
+  timerFieldEditing = false;
+  triggerShortBeep(50);
+  Serial.printf("[%s] Alarm Timer Selesai Diakui (Katup tetap terkunci tutup demi keamanan).\n", sourceTag);
+  sendTelemetryToFirebase();
+}
+
+void openTimerEditorScreen() {
+  int total = max(0, timerRemainingSec);
+  int mins = total / 60;
+  if (mins > TIMER_LOCAL_MAX_MIN) mins = TIMER_LOCAL_MAX_MIN;
+  editTimerMin = mins;
+  editTimerSec = total % 60;
+  timerFieldEditing = false;
+  timerFieldIndex = timerActive ? TF_START_PAUSE : TF_MIN;
+  uiScreen = UI_TIMER_EDITOR;
+  uiLastActivityMillis = millis();
+  uiBlinkAnchorMillis = millis();
+}
+
 void handleRotaryEncoder() {
   unsigned long now = millis();
 
-  // 1. Proses Putaran Knop Rotary (Tambah / Kurangi Durasi Timer Masak)
+  // Auto-kembali ke Halaman 1 setelah 30 detik tidak ada aktivitas (kecuali sedang edit angka)
+  if (uiScreen != UI_PAGE_HOME && !timerFieldEditing &&
+      currentState != STATE_EMERGENCY && currentState != STATE_TIMER_LOCK &&
+      (now - uiLastActivityMillis >= UI_IDLE_TIMEOUT_MS)) {
+    uiScreen = UI_PAGE_HOME;
+  }
+
+  // 1. Proses Putaran Knop Rotary (Navigasi 2 Halaman, Menu, Edit Menit/Detik)
   int32_t steps = 0;
   noInterrupts();
   steps = rotaryStepDelta;
   rotaryStepDelta = 0;
   interrupts();
 
-  if (steps != 0 && currentState != STATE_EMERGENCY) {
-    // Jika sebelumnya sedang alarm selesai masak, matikan alarm saat knop diputar
-    if (timerExpiredLock) {
-      timerExpiredLock = false;
-      isBuzzerMuted = false;
-    }
-
+  if (steps != 0) {
     unsigned long elapsedSinceLastTurn = now - lastRotaryStepMillis;
     lastRotaryStepMillis = now;
-    rotaryOverlayUntilMillis = now + TIMER_OVERLAY_SHOW_MS;
+    uiLastActivityMillis = now;
+    uiBlinkAnchorMillis = now;
+    uiToastUntilMillis = 0;
 
-    int stepCount = abs(steps);
-    int dir = (steps > 0) ? 1 : -1;
+    // Saat layar penuh Darurat atau Timer Selesai, putaran tidak membatalkan peringatan
+    // (mencegah tersentuh tidak sengaja; konfirmasi wajib lewat klik OK / tombol).
+    if (currentState != STATE_EMERGENCY && currentState != STATE_TIMER_LOCK && !timerExpiredLock) {
+      int stepCount = abs(steps);
+      int dir = (steps > 0) ? 1 : -1;
 
-    for (int i = 0; i < stepCount; i++) {
-      int deltaSec = 60; // Default: 1 menit per klik putaran
-      if (timerRemainingSec < 60 && (dir > 0 || timerRemainingSec > 0)) {
-        // Best practice di bawah 1 menit: langkah 15 detik (15s, 30s, 45s, 60s) untuk demo cepat & rebus kilat
-        deltaSec = 15;
-      } else if (dir < 0 && timerRemainingSec <= 60) {
-        deltaSec = 15;
-      } else if (elapsedSinceLastTurn < 110 && timerRemainingSec >= 300) {
-        // Akselerasi putaran cepat di atas 5 menit: lompat 5 menit (300 detik)
-        deltaSec = 300;
-      }
-
-      timerRemainingSec += dir * deltaSec;
-      if (timerRemainingSec < 0) timerRemainingSec = 0;
-      if (timerRemainingSec > TIMER_MAX_SECONDS) timerRemainingSec = TIMER_MAX_SECONDS;
-
-      // Bulatkan ke kelipatan 60 detik jika di atas 60 detik
-      if (timerRemainingSec > 60 && (timerRemainingSec % 60 != 0)) {
-        timerRemainingSec = (dir > 0)
-            ? ((timerRemainingSec / 60) * 60)
-            : (((timerRemainingSec + 59) / 60) * 60);
+      if (uiScreen == UI_PAGE_HOME) {
+        // Putar knob dari Halaman 1 -> langsung geser ke Halaman 2 (Menu & Timer)
+        uiScreen = UI_PAGE_MENU;
+        uiMenuIndex = MENU_TIMER;
+        uiMenuScrollTop = 0;
+      } else if (uiScreen == UI_PAGE_MENU) {
+        for (int i = 0; i < stepCount; i++) {
+          if (dir < 0 && uiMenuIndex == 0) {
+            // Putar kiri di item paling atas -> geser mulus kembali ke Halaman 1
+            uiScreen = UI_PAGE_HOME;
+            break;
+          } else if (dir < 0 && uiMenuIndex > 0) {
+            uiMenuIndex--;
+          } else if (dir > 0 && uiMenuIndex + 1 < MENU_ITEM_COUNT) {
+            uiMenuIndex++;
+          }
+        }
+        // Jaga window 3 baris tetap mengikuti item aktif
+        if (uiMenuIndex < uiMenuScrollTop) {
+          uiMenuScrollTop = uiMenuIndex;
+        } else if (uiMenuIndex >= uiMenuScrollTop + 3) {
+          uiMenuScrollTop = uiMenuIndex - 2;
+        }
+      } else if (uiScreen == UI_TIMER_EDITOR) {
+        if (!timerFieldEditing) {
+          // Mode Fokus (berkedip): geser pilihan antar Menit, Detik, Mulai, Reset, Keluar
+          for (int i = 0; i < stepCount; i++) {
+            if (dir > 0 && timerFieldIndex + 1 < TF_FIELD_COUNT) {
+              timerFieldIndex++;
+            } else if (dir < 0 && timerFieldIndex > 0) {
+              timerFieldIndex--;
+            }
+          }
+        } else {
+          // Mode Edit Nilai (solid tidak berkedip): naik/turunkan angka Menit atau Detik
+          int jump = (elapsedSinceLastTurn < 85) ? 5 : 1;
+          int delta = dir * jump * stepCount;
+          if (timerFieldIndex == TF_MIN) {
+            editTimerMin = constrain(editTimerMin + delta, 0, TIMER_LOCAL_MAX_MIN);
+          } else if (timerFieldIndex == TF_SEC) {
+            editTimerSec = constrain(editTimerSec + delta, 0, 59);
+          }
+          Serial.printf("[TIMER EDIT] %02d:%02d\n", editTimerMin, editTimerSec);
+        }
+      } else if (uiScreen == UI_CONFIRM_ACTION) {
+        confirmChoice = (dir > 0) ? 1 : 0;
       }
     }
-
-    if (timerRemainingSec == 0) {
-      timerActive = false;
-      timerPaused = false;
-      timerTargetSec = 0;
-    } else if (timerActive) {
-      // Jika timer sedang jalan dan pengguna memutar knop untuk menambah waktu
-      if (timerRemainingSec > timerTargetSec) {
-        timerTargetSec = timerRemainingSec;
-      }
-      timerLastTickMillis = now;
-    } else {
-      timerTargetSec = timerRemainingSec;
-    }
-
-    Serial.printf("🎛️ [ROTARY KY-040] Durasi Timer Disetel: %02d:%02d (%d detik)\n",
-                  timerRemainingSec / 60, timerRemainingSec % 60, timerRemainingSec);
   }
 
   // 2. Proses Tombol Tekan Knop Rotary (PIN_ROTARY_SW = GPIO 32, Active-LOW)
@@ -1432,52 +1566,216 @@ void handleRotaryEncoder() {
     rotaryLongPressHandled = false;
   } else if (swPressed && rotaryBtnWasPressed) {
     unsigned long holdMs = now - rotaryBtnPressStart;
-    // Tekan Tahan >= 1.2 Detik: Reset / Batalkan Timer ke 00:00
-    if (holdMs >= 1200 && !rotaryLongPressHandled) {
+    // Tekan Tahan >= 1.2 Detik: Pintasan cepat Reset Timer ke 00:00 (saat tidak darurat)
+    if (holdMs >= 1200 && !rotaryLongPressHandled &&
+        currentState != STATE_EMERGENCY && currentState != STATE_TIMER_LOCK && !timerExpiredLock) {
       rotaryLongPressHandled = true;
-      timerActive = false;
-      timerPaused = false;
-      timerRemainingSec = 0;
-      timerTargetSec = 0;
-      timerExpiredLock = false;
-      rotaryOverlayUntilMillis = now + TIMER_OVERLAY_SHOW_MS;
-      triggerShortBeep(90);
-      Serial.println("🎛️ [ROTARY KY-040] Tahan 1.2s -> Timer Dibatalkan & Direset (00:00).");
-      sendTelemetryToFirebase();
+      uiLastActivityMillis = now;
+      uiBlinkAnchorMillis = now;
+      if (timerActive || timerRemainingSec > 0 || uiScreen == UI_TIMER_EDITOR) {
+        timerActive = false;
+        timerPaused = false;
+        timerRemainingSec = 0;
+        timerTargetSec = 0;
+        editTimerMin = 0;
+        editTimerSec = 0;
+        timerFieldEditing = false;
+        timerFieldIndex = TF_MIN;
+        triggerShortBeep(90);
+        Serial.println("[ROTARY] Tahan 1.2s -> Timer Direset ke 00:00.");
+        sendTelemetryToFirebase();
+      } else if (uiScreen != UI_PAGE_HOME) {
+        uiScreen = UI_PAGE_HOME;
+        triggerShortBeep(40);
+      }
     }
   } else if (!swPressed && rotaryBtnWasPressed) {
     unsigned long holdMs = now - rotaryBtnPressStart;
     rotaryBtnWasPressed = false;
 
-    if (!rotaryLongPressHandled && holdMs >= 40 && currentState != STATE_EMERGENCY) {
-      rotaryOverlayUntilMillis = now + TIMER_OVERLAY_SHOW_MS;
-      triggerShortBeep(40);
+    if (!rotaryLongPressHandled && holdMs >= 40) {
+      uiLastActivityMillis = now;
+      uiBlinkAnchorMillis = now;
+      uiToastUntilMillis = 0;
 
-      if (timerExpiredLock) {
-        // Klik saat alarm selesai masak -> Matikan alarm selesai masak
-        timerExpiredLock = false;
-        isBuzzerMuted = false;
-        Serial.println("🎛️ [ROTARY KY-040] Alarm Selesai Masak Diakui.");
-      } else if (!timerActive && timerRemainingSec > 0) {
-        // Klik untuk MULAI hitung mundur & buka katup solenoid otomatis
-        timerActive = true;
-        timerPaused = false;
-        timerTargetSec = timerRemainingSec;
-        timerLastTickMillis = now;
-        manualOverrideActive = false;
-        scheduleManualOverrideOpen = true;
-        setSolenoid(true);
-        Serial.printf("▶️ [ROTARY KY-040] Timer Masak DIMULAI (%02d:%02d) & Katup Dibuka!\n",
-                      timerRemainingSec / 60, timerRemainingSec % 60);
-      } else if (timerActive) {
-        // Klik saat timer sedang berjalan -> Jeda (Pause) / Lanjutkan (Resume)
-        timerPaused = !timerPaused;
-        timerLastTickMillis = now;
-        Serial.printf("⏸️ [ROTARY KY-040] Timer Masak: %s (%02d:%02d)\n",
-                      timerPaused ? "DIJEDA (PAUSED)" : "DILANJUTKAN (RESUMED)",
-                      timerRemainingSec / 60, timerRemainingSec % 60);
+      // Prioritas 1: Saat Darurat -> klik OK untuk bisukan / bunyikan sirine (katup tetap TERKUNCI)
+      if (currentState == STATE_EMERGENCY) {
+        isBuzzerMuted = !isBuzzerMuted;
+        if (isBuzzerMuted) {
+          digitalWrite(PIN_RELAY_BUZZER, RELAY_INACTIVE);
+        }
+        Serial.printf("[ROTARY] Sirine Darurat: %s\n", isBuzzerMuted ? "DIBISUKAN" : "AKTIF KEMBALI");
+        sendTelemetryToFirebase();
+        return;
       }
-      sendTelemetryToFirebase();
+
+      // Prioritas 2: Saat Layar Penuh Timer Selesai -> klik OK akui & tutup peringatan secara aman
+      if (timerExpiredLock || currentState == STATE_TIMER_LOCK) {
+        acknowledgeTimerExpiredSafe("ROTARY");
+        return;
+      }
+
+      triggerShortBeep(35);
+
+      // Navigasi State Machine Normal
+      if (uiScreen == UI_PAGE_HOME) {
+        if (timerActive) {
+          // Pintasan praktis di Halaman 1 saat timer jalan: klik untuk Jeda / Lanjut
+          timerPaused = !timerPaused;
+          timerLastTickMillis = now;
+          Serial.printf("[ROTARY] Timer Masak: %s (%02d:%02d)\n",
+                        timerPaused ? "DIJEDA" : "DILANJUTKAN",
+                        timerRemainingSec / 60, timerRemainingSec % 60);
+          sendTelemetryToFirebase();
+        } else {
+          // Klik di Halaman 1 standby -> buka Halaman 2 (Menu & Timer)
+          uiScreen = UI_PAGE_MENU;
+          uiMenuIndex = MENU_TIMER;
+          uiMenuScrollTop = 0;
+        }
+      } else if (uiScreen == UI_PAGE_MENU) {
+        switch (uiMenuIndex) {
+          case MENU_TIMER:
+            openTimerEditorScreen();
+            break;
+
+          case MENU_VALVE:
+            if (currentState == STATE_SCHEDULED_LOCK) {
+              manualOverrideActive = false;
+              scheduleManualOverrideOpen = true;
+              setSolenoid(true);
+            } else {
+              manualOverrideActive = !manualOverrideActive;
+              if (!manualOverrideActive) {
+                scheduleManualOverrideOpen = true;
+              }
+              setSolenoid(!manualOverrideActive);
+            }
+            enqueueHardwareLog(
+              "manual",
+              valveIsOpen ? "Katup Dibuka dari Menu Alat" : "Katup Ditutup dari Menu Alat",
+              "Perubahan status katup dilakukan lewat menu layar OLED unit " + storedDeviceId + ".",
+              valveIsOpen ? "TERBUKA" : "TERKUNCI TUTUP"
+            );
+            Serial.printf("[MENU] Katup Gas diubah: %s\n", valveIsOpen ? "BUKA" : "TUTUP");
+            sendTelemetryToFirebase();
+            break;
+
+          case MENU_LANG:
+            saveLanguagePreference((uiLang == LANG_ID) ? LANG_EN : LANG_ID);
+            break;
+
+          case MENU_CALIBRATE:
+            pendingConfirmAction = CONFIRM_CALIBRATE;
+            confirmChoice = 0; // Default aman: BATAL
+            uiScreen = UI_CONFIRM_ACTION;
+            break;
+
+          case MENU_SETUP:
+            pendingConfirmAction = CONFIRM_SETUP_PORTAL;
+            confirmChoice = 0; // Default aman: BATAL
+            uiScreen = UI_CONFIRM_ACTION;
+            break;
+
+          case MENU_BACK:
+          default:
+            uiScreen = UI_PAGE_HOME;
+            break;
+        }
+      } else if (uiScreen == UI_TIMER_EDITOR) {
+        if (!timerFieldEditing) {
+          if (timerFieldIndex == TF_MIN || timerFieldIndex == TF_SEC) {
+            // Masuk mode edit angka (berhenti berkedip -> solid)
+            if (timerActive) {
+              int curTotal = max(0, timerRemainingSec);
+              editTimerMin = min(TIMER_LOCAL_MAX_MIN, curTotal / 60);
+              editTimerSec = curTotal % 60;
+            }
+            timerFieldEditing = true;
+          } else if (timerFieldIndex == TF_START_PAUSE) {
+            if (!timerActive) {
+              int totalSec = editTimerMin * 60 + editTimerSec;
+              if (totalSec <= 0) {
+                uiToastMsg = tr("Atur menit/detik dulu!", "Set min/sec first!");
+                uiToastUntilMillis = now + 2200;
+                timerFieldIndex = TF_MIN;
+                triggerShortBeep(75);
+              } else {
+                timerRemainingSec = totalSec;
+                timerTargetSec = totalSec;
+                timerActive = true;
+                timerPaused = false;
+                timerExpiredLock = false;
+                timerLastTickMillis = now;
+                manualOverrideActive = false;
+                scheduleManualOverrideOpen = true;
+                setSolenoid(true);
+                uiScreen = UI_PAGE_HOME;
+                Serial.printf("[TIMER] Dimulai (%02d:%02d) & Katup Dibuka!\n",
+                              timerRemainingSec / 60, timerRemainingSec % 60);
+                sendTelemetryToFirebase();
+              }
+            } else {
+              timerPaused = !timerPaused;
+              timerLastTickMillis = now;
+              Serial.printf("[TIMER] %s (%02d:%02d)\n",
+                            timerPaused ? "DIJEDA" : "DILANJUTKAN",
+                            timerRemainingSec / 60, timerRemainingSec % 60);
+              sendTelemetryToFirebase();
+            }
+          } else if (timerFieldIndex == TF_RESET) {
+            timerActive = false;
+            timerPaused = false;
+            timerRemainingSec = 0;
+            timerTargetSec = 0;
+            editTimerMin = 0;
+            editTimerSec = 0;
+            timerFieldIndex = TF_MIN;
+            Serial.println("[TIMER] Direset ke 00:00.");
+            sendTelemetryToFirebase();
+          } else if (timerFieldIndex == TF_BACK) {
+            uiScreen = UI_PAGE_MENU;
+          }
+        } else {
+          // Keluar mode edit -> simpan perubahan nilai & lanjut ke kolom berikutnya
+          timerFieldEditing = false;
+          int newTotal = editTimerMin * 60 + editTimerSec;
+          timerRemainingSec = newTotal;
+          if (newTotal == 0) {
+            timerActive = false;
+            timerPaused = false;
+            timerTargetSec = 0;
+          } else if (timerActive) {
+            if (newTotal > timerTargetSec) timerTargetSec = newTotal;
+            timerLastTickMillis = now;
+          } else {
+            timerTargetSec = newTotal;
+          }
+          // Alur ramah pengguna awam: Menit -> Detik -> Mulai
+          if (timerFieldIndex == TF_MIN) {
+            timerFieldIndex = TF_SEC;
+          } else if (timerFieldIndex == TF_SEC) {
+            timerFieldIndex = TF_START_PAUSE;
+          }
+          sendTelemetryToFirebase();
+        }
+      } else if (uiScreen == UI_CONFIRM_ACTION) {
+        ConfirmActionType act = pendingConfirmAction;
+        pendingConfirmAction = CONFIRM_NONE;
+        if (confirmChoice == 1) {
+          if (act == CONFIRM_CALIBRATE) {
+            uiScreen = UI_PAGE_HOME;
+            calibrateMQ6(true);
+          } else if (act == CONFIRM_SETUP_PORTAL) {
+            uiScreen = UI_PAGE_HOME;
+            startConfigPortal();
+          } else {
+            uiScreen = UI_PAGE_MENU;
+          }
+        } else {
+          uiScreen = UI_PAGE_MENU;
+        }
+      }
     }
   }
 }
@@ -1493,7 +1791,7 @@ void updateCookingTimer() {
     if (timerRemainingSec > (int)elapsedSec) {
       timerRemainingSec -= (int)elapsedSec;
     } else {
-      // WAKTU HABIS (00:00) -> AUTO CUT-OFF KATUP SOLENOID!
+      // WAKTU HABIS (00:00) -> AUTO CUT-OFF KATUP SOLENOID & LAYAR PENUH PERINGATAN!
       timerRemainingSec = 0;
       timerActive = false;
       timerPaused = false;
@@ -1501,6 +1799,8 @@ void updateCookingTimer() {
       timerAlarmStartMillis = now;
       isBuzzerMuted = false;
       currentState = STATE_TIMER_LOCK;
+      uiScreen = UI_PAGE_HOME;
+      timerFieldEditing = false;
       setSolenoid(false); // Putus aliran gas kompor otomatis!
 
       enqueueHardwareLog(
@@ -1537,6 +1837,8 @@ void evaluateSafetyLogic(const DateTime& now) {
           currentState = STATE_EMERGENCY;
           timerActive = false;
           timerPaused = false;
+          uiScreen = UI_PAGE_HOME;
+          timerFieldEditing = false;
           setSolenoid(false); // PUTUS KATUP INSTAN < 0.2 DETIK!
           setBuzzer(true);    // BUNYIKAN SIRINE ALARM 12V
           enqueueHardwareLog(
@@ -1757,13 +2059,14 @@ void handleButton() {
         // Klik Singkat: Mute Buzzer saat Darurat atau Akui Alarm Timer Selesai
         if (currentState == STATE_EMERGENCY) {
           isBuzzerMuted = !isBuzzerMuted;
+          if (isBuzzerMuted) {
+            digitalWrite(PIN_RELAY_BUZZER, RELAY_INACTIVE);
+          }
           Serial.printf(">>> [TOMBOL] Sirine Buzzer: %s <<<\n",
                         isBuzzerMuted ? "MUTED (DIBISUKAN)" : "AKTIF KEMBALI");
           sendTelemetryToFirebase();
-        } else if (timerExpiredLock) {
-          isBuzzerMuted = true;
-          Serial.println(">>> [TOMBOL] Bunyi Alarm Timer Selesai Dibisukan <<<");
-          sendTelemetryToFirebase();
+        } else if (timerExpiredLock || currentState == STATE_TIMER_LOCK) {
+          acknowledgeTimerExpiredSafe("TOMBOL");
         }
       }
     }
@@ -1806,6 +2109,532 @@ void drawOledBanner(bool inverted, const String& text) {
   drawOledCentered(3, text);
 }
 
+void drawOledHeaderBar(bool inverted, const String& leftText, const String& rightText) {
+  display.setTextSize(1);
+  if (inverted) {
+    display.fillRect(0, 0, 128, 14, SSD1306_WHITE);
+    display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
+  } else {
+    display.drawRect(0, 0, 128, 14, SSD1306_WHITE);
+    display.setTextColor(SSD1306_WHITE);
+  }
+  display.setCursor(4, 3);
+  display.print(leftText);
+  if (rightText.length() > 0) {
+    drawOledRightAligned(124, 3, rightText);
+  }
+}
+
+void drawOledPill(int16_t x, int16_t y, int16_t w, int16_t h, const String& label, bool filled, bool drawOutline) {
+  display.setTextSize(1);
+  if (filled) {
+    display.fillRoundRect(x, y, w, h, 2, SSD1306_WHITE);
+    display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
+  } else {
+    if (drawOutline) {
+      display.drawRoundRect(x, y, w, h, 2, SSD1306_WHITE);
+    }
+    display.setTextColor(SSD1306_WHITE);
+  }
+  int16_t x1, y1;
+  uint16_t tw, th;
+  display.getTextBounds(label, 0, y, &x1, &y1, &tw, &th);
+  int16_t tx = x + ((w - (int16_t)tw) / 2) - x1;
+  int16_t ty = y + ((h - 7) / 2);
+  display.setCursor(tx, ty);
+  display.print(label);
+  display.setTextColor(SSD1306_WHITE);
+}
+
+void drawOledBottomHint(const String& msg) {
+  static String lastHintStr = "";
+  static unsigned long hintStartMs = 0;
+
+  unsigned long nowMillis = millis();
+  if (msg != lastHintStr) {
+    lastHintStr = msg;
+    hintStartMs = nowMillis;
+  }
+
+  // Garis pemisah & blok khusus 1 baris instruksi di bawah (Y=53..63)
+  display.drawLine(0, 53, 128, 53, SSD1306_WHITE);
+  display.fillRect(0, 54, 128, 10, SSD1306_BLACK);
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+
+  int msgLen = (int)msg.length();
+  int textPx = msgLen * 6;
+
+  if (textPx <= 124) {
+    int16_t cx = (128 - textPx) / 2;
+    if (cx < 2) cx = 2;
+    display.setCursor(cx, 55);
+    display.print(msg);
+    return;
+  }
+
+  // Teks lebih panjang dari 1 baris (>20 karakter): gulir halus terus-menerus (scroll loop)
+  String loopText = msg + "   *   ";
+  int loopLen = (int)loopText.length();
+  int loopPx = loopLen * 6;
+
+  unsigned long elapsed = nowMillis - hintStartMs;
+  const unsigned long PAUSE_MS = 900UL;
+  int offsetPx = 0;
+  if (elapsed > PAUSE_MS && loopPx > 0) {
+    offsetPx = (int)(((elapsed - PAUSE_MS) * 28UL / 1000UL) % (unsigned long)loopPx);
+  }
+
+  int startChar = offsetPx / 6;
+  int subPx = offsetPx % 6;
+  int16_t drawX = 2 - subPx;
+
+  for (int k = 0; drawX < 126 && k <= 24; k++) {
+    char c = loopText[(startChar + k) % loopLen];
+    if (drawX > -6 && drawX < 128) {
+      display.drawChar(drawX, 55, (unsigned char)c, SSD1306_WHITE, SSD1306_BLACK, 1);
+    }
+    drawX += 6;
+  }
+
+  // Masking tepi kiri & kanan 2 px agar huruf masuk/keluar sangat rapi tanpa terpotong kasar
+  display.fillRect(0, 54, 2, 10, SSD1306_BLACK);
+  display.fillRect(126, 54, 2, 10, SSD1306_BLACK);
+}
+
+void renderOledEmergency(unsigned long nowMillis) {
+  bool flashBanner = ((nowMillis / 280) % 2 == 0);
+  bool heatDanger = (dhtValid && temperatureC >= TEMP_EMERGENCY_THRESHOLD && filteredGasPpm < GAS_EMERGENCY_THRESHOLD);
+
+  if (heatDanger) {
+    drawOledBanner(flashBanner, tr("! BAHAYA SUHU !", "! HEAT DANGER !"));
+  } else {
+    drawOledBanner(flashBanner, tr("! BAHAYA GAS BOCOR !", "! GAS LEAK DANGER !"));
+  }
+
+  display.setTextColor(SSD1306_WHITE);
+  char bigBuf[20];
+  if (heatDanger) {
+    snprintf(bigBuf, sizeof(bigBuf), "%.1f C", temperatureC);
+  } else {
+    snprintf(bigBuf, sizeof(bigBuf), "%d PPM", (int)filteredGasPpm);
+  }
+
+  // Nilai bahaya besar di tengah layar penuh (Y=17..32)
+  display.setTextSize(2);
+  int16_t bx1, by1;
+  uint16_t bw, bh;
+  display.getTextBounds(bigBuf, 0, 17, &bx1, &by1, &bw, &bh);
+  int16_t bx = ((SCREEN_WIDTH - (int16_t)bw) / 2) - bx1;
+  if (bx < 0) bx = 0;
+  display.setCursor(bx, 17);
+  display.print(bigBuf);
+
+  // Pesan tindakan darurat penuh, jelas & langsung terbaca
+  display.setTextSize(1);
+  drawOledCentered(35, tr("KATUP GAS DIPUTUS!", "GAS VALVE CUT OFF!"));
+  drawOledCentered(44, tr("Buka jendela & cek!", "Open window & check!"));
+
+  if (isBuzzerMuted) {
+    drawOledBottomHint(tr("SIRINE BISU - Bahaya masih aktif! Buka ventilasi ->",
+                          "SIREN MUTED - Hazard active! Ventilate room ->"));
+  } else {
+    drawOledBottomHint(tr("Klik OK / tombol untuk bisukan sirine ->",
+                          "Click OK / button to mute siren ->"));
+  }
+}
+
+void renderOledTimerFinished(unsigned long nowMillis) {
+  bool flashBanner = ((nowMillis / 400) % 2 == 0);
+  drawOledBanner(flashBanner, tr("! TIMER SELESAI !", "! TIMER FINISHED !"));
+
+  // Layar penuh khusus pengingat masakan selesai (tanpa kepadatan info sensor)
+  bool pillFill = ((nowMillis / 600) % 2 == 0);
+  drawOledPill(4, 17, 120, 11, tr("GAS SUDAH DITUTUP", "GAS CUT OFF SAFE"), pillFill, true);
+
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  drawOledCentered(32, tr("Matikan knop kompor", "Turn off stove knob"));
+  drawOledCentered(42, tr("& angkat masakan!", "& take your food!"));
+
+  drawOledBottomHint(tr("Timer masakan selesai! Klik OK / tombol untuk tutup ->",
+                        "Cooking timer done! Click OK / button to dismiss ->"));
+}
+
+void renderOledPageHome(const String& timeStr, unsigned long nowMillis) {
+  char buf[28];
+
+  // 1. Header Kuning Tanpa Tulisan "SIGAS" agar bersih & besar + indikator halaman [1/2]
+  bool headerInv = true;
+  String headerLeft;
+  if (currentState == STATE_WARNING) {
+    headerInv = ((nowMillis / 500) % 2 == 0);
+    if (dhtValid && temperatureC >= TEMP_WARNING_THRESHOLD && filteredGasPpm < GAS_WARNING_THRESHOLD) {
+      headerLeft = tr("WASPADA SUHU!", "HIGH TEMP!");
+    } else {
+      headerLeft = tr("WASPADA GAS!", "GAS WARNING!");
+    }
+  } else if (currentState == STATE_MANUAL_OVERRIDE) {
+    headerLeft = tr("KATUP TUTUP", "VALVE CLOSED");
+  } else if (currentState == STATE_SCHEDULED_LOCK) {
+    headerLeft = tr("TOKO TUTUP", "SHOP CLOSED");
+  } else if (timerActive) {
+    int dispMin = timerRemainingSec / 60;
+    int dispSec = timerRemainingSec % 60;
+    if (dispMin > 99) {
+      snprintf(buf, sizeof(buf), timerPaused ? tr("JEDA %dm", "HOLD %dm") : "TMR %dm", dispMin);
+    } else {
+      snprintf(buf, sizeof(buf), timerPaused ? tr("JEDA %02d:%02d", "HOLD %02d:%02d") : "TMR %02d:%02d",
+               dispMin, dispSec);
+    }
+    headerLeft = String(buf);
+  } else {
+    headerLeft = tr("KONDISI AMAN", "STATUS SAFE");
+  }
+  drawOledHeaderBar(headerInv, headerLeft, "1/2");
+
+  // 2. Panel Kiri (X=0..72): Bacaan Gas LPG Besar & Lega + Grafik Bar
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextSize(1);
+  display.setCursor(4, 17);
+  display.print(tr("GAS LPG", "LPG GAS"));
+
+  int gasInt = (int)filteredGasPpm;
+  snprintf(buf, sizeof(buf), "%d", gasInt);
+  display.setTextSize(2);
+  display.setCursor(4, 26);
+  display.print(buf);
+
+  int16_t gx1, gy1;
+  uint16_t gw, gh;
+  display.getTextBounds(buf, 4, 26, &gx1, &gy1, &gw, &gh);
+  int16_t ppmX = 4 + (int16_t)gw + 2;
+  if (ppmX > 54) ppmX = 54;
+  display.setTextSize(1);
+  display.setCursor(ppmX, 34);
+  display.print("PPM");
+
+  // Bar mini kadar gas (0 - 600 PPM) di Y=45..49
+  display.drawRect(4, 45, 66, 5, SSD1306_WHITE);
+  int barW = map(constrain(gasInt, 0, 600), 0, 600, 0, 62);
+  if (barW > 0) {
+    display.fillRect(6, 47, barW, 1, SSD1306_WHITE);
+  }
+
+  // Garis pemisah vertikal tengah (X=74)
+  display.drawLine(74, 16, 74, 51, SSD1306_WHITE);
+
+  // 3. Panel Kanan (X=77..125): Pill Status Katup + Suhu + Jam/Kelembaban
+  drawOledPill(77, 17, 49, 13,
+               valveIsOpen ? tr("BUKA", "OPEN") : tr("TUTUP", "SHUT"),
+               valveIsOpen, true);
+
+  // Baris Suhu (Y=33, rata tengah di panel kanan X=77..125)
+  String tempLine = dhtValid ? (String(temperatureC, 1) + "C") : "--.-C";
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  int16_t tx1, ty1;
+  uint16_t tw, th;
+  display.getTextBounds(tempLine, 0, 33, &tx1, &ty1, &tw, &th);
+  display.setCursor(77 + ((49 - (int16_t)tw) / 2) - tx1, 33);
+  display.print(tempLine);
+
+  // Baris Bawah Panel Kanan (Y=43): Jam HH:MM (jika sinkron) atau Kelembaban RH
+  String subLine;
+  if ((rtcFound || softClockSynced) && timeStr.length() >= 5) {
+    subLine = timeStr.substring(0, 5);
+    if (WiFi.status() == WL_CONNECTED) {
+      subLine += "*";
+    }
+  } else if (dhtValid) {
+    snprintf(buf, sizeof(buf), "RH %.0f%%", humidityPercent);
+    subLine = String(buf);
+  } else {
+    subLine = (WiFi.status() == WL_CONNECTED) ? "ONLINE" : "OFFLINE";
+  }
+  display.getTextBounds(subLine, 0, 43, &tx1, &ty1, &tw, &th);
+  display.setCursor(77 + ((49 - (int16_t)tw) / 2) - tx1, 43);
+  display.print(subLine);
+
+  // 4. Baris Instruksi Khusus Bawah (Y=53..63)
+  if (currentState == STATE_WARNING) {
+    drawOledBottomHint(tr("Waspada! Periksa kompor & selang gas ->",
+                          "Warning! Check stove & gas hose ->"));
+  } else if (currentState == STATE_MANUAL_OVERRIDE) {
+    drawOledBottomHint(tr("Katup tutup. Putar knob -> Buka di Menu",
+                          "Valve shut. Turn knob -> Open in Menu"));
+  } else if (timerActive && !timerPaused) {
+    drawOledBottomHint(tr("Putar -> Menu | Klik: Jeda Timer",
+                          "Turn -> Menu | Click: Pause Timer"));
+  } else if (timerActive && timerPaused) {
+    drawOledBottomHint(tr("Putar -> Menu | Klik: Lanjut Timer",
+                          "Turn -> Menu | Click: Resume Timer"));
+  } else {
+    drawOledBottomHint(tr("Putar knob -> Menu & Timer",
+                          "Turn knob -> Menu & Timer"));
+  }
+}
+
+void renderOledPageMenu(unsigned long nowMillis) {
+  drawOledHeaderBar(true, tr("MENU & ATUR", "MENU & SETUP"), "2/2");
+
+  // Indikator fokus berkedip (solid vs bingkai) agar user awam langsung tahu item terpilih
+  bool blinkSolid = (((nowMillis - uiBlinkAnchorMillis) / 400) % 2 == 0);
+
+  for (uint8_t row = 0; row < 3; row++) {
+    uint8_t idx = uiMenuScrollTop + row;
+    if (idx >= MENU_ITEM_COUNT) break;
+
+    int16_t rowY = 16 + row * 12;
+    bool isSelected = (idx == uiMenuIndex);
+
+    String label;
+    String badge;
+    char tBuf[12];
+    switch (idx) {
+      case MENU_TIMER:
+        label = tr("Timer Masak", "Cook Timer");
+        if (timerActive || timerRemainingSec > 0) {
+          snprintf(tBuf, sizeof(tBuf), "%02d:%02d",
+                   min(TIMER_LOCAL_MAX_MIN, timerRemainingSec / 60), timerRemainingSec % 60);
+          badge = String(tBuf);
+        } else {
+          badge = "[OFF]";
+        }
+        break;
+      case MENU_VALVE:
+        label = tr("Katup Gas", "Gas Valve");
+        badge = valveIsOpen ? tr("[BUKA]", "[OPEN]") : tr("[TUTUP]", "[SHUT]");
+        break;
+      case MENU_LANG:
+        label = tr("Bahasa", "Language");
+        badge = (uiLang == LANG_EN) ? "[EN]" : "[ID]";
+        break;
+      case MENU_CALIBRATE:
+        label = tr("Kalibrasi MQ6", "Calibrate MQ6");
+        badge = ">";
+        break;
+      case MENU_SETUP:
+        label = tr("Mode Setup", "Setup Mode");
+        badge = "[AP]";
+        break;
+      case MENU_BACK:
+      default:
+        label = tr("< Kembali", "< Back");
+        badge = "[1/2]";
+        break;
+    }
+
+    display.setTextSize(1);
+    if (isSelected && blinkSolid) {
+      display.fillRoundRect(1, rowY, 121, 11, 2, SSD1306_WHITE);
+      display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
+    } else if (isSelected) {
+      display.drawRoundRect(1, rowY, 121, 11, 2, SSD1306_WHITE);
+      display.setTextColor(SSD1306_WHITE);
+    } else {
+      display.setTextColor(SSD1306_WHITE);
+    }
+
+    display.setCursor(4, rowY + 2);
+    display.print(isSelected ? ">" : " ");
+    display.print(label);
+    drawOledRightAligned(119, rowY + 2, badge);
+  }
+
+  // Scrollbar tipis di tepi kanan (X=125..126, Y=16..50)
+  display.drawLine(126, 16, 126, 50, SSD1306_WHITE);
+  int thumbH = 12;
+  int thumbY = 16 + ((int)uiMenuIndex * (35 - thumbH)) / (MENU_ITEM_COUNT - 1);
+  display.fillRect(124, thumbY, 3, thumbH, SSD1306_WHITE);
+
+  // Instruksi kontekstual di baris bawah sesuai menu yang sedang dipilih
+  switch (uiMenuIndex) {
+    case MENU_TIMER:
+      drawOledBottomHint(tr("Klik OK atur Timer | Putar pilih menu",
+                            "Click OK set Timer | Turn to browse"));
+      break;
+    case MENU_VALVE:
+      drawOledBottomHint(valveIsOpen
+                           ? tr("Klik OK tutup katup gas manual", "Click OK close gas valve manually")
+                           : tr("Klik OK buka kembali katup gas", "Click OK reopen gas valve"));
+      break;
+    case MENU_LANG:
+      drawOledBottomHint(tr("Klik OK ganti Bahasa: Indo / English",
+                            "Click OK switch Language: EN / ID"));
+      break;
+    case MENU_CALIBRATE:
+      drawOledBottomHint(tr("Klik OK kalibrasi udara bersih MQ-6",
+                            "Click OK calibrate MQ-6 clean air"));
+      break;
+    case MENU_SETUP:
+      drawOledBottomHint(tr("Klik OK buka Hotspot Wi-Fi & Bahasa",
+                            "Click OK open Wi-Fi & Language Setup"));
+      break;
+    case MENU_BACK:
+    default:
+      drawOledBottomHint(tr("Klik OK kembali ke layar utama [1/2]",
+                            "Click OK return to main screen [1/2]"));
+      break;
+  }
+}
+
+void renderOledTimerEditor(unsigned long nowMillis) {
+  // Sinkronkan tampilan angka dengan hitung mundur aktif bila tidak sedang diedit
+  int dispMin = editTimerMin;
+  int dispSec = editTimerSec;
+  if (timerActive && !timerFieldEditing) {
+    int curTotal = max(0, timerRemainingSec);
+    dispMin = min(TIMER_LOCAL_MAX_MIN, curTotal / 60);
+    dispSec = curTotal % 60;
+  }
+
+  // 1. Header Kuning Kontekstual
+  if (timerFieldEditing && timerFieldIndex == TF_MIN) {
+    drawOledHeaderBar(true, tr("ATUR MENIT", "SET MINUTES"), "EDIT");
+  } else if (timerFieldEditing && timerFieldIndex == TF_SEC) {
+    drawOledHeaderBar(true, tr("ATUR DETIK", "SET SECONDS"), "EDIT");
+  } else {
+    String rightTag = timerActive
+                        ? (timerPaused ? tr("JEDA", "HOLD") : tr("AKTIF", "RUN"))
+                        : "MM:SS";
+    drawOledHeaderBar(true, tr("TIMER MASAK", "COOK TIMER"), rightTag);
+  }
+
+  // Fokus berkedip SAAT MEMILIH; berhenti berkedip (SOLID) SAAT MENGEDIT angka!
+  bool blinkSolid = (((nowMillis - uiBlinkAnchorMillis) / 380) % 2 == 0);
+
+  // Label satuan tipis di sisi kiri & kanan
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(4, 23);
+  display.print("MN");
+  display.setCursor(112, 23);
+  display.print(tr("DT", "SC"));
+
+  // Helper gambar kotak besar MM atau SS (W=36, H=21)
+  auto drawTimeDigitBox = [&](int16_t boxX, int value, bool isFocused, bool isEditing) {
+    bool fillBox = isEditing || (isFocused && blinkSolid);
+    if (fillBox) {
+      display.fillRoundRect(boxX, 16, 36, 21, 3, SSD1306_WHITE);
+      display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
+    } else {
+      display.drawRoundRect(boxX, 16, 36, 21, 3, SSD1306_WHITE);
+      display.setTextColor(SSD1306_WHITE);
+    }
+
+    char dBuf[4];
+    snprintf(dBuf, sizeof(dBuf), "%02d", value);
+    display.setTextSize(2);
+    display.setCursor(boxX + 6, 19);
+    display.print(dBuf);
+
+    // Saat mode EDIT aktif: tampilkan panah kecil - / + di tepi kotak agar sangat intuitif
+    if (isEditing) {
+      display.fillTriangle(boxX + 2, 26, boxX + 4, 24, boxX + 4, 28, SSD1306_BLACK);
+      display.fillTriangle(boxX + 33, 26, boxX + 31, 24, boxX + 31, 28, SSD1306_BLACK);
+    }
+    display.setTextColor(SSD1306_WHITE);
+  };
+
+  drawTimeDigitBox(20, dispMin, (timerFieldIndex == TF_MIN), (timerFieldEditing && timerFieldIndex == TF_MIN));
+
+  // Titik dua pemisah besar ":"
+  display.setTextSize(2);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(58, 19);
+  display.print(":");
+
+  drawTimeDigitBox(72, dispSec, (timerFieldIndex == TF_SEC), (timerFieldEditing && timerFieldIndex == TF_SEC));
+
+  // 3 Tombol Aksi Bawah (Y=40..51, H=11)
+  String startLabel = !timerActive
+                        ? tr("MULAI", "START")
+                        : (timerPaused ? tr("LANJUT", "RESUME") : tr("JEDA", "PAUSE"));
+
+  bool startFocus = (!timerFieldEditing && timerFieldIndex == TF_START_PAUSE);
+  bool resetFocus = (!timerFieldEditing && timerFieldIndex == TF_RESET);
+  bool backFocus  = (!timerFieldEditing && timerFieldIndex == TF_BACK);
+
+  drawOledPill(2,  40, 44, 11, startLabel,            startFocus && blinkSolid, true);
+  drawOledPill(48, 40, 36, 11, "RESET",               resetFocus && blinkSolid, true);
+  drawOledPill(86, 40, 40, 11, tr("KELUAR", "BACK"),  backFocus && blinkSolid,  true);
+
+  // Baris Instruksi Dinamis Per State (scroll otomatis jika lebih dari 1 baris!)
+  if (nowMillis < uiToastUntilMillis && uiToastMsg.length() > 0) {
+    drawOledBottomHint(uiToastMsg);
+  } else if (timerFieldEditing) {
+    if (timerFieldIndex == TF_MIN) {
+      drawOledBottomHint(tr("Putar knob untuk atur menit -> Klik OK simpan",
+                            "Turn knob to set minutes -> Click OK save"));
+    } else {
+      drawOledBottomHint(tr("Putar knob untuk atur detik -> Klik OK simpan",
+                            "Turn knob to set seconds -> Click OK save"));
+    }
+  } else {
+    switch (timerFieldIndex) {
+      case TF_MIN:
+        drawOledBottomHint(tr("Klik OK untuk konfirm & atur menit | Putar pindah",
+                              "Click OK to confirm & edit min | Turn to move"));
+        break;
+      case TF_SEC:
+        drawOledBottomHint(tr("Klik OK untuk konfirm & atur detik | Putar pindah",
+                              "Click OK to confirm & edit sec | Turn to move"));
+        break;
+      case TF_START_PAUSE:
+        if (!timerActive) {
+          if (dispMin == 0 && dispSec == 0) {
+            drawOledBottomHint(tr("Atur menit/detik dulu sebelum mulai!",
+                                  "Set min/sec first before starting!"));
+          } else {
+            drawOledBottomHint(tr("Klik OK untuk MULAI timer masak",
+                                  "Click OK to START cooking timer"));
+          }
+        } else if (timerPaused) {
+          drawOledBottomHint(tr("Klik OK untuk LANJUT timer masak",
+                                "Click OK to RESUME cooking timer"));
+        } else {
+          drawOledBottomHint(tr("Klik OK untuk JEDA timer masak",
+                                "Click OK to PAUSE cooking timer"));
+        }
+        break;
+      case TF_RESET:
+        drawOledBottomHint(tr("Klik OK untuk reset timer ke 00:00",
+                              "Click OK to reset timer to 00:00"));
+        break;
+      case TF_BACK:
+      default:
+        drawOledBottomHint(tr("Klik OK kembali ke halaman menu",
+                              "Click OK to return to menu"));
+        break;
+    }
+  }
+}
+
+void renderOledConfirmAction(unsigned long nowMillis) {
+  bool blinkSolid = (((nowMillis - uiBlinkAnchorMillis) / 400) % 2 == 0);
+
+  if (pendingConfirmAction == CONFIRM_CALIBRATE) {
+    drawOledBanner(true, tr("KALIBRASI MQ-6?", "CALIBRATE MQ-6?"));
+    display.setTextSize(1);
+    display.setTextColor(SSD1306_WHITE);
+    drawOledCentered(18, tr("Pastikan udara dapur", "Ensure kitchen air"));
+    drawOledCentered(28, tr("bersih tanpa gas!", "is clean & gas-free!"));
+  } else {
+    drawOledBanner(true, tr("BUKA MODE SETUP?", "OPEN SETUP MODE?"));
+    display.setTextSize(1);
+    display.setTextColor(SSD1306_WHITE);
+    drawOledCentered(18, tr("Katup gas ditutup &", "Gas valve closes &"));
+    drawOledCentered(28, tr("Hotspot Setup aktif.", "Setup AP activates."));
+  }
+
+  drawOledPill(14, 40, 44, 11, tr("BATAL", "CANCEL"), (confirmChoice == 0) && blinkSolid, true);
+  drawOledPill(70, 40, 44, 11, tr("YA, OK", "YES, OK"), (confirmChoice == 1) && blinkSolid, true);
+
+  drawOledBottomHint(tr("Putar pilih | Klik OK untuk konfirmasi",
+                        "Turn to choose | Click OK to confirm"));
+}
+
 void renderOled(const String& timeStr) {
   if (!oledFound) return;
 
@@ -1813,158 +2642,36 @@ void renderOled(const String& timeStr) {
   display.setTextSize(1);
   display.setTextWrap(false);
   unsigned long nowMillis = millis();
-  char buf[28];
 
-  // 1. Header Banner Dinamis sesuai State Machine (Y=0..13, pas zona Kuning OLED Dual-Color)
-  switch (currentState) {
-    case STATE_NORMAL:
-      if (timerActive) {
-        snprintf(buf, sizeof(buf),
-                 timerPaused ? "TIMER JEDA %02d:%02d" : "TIMER MASAK %02d:%02d",
-                 timerRemainingSec / 60, timerRemainingSec % 60);
-        drawOledBanner(true, String(buf));
-      } else {
-        drawOledBanner(true, "SIGAS | KONDISI AMAN");
-      }
+  // Prioritas 1 (Layar Penuh): Alarm Darurat Kebocoran Gas / Suhu Ekstrem
+  if (currentState == STATE_EMERGENCY) {
+    renderOledEmergency(nowMillis);
+    display.display();
+    return;
+  }
+
+  // Prioritas 2 (Layar Penuh): Timer Masak Selesai (00:00 & Auto Cut-Off)
+  if (currentState == STATE_TIMER_LOCK || timerExpiredLock) {
+    renderOledTimerFinished(nowMillis);
+    display.display();
+    return;
+  }
+
+  // Tampilan Normal / Waspada / Terkunci: 2 Halaman Utama + Sub-Halaman Interaktif
+  switch (uiScreen) {
+    case UI_PAGE_MENU:
+      renderOledPageMenu(nowMillis);
       break;
-
-    case STATE_WARNING:
-      if (dhtValid && temperatureC >= TEMP_WARNING_THRESHOLD && filteredGasPpm < GAS_WARNING_THRESHOLD) {
-        drawOledBanner(false, "WASPADA: SUHU PANAS");
-      } else {
-        drawOledBanner(false, "WASPADA: GAS REMBES");
-      }
+    case UI_TIMER_EDITOR:
+      renderOledTimerEditor(nowMillis);
       break;
-
-    case STATE_EMERGENCY: {
-      bool invertBanner = ((nowMillis / 300) % 2 == 0);
-      if (dhtValid && temperatureC >= TEMP_EMERGENCY_THRESHOLD && filteredGasPpm < GAS_EMERGENCY_THRESHOLD) {
-        drawOledBanner(invertBanner, "! BAHAYA SUHU >55C !");
-      } else {
-        drawOledBanner(invertBanner, "! BAHAYA GAS BOCOR !");
-      }
+    case UI_CONFIRM_ACTION:
+      renderOledConfirmAction(nowMillis);
       break;
-    }
-
-    case STATE_SCHEDULED_LOCK:
-      drawOledBanner(true, "SIGAS | TOKO TUTUP");
-      break;
-
-    case STATE_MANUAL_OVERRIDE:
-      drawOledBanner(true, "OVERRIDE: CUT-OFF");
-      break;
-
-    case STATE_TIMER_LOCK:
-      drawOledBanner(((nowMillis / 400) % 2 == 0), "TIMER HABIS: TUTUP!");
-      break;
-
+    case UI_PAGE_HOME:
     default:
+      renderOledPageHome(timeStr, nowMillis);
       break;
-  }
-
-  display.setTextColor(SSD1306_WHITE);
-
-  // 2. Pembacaan Sensor Gas (X=2..73) & Badge Status Rata-Kanan (X>=90..125)
-  display.setCursor(2, 17);
-  snprintf(buf, sizeof(buf), "GAS:%4d PPM", (int)filteredGasPpm);
-  display.print(buf);
-
-  String gasBadge;
-  if (currentState == STATE_EMERGENCY) {
-    gasBadge = "BAHAYA";
-  } else if (currentState == STATE_WARNING) {
-    gasBadge = "WASPD";
-  } else if (currentState == STATE_TIMER_LOCK) {
-    gasBadge = "HABIS";
-  } else if (currentState == STATE_SCHEDULED_LOCK) {
-    gasBadge = "KUNCI";
-  } else if (currentState == STATE_MANUAL_OVERRIDE) {
-    gasBadge = "MANUL";
-  } else {
-    gasBadge = "[AMAN]";
-  }
-  drawOledRightAligned(126, 17, gasBadge);
-
-  // 3. Progress Bar Grafik Kadar Gas (0 - 1000 PPM, Y=26..31)
-  display.drawRect(2, 26, 124, 6, SSD1306_WHITE);
-  int barW = map(constrain((int)filteredGasPpm, 0, 1000), 0, 1000, 0, 120);
-  if (barW > 0) {
-    display.fillRect(4, 28, barW, 2, SSD1306_WHITE);
-  }
-
-  // 4. Status Katup Solenoid (Pill X=40..79) & Buzzer dengan Prefix (X>=84..125)
-  display.setCursor(2, 35);
-  display.print("KATUP:");
-  const char* valveLabel = valveIsOpen ? "BUKA" : "TUTUP";
-  if (valveIsOpen) {
-    display.fillRect(40, 34, 40, 9, SSD1306_WHITE);
-    display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
-  } else {
-    display.drawRect(40, 34, 40, 9, SSD1306_WHITE);
-    display.setTextColor(SSD1306_WHITE);
-  }
-  int16_t vx1, vy1;
-  uint16_t vw, vh;
-  display.getTextBounds(valveLabel, 0, 35, &vx1, &vy1, &vw, &vh);
-  display.setCursor(40 + ((40 - (int16_t)vw) / 2) - vx1, 35);
-  display.print(valveLabel);
-
-  display.setTextColor(SSD1306_WHITE);
-  String bzText;
-  if (currentState == STATE_EMERGENCY) {
-    bzText = isBuzzerMuted ? "BZ:MUTE" : "BZ:ALRM";
-  } else if (timerExpiredLock && (nowMillis - timerAlarmStartMillis < TIMER_ALARM_DURATION_MS)) {
-    bzText = "BZ:DONE";
-  } else {
-    bzText = "BZ:OFF";
-  }
-  drawOledRightAligned(126, 35, bzText);
-
-  // 5. Overlay Pengaturan Rotary Timer (2.5 detik) ATAU Data Lingkungan DHT22 Utuh (Y=45..51)
-  if (nowMillis < rotaryOverlayUntilMillis) {
-    if (timerRemainingSec == 0) {
-      drawOledCentered(45, "TIMER: 00:00 [OFF]");
-    } else if (!timerActive) {
-      snprintf(buf, sizeof(buf), "SET %02d:%02d [KLIK=ON]",
-               timerRemainingSec / 60, timerRemainingSec % 60);
-      drawOledCentered(45, String(buf));
-    } else {
-      snprintf(buf, sizeof(buf), "TMR %02d:%02d [%s]",
-               timerRemainingSec / 60, timerRemainingSec % 60,
-               timerPaused ? "JEDA" : "AKTIF");
-      drawOledCentered(45, String(buf));
-    }
-  } else if (dhtValid) {
-    display.setCursor(2, 45);
-    snprintf(buf, sizeof(buf), "%.1f C | %.0f%% RH", temperatureC, humidityPercent);
-    display.print(buf);
-  } else {
-    display.setCursor(2, 45);
-    display.print("DHT: Membaca...");
-  }
-
-  // 6. Garis Pemisah (Y=53), Jam RTC, ID Unit & Status Wi-Fi (Y=55..61, Margin Bawah 2 px)
-  display.drawLine(0, 53, 128, 53, SSD1306_WHITE);
-  display.setCursor(2, 55);
-  display.print(timeStr);
-
-  String wifiTag = (WiFi.status() == WL_CONNECTED) ? "[ON]" : "[--]";
-  drawOledRightAligned(126, 55, wifiTag);
-
-  if (storedDeviceId.length() > 0) {
-    int16_t tx1, ty1, wx1, wy1, idx1, idy1;
-    uint16_t tw, th, ww, wh, idw, idh;
-    display.getTextBounds(timeStr, 2, 55, &tx1, &ty1, &tw, &th);
-    display.getTextBounds(wifiTag, 0, 55, &wx1, &wy1, &ww, &wh);
-    int16_t wifiStartX = 126 - (int16_t)ww - wx1;
-    int16_t gapLeft = tx1 + (int16_t)tw + 3;
-    int16_t gapRight = wifiStartX - 3;
-    display.getTextBounds(storedDeviceId, 0, 55, &idx1, &idy1, &idw, &idh);
-    if ((int16_t)idw <= (gapRight - gapLeft)) {
-      int16_t idX = gapLeft + ((gapRight - gapLeft) - (int16_t)idw) / 2 - idx1;
-      display.setCursor(idX, 55);
-      display.print(storedDeviceId);
-    }
   }
 
   display.display();
@@ -2002,7 +2709,7 @@ void renderConfigPortalOled() {
   display.clearDisplay();
   display.setTextSize(1);
   display.setTextWrap(false);
-  drawOledBanner(true, "SETUP & OTA PORTAL");
+  drawOledBanner(true, tr("MODE SETUP & OTA", "SETUP & OTA PORTAL"));
 
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(2, 16);
@@ -2015,10 +2722,12 @@ void renderConfigPortalOled() {
   if (portalStaActive && WiFi.status() == WL_CONNECTED) {
     display.print("STA : " + WiFi.localIP().toString());
   } else {
-    display.print("OTA : Port " + String(OTA_PORT));
+    display.print(tr("Bhs : ", "Lang: "));
+    display.print((uiLang == LANG_EN) ? "English [EN]" : "Indonesia [ID]");
   }
   display.setCursor(2, 55);
-  display.print("FW " FW_VERSION " [" + storedDeviceId + "]");
+  display.print("v" FW_VERSION " [" + storedDeviceId + "] ");
+  display.print((uiLang == LANG_EN) ? "EN" : "ID");
   display.display();
 }
 
@@ -2042,17 +2751,17 @@ void renderOtaProgressOled(const String& sourceLabel, size_t progress, size_t to
   display.clearDisplay();
   display.setTextSize(1);
   display.setTextWrap(false);
-  drawOledBanner(true, "UPDATE FIRMWARE OTA");
+  drawOledBanner(true, tr("UPDATE FIRMWARE OTA", "OTA FIRMWARE UPDATE"));
 
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(2, 18);
-  display.print("Sumber : " + sourceLabel);
+  display.print(String(tr("Sumber : ", "Source : ")) + sourceLabel);
 
   display.setCursor(2, 29);
   if (total > 0) {
-    display.printf("Progres: %3d%% (%u KB)", pct, (unsigned)(progress / 1024));
+    display.printf(tr("Progres: %3d%% (%u KB)", "Progress:%3d%% (%u KB)"), pct, (unsigned)(progress / 1024));
   } else {
-    display.printf("Progres: %u KB", (unsigned)(progress / 1024));
+    display.printf(tr("Progres: %u KB", "Progress: %u KB"), (unsigned)(progress / 1024));
   }
 
   display.drawRect(4, 41, 120, 10, SSD1306_WHITE);
@@ -2066,7 +2775,7 @@ void renderOtaProgressOled(const String& sourceLabel, size_t progress, size_t to
     display.fillRect(animX, 43, 24, 6, SSD1306_WHITE);
   }
 
-  drawOledCentered(55, "Jangan matikan daya!");
+  drawOledCentered(55, tr("Jangan matikan daya!", "Do not power off!"));
   display.display();
 }
 
@@ -2075,10 +2784,14 @@ void renderOtaResultOled(bool success, const String& msg) {
   display.clearDisplay();
   display.setTextSize(1);
   display.setTextWrap(false);
-  drawOledBanner(success, success ? "OTA UPDATE SUKSES" : "! OTA UPDATE GAGAL !");
+  drawOledBanner(success, success
+                            ? tr("OTA UPDATE SUKSES", "OTA UPDATE SUCCESS")
+                            : tr("! OTA UPDATE GAGAL !", "! OTA UPDATE FAILED !"));
   display.setTextColor(SSD1306_WHITE);
   drawOledCentered(24, msg);
-  drawOledCentered(44, success ? "Memulai ulang ESP32.." : "Silakan coba lagi");
+  drawOledCentered(44, success
+                         ? tr("Memulai ulang ESP32..", "Restarting ESP32...")
+                         : tr("Silakan coba lagi", "Please try again"));
   display.display();
 }
 
@@ -2181,6 +2894,7 @@ void startConfigPortal() {
 
   server.on("/", HTTP_GET, handleWebRoot);
   server.on("/save", HTTP_POST, handleWebSave);
+  server.on("/lang", HTTP_GET, handleWebLanguageQuick);
   server.on("/update", HTTP_GET, handleWebUpdatePage);
   server.on("/update", HTTP_POST, handleWebUpdateDone, handleWebUpdateUpload);
   server.on("/test", HTTP_GET, handleWebTestValve);
@@ -2275,47 +2989,57 @@ void handleWebRoot() {
     "code{font-size:11px;color:#0B4F9C}"
     "</style></head><body><div class='wrap'>"
     "<div class='hdr'><h1>SIGAS Setup</h1><span class='meta'>" + safeDev + " &middot; v" FW_VERSION "</span></div>"
+    "<div class='row' style='margin-top:10px'>"
+    "<a href='/lang?v=id'><button type='button' class='btn " + String(uiLang == LANG_ID ? "btn-teal" : "btn-line") + "'>Bahasa Indonesia</button></a>"
+    "<a href='/lang?v=en'><button type='button' class='btn " + String(uiLang == LANG_EN ? "btn-teal" : "btn-line") + "'>English</button></a>"
+    "</div>"
     "<div class='box'>"
-    "<div class='kv'><span>Sensor Gas</span><b>" + String((int)filteredGasPpm) + " PPM (R0 " + String(sensorR0, 2) + "k)</b></div>"
-    "<div class='kv'><span>Suhu / Katup</span><b>" + String(temperatureC, 1) + "&deg;C &middot; " + (valveIsOpen ? "BUKA" : "TUTUP") + "</b></div>"
+    "<div class='kv'><span>" + String(tr("Sensor Gas", "Gas Sensor")) + "</span><b>" + String((int)filteredGasPpm) + " PPM (R0 " + String(sensorR0, 2) + "k)</b></div>"
+    "<div class='kv'><span>" + String(tr("Suhu / Katup", "Temp / Valve")) + "</span><b>" + String(temperatureC, 1) + "&deg;C &middot; " + String(valveIsOpen ? tr("BUKA", "OPEN") : tr("TUTUP", "CLOSED")) + "</b></div>"
+    "<div class='kv'><span>" + String(tr("Bahasa Layar", "OLED Language")) + "</span><b>" + String(uiLang == LANG_EN ? "English (EN)" : "Bahasa Indonesia (ID)") + "</b></div>"
     + staInfoLine +
     "</div>"
     "<form method='POST' action='/save'>"
-    "<label>Nama Wi-Fi (SSID)</label>"
+    "<label>" + String(tr("Bahasa Layar Alat (OLED)", "Device Display Language (OLED)")) + "</label>"
+    "<select name='ui_lang'>"
+    "<option value='id'" + String(uiLang == LANG_ID ? " selected" : "") + ">Bahasa Indonesia</option>"
+    "<option value='en'" + String(uiLang == LANG_EN ? " selected" : "") + ">English</option>"
+    "</select>"
+    "<label>" + String(tr("Nama Wi-Fi (SSID)", "Wi-Fi Name (SSID)")) + "</label>"
     "<input type='text' name='ssid' value='" + safeSsid + "' required placeholder='SSID Wi-Fi'>"
-    "<label>Kata Sandi Wi-Fi</label>"
-    "<input type='password' name='pass' value='" + safePass + "' placeholder='Kosongkan jika terbuka'>"
-    "<label>ID Unit</label>"
-    "<input type='text' name='dev_id' value='" + safeDev + "' required placeholder='Contoh: U-01'>"
-    "<label>Zona Waktu</label>"
+    "<label>" + String(tr("Kata Sandi Wi-Fi", "Wi-Fi Password")) + "</label>"
+    "<input type='password' name='pass' value='" + safePass + "' placeholder='" + String(tr("Kosongkan jika terbuka", "Leave blank if open")) + "'>"
+    "<label>" + String(tr("ID Unit", "Unit ID")) + "</label>"
+    "<input type='text' name='dev_id' value='" + safeDev + "' required placeholder='U-01'>"
+    "<label>" + String(tr("Zona Waktu", "Time Zone")) + "</label>"
     "<select name='tz_off_sec'>"
     "<option value='25200'" + String(timezoneOffsetSec == 25200 ? " selected" : "") + ">WIB (UTC+7)</option>"
     "<option value='28800'" + String(timezoneOffsetSec == 28800 ? " selected" : "") + ">WITA (UTC+8)</option>"
     "<option value='32400'" + String(timezoneOffsetSec == 32400 ? " selected" : "") + ">WIT (UTC+9)</option>"
     "</select>"
-    "<p class='note'>PIN Pairing Permanen: <b>" + safePin + "</b></p>"
-    "<button type='submit' class='btn'>Simpan &amp; Mulai Ulang</button>"
+    "<p class='note'>" + String(tr("PIN Pairing Permanen", "Permanent Pairing PIN")) + ": <b>" + safePin + "</b></p>"
+    "<button type='submit' class='btn'>" + String(tr("Simpan &amp; Mulai Ulang", "Save &amp; Restart")) + "</button>"
     "</form>"
     "<div class='sec' id='ota'>"
-    "<p class='stitle'>UPDATE FIRMWARE (OTA)</p>"
-    "<p class='note'>Slot maksimal: <b>" + String((unsigned long)maxOtaKb) + " KB</b> &middot; PlatformIO OTA: <code>192.168.4.1:" + String(OTA_PORT) + "</code> (Auth: <code>" OTA_PASSWORD "</code>)</p>"
+    "<p class='stitle'>" + String(tr("UPDATE FIRMWARE (OTA)", "FIRMWARE UPDATE (OTA)")) + "</p>"
+    "<p class='note'>" + String(tr("Slot maksimal", "Max slot")) + ": <b>" + String((unsigned long)maxOtaKb) + " KB</b> &middot; PlatformIO OTA: <code>192.168.4.1:" + String(OTA_PORT) + "</code> (Auth: <code>" OTA_PASSWORD "</code>)</p>"
     "<form id='otaForm' method='POST' action='/update' enctype='multipart/form-data'>"
     "<input type='file' id='fwFile' name='firmware' accept='.bin' required style='margin-top:8px;padding:8px'>"
-    "<button type='submit' id='otaBtn' class='btn'>Upload &amp; Update Firmware</button>"
+    "<button type='submit' id='otaBtn' class='btn'>" + String(tr("Upload &amp; Update Firmware", "Upload &amp; Update Firmware")) + "</button>"
     "</form>"
     "<div class='pw' id='otaProgWrap'><div class='pb' id='otaProgBar'></div></div>"
     "<div class='om' id='otaStatus'></div>"
-    "<p class='note'>Jika pilih file tidak muncul di pop-up hotspot, buka <b>192.168.4.1</b> di browser.</p>"
+    "<p class='note'>" + String(tr("Jika pilih file tidak muncul di pop-up hotspot, buka <b>192.168.4.1</b> di browser.", "If file picker does not appear in captive pop-up, open <b>192.168.4.1</b> in your browser.")) + "</p>"
     "</div>"
     "<div class='sec'>"
-    "<p class='stitle'>KONTROL &amp; PEMELIHARAAN</p>"
+    "<p class='stitle'>" + String(tr("KONTROL &amp; PEMELIHARAAN", "CONTROL &amp; MAINTENANCE")) + "</p>"
     "<div class='row'>"
-    "<a href='/test?pos=open'><button type='button' class='btn btn-teal'>Buka Katup</button></a>"
-    "<a href='/test?pos=close'><button type='button' class='btn btn-line'>Putus Katup</button></a>"
+    "<a href='/test?pos=open'><button type='button' class='btn btn-teal'>" + String(tr("Buka Katup", "Open Valve")) + "</button></a>"
+    "<a href='/test?pos=close'><button type='button' class='btn btn-line'>" + String(tr("Putus Katup", "Close Valve")) + "</button></a>"
     "</div>"
     "<div class='row' style='margin-top:8px'>"
-    "<a href='/cal'><button type='button' class='btn btn-line'>Kalibrasi R0</button></a>"
-    "<a href='/exit'><button type='button' class='btn btn-line'>Keluar Setup</button></a>"
+    "<a href='/cal'><button type='button' class='btn btn-line'>" + String(tr("Kalibrasi R0", "Calibrate R0")) + "</button></a>"
+    "<a href='/exit'><button type='button' class='btn btn-line'>" + String(tr("Keluar Setup", "Exit Setup")) + "</button></a>"
     "</div></div></div>"
     "<script>"
     "(function(){"
@@ -2500,11 +3224,20 @@ void handleWebUpdateDone() {
   }
 }
 
+void handleWebLanguageQuick() {
+  String v = server.arg("v");
+  saveLanguagePreference((v == "en") ? LANG_EN : LANG_ID);
+  renderConfigPortalOled();
+  server.sendHeader("Location", "/");
+  server.send(303);
+}
+
 void handleWebSave() {
   String newSsid = server.arg("ssid");
   String newPass = server.arg("pass");
   String newDevId = server.arg("dev_id");
   String newTzStr = server.arg("tz_off_sec");
+  String newLangStr = server.arg("ui_lang");
   newDevId.trim();
   if (newDevId.length() == 0) newDevId = DEFAULT_DEVICE_ID;
 
@@ -2512,13 +3245,19 @@ void handleWebSave() {
   if (newTzStr.length() > 0) {
     saveTimezoneOffsetPreference(newTzStr.toInt());
   }
+  if (newLangStr.length() > 0) {
+    saveLanguagePreference((newLangStr == "en") ? LANG_EN : LANG_ID);
+  }
 
   sendWebStatusPage(
     200,
-    "SIGAS Pengaturan Tersimpan",
-    "Pengaturan Berhasil Disimpan",
-    "<p>ESP32 sedang memulai ulang dan akan tersambung ke <b>" + htmlEscape(newSsid) + "</b>.</p>"
-    "<p style='font-size:12px;color:#4B5563;'>Hubungkan kembali ponsel Anda ke Wi-Fi toko untuk membuka aplikasi SIGAS.</p>",
+    tr("SIGAS Pengaturan Tersimpan", "SIGAS Settings Saved"),
+    tr("Pengaturan Berhasil Disimpan", "Settings Saved Successfully"),
+    (uiLang == LANG_EN)
+      ? ("<p>Language: <b>English</b>. ESP32 is restarting and will connect to <b>" + htmlEscape(newSsid) + "</b>.</p>"
+         "<p style='font-size:12px;color:#4B5563;'>You can now close this page or reconnect to your Wi-Fi.</p>")
+      : ("<p>Bahasa: <b>Indonesia</b>. ESP32 sedang memulai ulang dan akan tersambung ke <b>" + htmlEscape(newSsid) + "</b>.</p>"
+         "<p style='font-size:12px;color:#4B5563;'>Hubungkan kembali ponsel Anda ke Wi-Fi toko untuk membuka aplikasi SIGAS.</p>"),
     true,
     false
   );
@@ -2549,9 +3288,10 @@ void handleWebExit() {
   configPortalActive = false;
   sendWebStatusPage(
     200,
-    "SIGAS Keluar Setup",
-    "Memulai Ulang Perangkat",
-    "<p>Mode Setup ditutup. ESP32 kembali ke mode operasi normal.</p>",
+    tr("SIGAS Keluar Setup", "SIGAS Exit Setup"),
+    tr("Memulai Ulang Perangkat", "Restarting Device"),
+    tr("<p>Mode Setup ditutup. ESP32 kembali ke mode operasi normal.</p>",
+       "<p>Setup Mode closed. ESP32 is returning to normal operation.</p>"),
     false,
     false
   );

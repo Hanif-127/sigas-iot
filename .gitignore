@@ -65,3 +65,8 @@ sigas-esp32/.pio/
 sigas-esp32/.vscode/
 sigas-esp32/.clangd/
 sigas-esp32/.gcc-flags.json
+
+# --- KiCad Temporary & MCP Backup Files ---
+.mcp-backups/
+*.lck
+~*.kicad_*
