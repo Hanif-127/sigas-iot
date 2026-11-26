@@ -24,6 +24,8 @@ SIGAS_Konteks_PitchDeck_BMC/
 ├── 05_SPEK_TEKNIS_DAN_BOM_RAB.md             <-- Bill of Materials (BOM), HPP, harga jual, pinout & dimensi
 ├── 06_MATERI_PITCHDECK_PERMASALAHAN_TIMER_DAN_QA_JURI.md  <-- Analisa masalah (Unattended Cooking), Smart Timer EC11 & Tameng Ilmiah Q&A Juri
 ├── 07_ANALISA_BMC_SKALABILITAS_UMKM_KOMPLEKS_DAN_INDUSTRI.md <-- Ekspansi BMC 3-Tier, Dapur MBG, UMKM Olahan Pangan & Skalabilitas Pipa Industri
+├── 08_PANDUAN_DAN_SCRIPT_WAWANCARA_VALIDASI_PASAR_RUKO_DAN_CAFE.md <-- Panduan & Script Wawancara Validasi Lapangan (Ruko Resto & Coffee Shop)
+├── 09_HASIL_REKAP_WAWANCARA_VALIDASI_LAPANGAN_RUKO_DAN_SPPG.md     <-- Hasil Rekap Wawancara 3 Ruko/Kafe (Nasi Pedas, Soeharto, Siomay) & SPPG Purwokerto Kulon 3
 │
 ├── Aset_Gambar_Desain_Terbaru/               <-- Render 3D definisi tinggi V3.0 siap disisipkan ke slide
 │   ├── 01_SIGAS_Exploded_Assembly_V3.png
